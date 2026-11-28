@@ -35,6 +35,15 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-28 (Intro sync indicator and toolbar space)
+
+- Agent/model: Hermes Agent.
+- Permintaan: pindahkan counter `N of N` dan status sinkronisasi dari ujung toolbar ke intro, menggantikan badge Siap di sebelah kiri `+ Tambah`; kosongkan toolbar agar search dan lima filter lega.
+- Perubahan: `index.html` menempatkan `#introStatus`, `#resultCount`, dan `#saveState` bersama tombol aksi intro; toolbar hanya search/filter. `app.js` mengarahkan sink-dot dan dirty state ke `#introStatus`. `styles.css` menambah status ringkas nowrap dengan separator tipis dan responsif; cache-buster menjadi `styles.css?v=129` dan `app.js?v=109`. Smoke test dan `CHANGELOG.md` diperbarui.
+- Keputusan: status file impor lama tidak lagi ditampilkan sebagai badge; nama file tetap tersedia pada title indikator. Counter dan status sync tetap memakai ID asli, sehingga pembaruan data/sinkronisasi tidak berubah.
+- Validasi: `node --check app.js test/app-smoke.test.js`, smoke test, dan `git diff --check` lulus. Chromium desktop 1280px: toolbar satu baris (search 267px + lima filter), tanpa counter/status; intro memuat `98 of 98` dan `Tersinkron · baru saja` di kiri `+ Tambah`. Mobile 360px: tanpa overflow horizontal.
+- Blocker/follow-up: belum ada.
+
 ### 2026-11-28 (Priority hierarchy and search icon)
 
 - Agent/model: Hermes Agent.
