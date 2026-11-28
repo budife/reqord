@@ -6,6 +6,7 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ### Fixed
 
+- Trigger `History & Activity` dipindahkan dari topbar ke dalam dropdown profile; dropdown ditutup sebelum panel activity dibuka.
 - Toolbar mobile di `index.html` dan `public.html` dipadatkan menjadi search + tombol Filter; dropdown tetap tersedia dalam panel filter dengan badge jumlah filter aktif.
 - Card mobile menjaga badge REQUESTOR tetap inline mengikuti panjang nama, judul panjang turun baris tanpa terpotong, label dropdown memakai ellipsis, dan tombol akun tetap cukup lebar untuk inisial.
 - Indikator jumlah work order dan status sinkronisasi dipindah ke sisi kiri tombol `+ Tambah` pada intro; ujung kanan toolbar dibersihkan agar search dan filter lebih lega dalam satu baris.

@@ -603,7 +603,12 @@ function renderReleaseDateOptions(notes) { releaseNotesData = Array.isArray(note
 function loadReleaseNotes() { fetch('release-notes.json', { cache: 'no-store' }).then(response => response.ok ? response.json() : Promise.reject()).then(renderReleaseDateOptions).catch(() => renderReleaseDateOptions(fallbackReleaseNotes)); }
 if (recentDateSelect) { recentDateSelect.addEventListener('change', event => renderReleaseDetail(event.target.value)); loadReleaseNotes(); }
 const activityPanel = document.querySelector('#activityPanel');
-document.querySelector('#activityButton').addEventListener('click', () => { activityPanel.classList.add('open'); activityPanel.setAttribute('aria-hidden', 'false'); });
+const activityButton = document.querySelector('#activityButton');
+if (activityButton && activityPanel) activityButton.addEventListener('click', () => {
+  closeUserMenu();
+  activityPanel.classList.add('open');
+  activityPanel.setAttribute('aria-hidden', 'false');
+});
 document.querySelector('#closeActivityButton').addEventListener('click', () => { activityPanel.classList.remove('open'); activityPanel.setAttribute('aria-hidden', 'true'); });
 let inlineMenu = null;
 let inlineTrigger = null;

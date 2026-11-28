@@ -53,7 +53,7 @@ assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-c
 assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
 assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
-assert.match(markup, /styles\.css\?v=131/);
+assert.match(markup, /styles\.css\?v=132/);
 assert.match(markup, /id="filterToggle"/);
 assert.match(markup, /id="tableFilters"/);
 assert.match(source, /updateFilterToggle/);
@@ -263,7 +263,7 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=110/);
+assert.match(markup, /app\.js\?v=111/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);

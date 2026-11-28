@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=131">
+  <link rel="stylesheet" href="styles.css?v=132">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -18,13 +18,13 @@
       <a class="brand" href="#"><span class="brand-mark">R</span><span>reqord</span></a>
       <div class="workspace"><span class="workspace-dot"></span> reqord <b>/</b> <strong>Work order manager</strong></div>
        <div class="top-actions">
-  <button type="button" class="profile-trigger activity-trigger" id="activityButton" aria-label="Buka history dan activity"><span class="settings-icon" aria-hidden="true">◷</span><span class="profile-trigger-text"><strong>History &amp; Activity</strong><small>reqord</small></span></button>
   <div class="user-menu" id="userMenu">
     <button type="button" class="user-menu-trigger" id="userMenuTrigger" aria-label="Menu pengguna" aria-expanded="false" aria-haspopup="true">
       <span id="userMenuText">Login</span>
       <span class="user-menu-arrow" aria-hidden="true">▾</span>
     </button>
     <div class="user-menu-dropdown" id="userMenuDropdown" hidden>
+      <button type="button" class="user-menu-item" id="activityButton"><span class="settings-icon" aria-hidden="true">◷</span>History &amp; Activity</button>
       <a href="#" class="user-menu-item" id="loginLink">Login</a>
       <button type="button" class="user-menu-item" id="settingsLink" style="display:none;">Settings</button>
       <button type="button" class="user-menu-item" id="logoutBtn" style="display:none;">Logout</button>
@@ -207,6 +207,6 @@
     <div class="profile-footer"><span><i class="sync-dot"></i> reqord v0.6.4</span><span>Made thoughtfully</span></div>
   </dialog>
     <aside id="activityPanel" class="activity-panel" aria-labelledby="activityTitle" aria-hidden="false"><div class="activity-head"><div><span class="eyebrow">WORKSPACE LOG</span><h2 id="activityTitle">History &amp; Activity</h2></div><button type="button" class="modal-close" id="closeActivityButton" aria-label="Tutup history dan activity">×</button></div><div id="activityList" class="activity-list"><p class="activity-empty">Belum ada activity.</p></div></aside>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=110" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=111" defer></script>
 </body>
 </html>

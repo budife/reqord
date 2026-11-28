@@ -35,6 +35,14 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-28 (Move History & Activity into profile dropdown)
+
+- Agent/model: Hermes Agent.
+- Permintaan: pindahkan elemen `class="profile-trigger activity-trigger"` ke dalam dropdown profile.
+- Perubahan: `index.html` memindahkan `#activityButton` dari topbar ke `#userMenuDropdown`; `app.js` memakai listener guarded, menutup dropdown sebelum membuka activity panel; `styles.css` menyamakan item dropdown sebagai flex dengan ikon. Cache-buster: `styles.css?v=132`, `app.js?v=111`. `CHANGELOG.md` diperbarui.
+- Validasi: `node --check app.js`, `node test/app-smoke.test.js`, `git diff --check`, browser desktop/mobile. Browser membuktikan `#activityButton.parentElement.id === userMenuDropdown`, topbar hanya memuat `userMenu`, klik activity membuka panel dan menutup dropdown, mobile 360px tanpa overflow.
+- Status: commit dan push menunggu.
+
 ### 2026-11-28 (Mobile compact toolbar and card layout)
 
 - Agent/model: Hermes Agent.
