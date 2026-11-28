@@ -53,7 +53,7 @@ assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-c
 assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
 assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
-assert.match(markup, /styles\.css\?v=132/);
+assert.match(markup, /styles\.css\?v=133/);
 assert.match(markup, /id="filterToggle"/);
 assert.match(markup, /id="tableFilters"/);
 assert.match(source, /updateFilterToggle/);

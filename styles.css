@@ -481,6 +481,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
 .user-menu-dropdown[hidden] { display: none; }
 .user-menu-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: 500 var(--text-lg) Manrope,system-ui,sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
 .user-menu-item .settings-icon{width:20px;height:20px;flex:0 0 20px;font-size:15px}
+.menu-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.profile-menu-icon{width:17px;height:17px;flex:0 0 17px}
 .user-menu-item:hover { background: var(--green-soft); color: var(--green-dark); }
 .user-menu-item:first-child { border-radius: 6px 6px 0 0; }
 .user-menu-item:last-child { border-radius: 0 0 6px 6px; }
