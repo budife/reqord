@@ -429,8 +429,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
 .search-wrap{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
 .search-wrap:focus-within{border:0!important;outline:0!important;box-shadow:none!important}
 .search-wrap input{flex:1;min-width:0;width:auto;height:38px;padding:8px 10px!important;border:1px solid var(--line)!important;border-radius:4px!important;outline:0!important;background:#fff!important;box-shadow:none!important;color:var(--text)}
-.search-wrap input:focus,.search-wrap input:focus-visible{border-color:var(--green)!important;outline:0!important;box-shadow:0 0 0 3px rgba(120,155,88,.2)!important}
-#addDialog .edit-field input:focus,#addDialog .edit-field select:focus,#addDialog .edit-field textarea:focus,#editDialog .edit-field input:focus,#editDialog .edit-field select:focus,#editDialog .edit-field textarea:focus{outline:0!important;box-shadow:0 0 0 3px rgba(120,155,88,.2)!important}
+.search-wrap input:focus,.search-wrap input:focus-visible{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
+#addDialog .edit-field input:focus,#addDialog .edit-field select:focus,#addDialog .edit-field textarea:focus,#editDialog .edit-field input:focus,#editDialog .edit-field select:focus,#editDialog .edit-field textarea:focus{outline:0!important;border-color:#4c763b!important;box-shadow:none!important}
 #addDialog .edit-field input:focus-visible,#addDialog .edit-field select:focus-visible,#addDialog .edit-field textarea:focus-visible,#editDialog .edit-field input:focus-visible,#editDialog .edit-field select:focus-visible,#editDialog .edit-field textarea:focus-visible{outline:0!important}
 
 /* Invite codes list */
@@ -1032,3 +1032,35 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
 .marker-daily,.inline-option .opt-status-daily{background:#059669}
 @media(max-width:900px){.table-filters{flex-wrap:wrap}.table-filters select{flex:1 1 150px;min-width:0}.table-filters #statusFilter{flex-basis:230px}}
 @media(max-width:600px){.table-filters #statusFilter{flex-basis:100%}}
+
+/* Compact focus and suggestion states in Add/Edit dialogs. */
+#addDialog .edit-field input:focus,#addDialog .edit-field input:focus-visible,
+#addDialog .edit-field select:focus,#addDialog .edit-field select:focus-visible,
+#addDialog .edit-field textarea:focus,#addDialog .edit-field textarea:focus-visible,
+#editDialog .edit-field input:focus,#editDialog .edit-field input:focus-visible,
+#editDialog .edit-field select:focus,#editDialog .edit-field select:focus-visible,
+#editDialog .edit-field textarea:focus,#editDialog .edit-field textarea:focus-visible {
+  outline:none!important;
+  border:1px solid #4c763b!important;
+  border-color:#4c763b!important;
+  box-shadow:none!important;
+}
+#addDialog .title-suggestions,#editDialog .title-suggestions,
+#addDialog .requestor-suggestions,#editDialog .requestor-suggestions {
+  max-height:7rem!important;
+  overflow-y:auto!important;
+  padding:4px!important;
+}
+#addDialog .title-suggestions button,#editDialog .title-suggestions button,
+#addDialog .requestor-suggestions button,#editDialog .requestor-suggestions button {
+  padding:6px 12px!important;
+  font-size:14px!important;
+}
+#addDialog .title-suggestions .suggestion-heading,#editDialog .title-suggestions .suggestion-heading,
+#addDialog .requestor-suggestions .suggestion-heading,#editDialog .requestor-suggestions .suggestion-heading {
+  padding:4px 8px 5px!important;
+}
+@media(max-width:600px){
+  #addDialog .title-suggestions button,#editDialog .title-suggestions button,
+  #addDialog .requestor-suggestions button,#editDialog .requestor-suggestions button{padding:6px 10px!important}
+}

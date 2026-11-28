@@ -35,6 +35,12 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-28 (Focus and suggestion density)
+
+- Permintaan: hilangkan ring fokus tebal di dialog Tambah/Edit dan batasi panel suggestion agar tidak meluber bawah modal.
+- Perubahan: `styles.css` menetapkan focus input/select/textarea Add/Edit sebagai satu border `#4c763b` tanpa outline atau shadow; suggestion Title/Requestor/Team sekarang `max-height:7rem`, scrollable, padding panel 4px, item 6px 12px/14px. Search utama/public juga tanpa focus shadow. Cache-buster `styles.css?v=126`, `public.css?v=19`; smoke assertion diperbarui.
+- Validasi: browser desktop memverifikasi focus aktif satu border `1px solid rgb(76, 118, 59)`, tanpa shadow/outline; panel suggestion 112px, `overflow-y:auto`, item 6px 12px/14px, dan seluruh panel Add/Edit berada di dalam batas dialog.
+
 ### 2026-11-28 (Single-border input cleanup)
 
 - Permintaan: hilangkan double border pada Title, Requestor, Team, search bar, dan semua field modal Tambah/Edit.
