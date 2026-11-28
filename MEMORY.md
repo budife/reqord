@@ -35,6 +35,15 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-28 (Priority hierarchy and search icon)
+
+- Agent/model: Hermes Agent.
+- Permintaan: rapikan trigger dan lebar kolom PRIORITY, konsistenkan warna High/Normal/Low di tabel, dropdown, modal, dan Board; kembalikan ikon search ke dalam kotak input.
+- Perubahan: `app.js` menandai wrapper priority dan menyinkronkan `data-tone` select Priority modal; `styles.css` membuat trigger inline pill berukuran isi, proporsi desktop 30/13/18/10/16/13 dengan ruang kanan Priority 22px, dot High `#ef4444`, Normal `#94a3b8`, Low `#38bdf8`, serta style menu dan modal; `public.css` menambahkan dot/tone sama pada pill Board; `index.html`/`public.html` memakai SVG search di wrapper relative; cache-buster `styles.css?v=128`, `app.js?v=108`, `public.css?v=20`. `summary.html`, `CHANGELOG.md`, dan smoke test diperbarui.
+- Keputusan: kolom tabel fixed-layout memakai share 10% agar benar-benar terwujud sekitar 118px pada tabel 1178px; deklarasi `115px` sebelumnya dialokasikan ulang browser karena width kolom lain berbasis persen.
+- Validasi: `node --check app.js public.js summary.js test/app-smoke.test.js`, `node test/app-smoke.test.js` lulus. Chromium desktop memuat `styles.css?v=128`: header/body Priority sama-sama 118px, trigger 70.8px, ruang 35px sebelum Request date; ikon search seluruhnya di dalam box dan input padding-left 36px. Menu Priority ditampilkan dari `BODY` dengan High `rgb(239,68,68)`/merah semibold, Normal slate medium, Low sky/slate normal. Modal High terverifikasi merah semibold + dot.
+- Blocker/follow-up: belum ada.
+
 ### 2026-11-28 (Focus and suggestion density)
 
 - Permintaan: hilangkan ring fokus tebal di dialog Tambah/Edit dan batasi panel suggestion agar tidak meluber bawah modal.

@@ -426,10 +426,12 @@ body:not(.is-admin) .admin-only { display: none !important; }
 /* Input chrome belongs to native controls only; autocomplete wrappers only anchor menus. */
 .field-input-wrap,.title-input-wrap,.requestor-field{position:relative!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
 #addDialog .field-input-wrap,#editDialog .field-input-wrap{width:100%;min-width:0}
-.search-wrap{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
-.search-wrap:focus-within{border:0!important;outline:0!important;box-shadow:none!important}
-.search-wrap input{flex:1;min-width:0;width:auto;height:38px;padding:8px 10px!important;border:1px solid var(--line)!important;border-radius:4px!important;outline:0!important;background:#fff!important;box-shadow:none!important;color:var(--text)}
-.search-wrap input:focus,.search-wrap input:focus-visible{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
+.search-wrap{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var(--line)!important;outline:0!important;box-shadow:none!important;background:#fff!important;padding:0!important;border-radius:4px!important}
+.search-wrap:focus-within{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
+.search-wrap .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:14px;height:14px;color:#7c8a7f;pointer-events:none}
+.search-wrap .search-icon svg{display:block;width:14px;height:14px}
+.search-wrap input{flex:1;min-width:0;width:100%;height:38px;padding:8px 10px 8px 36px!important;border:0!important;border-radius:4px!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)}
+.search-wrap input:focus,.search-wrap input:focus-visible{border:0!important;outline:0!important;box-shadow:none!important}
 #addDialog .edit-field input:focus,#addDialog .edit-field select:focus,#addDialog .edit-field textarea:focus,#editDialog .edit-field input:focus,#editDialog .edit-field select:focus,#editDialog .edit-field textarea:focus{outline:0!important;border-color:#4c763b!important;box-shadow:none!important}
 #addDialog .edit-field input:focus-visible,#addDialog .edit-field select:focus-visible,#addDialog .edit-field textarea:focus-visible,#editDialog .edit-field input:focus-visible,#editDialog .edit-field select:focus-visible,#editDialog .edit-field textarea:focus-visible{outline:0!important}
 
@@ -1064,3 +1066,48 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
   #addDialog .title-suggestions button,#editDialog .title-suggestions button,
   #addDialog .requestor-suggestions button,#editDialog .requestor-suggestions button{padding:6px 10px!important}
 }
+
+/* Priority control: compact inline pill with instant color hierarchy. */
+.table-scroll td .custom-select.priority-cell{display:block;width:100%;min-width:0!important}
+.table-scroll td .priority-select.custom-trigger{
+  display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;
+  height:26px;padding:0 10px 0 22px;border:1px solid transparent;border-radius:999px;
+  font-size:var(--text-xs);line-height:1;white-space:nowrap;box-shadow:none;
+  background-repeat:no-repeat;background-position:left 8px center;background-color:transparent;
+}
+.table-scroll td .priority-select .trigger-text{overflow:visible;text-overflow:clip;min-width:0}
+.table-scroll td .priority-select.priority-high{color:#b91c1c;font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%23ef4444'/%3E%3C/svg%3E")}
+.table-scroll td .priority-select.priority-normal{color:#334155;font-weight:500;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%2394a3b8'/%3E%3C/svg%3E")}
+.table-scroll td .priority-select.priority-low{color:#64748b;font-weight:400;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%2338bdf8'/%3E%3C/svg%3E")}
+.table-scroll td .priority-select:hover{background-color:#f1f5f9}
+.table-scroll td .priority-select.priority-high:hover{background-color:#fef2f2}
+.table-scroll td .priority-select.priority-normal:hover{background-color:#f1f5f9}
+.table-scroll td .priority-select.priority-low:hover{background-color:#f0f9ff}
+.table-scroll td .priority-select:focus,.table-scroll td .priority-select:focus-visible{outline:0;box-shadow:none;background-color:#f1f5f9}
+
+/* Priority column: fixed compact share with breathing room before REQUEST DATE. */
+@media(min-width:601px){
+  .table-scroll th:nth-child(1),.table-scroll td:nth-child(1){width:30%!important}
+  .table-scroll th:nth-child(2),.table-scroll td:nth-child(2){width:13%!important}
+  .table-scroll th:nth-child(3),.table-scroll td:nth-child(3){width:18%!important}
+  .table-scroll th:nth-child(4),.table-scroll td:nth-child(4){width:10%!important;padding-right:22px!important}
+  .table-scroll th:nth-child(5),.table-scroll td:nth-child(5){width:16%!important}
+  .table-scroll th:nth-child(6),.table-scroll td:nth-child(6){width:13%!important}
+}
+
+/* Priority dots in the inline dropdown menu */
+.inline-dropdown-menu[data-kind="priority"] .opt-priority-high{background:#ef4444}
+.inline-dropdown-menu[data-kind="priority"] .opt-priority-normal{background:#94a3b8}
+.inline-dropdown-menu[data-kind="priority"] .opt-priority-low{background:#38bdf8}
+.inline-dropdown-menu[data-kind="priority"] .inline-option[data-value="high"] .option-label{color:#b91c1c;font-weight:600}
+.inline-dropdown-menu[data-kind="priority"] .inline-option[data-value="normal"] .option-label{color:#334155;font-weight:500}
+.inline-dropdown-menu[data-kind="priority"] .inline-option[data-value="low"] .option-label{color:#64748b;font-weight:400}
+
+/* Priority tone inside the Add/Edit modal selects */
+#addDialog .edit-field select#addPriority,#editDialog .edit-field select#editPriority{padding-left:30px!important;background-repeat:no-repeat!important;background-position:left 11px center,right 12px center!important}
+#addDialog .edit-field select#addPriority[data-tone="high"],#editDialog .edit-field select#editPriority[data-tone="high"]{color:#b91c1c;font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%23ef4444'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+#addDialog .edit-field select#addPriority[data-tone="normal"],#editDialog .edit-field select#editPriority[data-tone="normal"]{color:#334155;font-weight:500;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%2394a3b8'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+#addDialog .edit-field select#addPriority[data-tone="low"],#editDialog .edit-field select#editPriority[data-tone="low"]{color:#64748b;font-weight:400;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%2338bdf8'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+#addDialog #addPriority option[value="high"],#editDialog #editPriority option[value="high"]{color:#b91c1c;font-weight:600}
+#addDialog #addPriority option[value="normal"],#editDialog #editPriority option[value="normal"]{color:#334155;font-weight:500}
+#addDialog #addPriority option[value="low"],#editDialog #editPriority option[value="low"]{color:#64748b;font-weight:400}

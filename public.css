@@ -90,11 +90,15 @@ tbody tr:hover { background: #f7faf2; }
 .pill-daily { background: #dbeafe; color: #1e40af; }
 .pill-cancelled { background: #fef2f2; color: #991b1b; }
 
-/* Priority pills */
-.priority-pill { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; text-transform: capitalize; }
-.priority-high { background: #fee2e2; color: #991b1b; }
-.priority-normal { background: #f3f4f6; color: #4b5563; }
-.priority-low { background: #dbeafe; color: #1e40af; }
+/* Priority pills: dot + tone give instant hierarchy at a glance. */
+.priority-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; border-radius: 999px; padding: 3px 9px; text-transform: capitalize; }
+.priority-pill::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 999px; background: #94a3b8; }
+.priority-high { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+.priority-high::before { background: #ef4444; }
+.priority-normal { background: #f1f5f9; color: #334155; font-weight: 600; }
+.priority-normal::before { background: #94a3b8; }
+.priority-low { background: #e0f2fe; color: #475569; font-weight: 500; }
+.priority-low::before { background: #38bdf8; }
 
 .requestor-pill{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:3px 9px;color:#fff}
 
@@ -167,11 +171,13 @@ footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wr
 }
 .mono { font-family: "DM Mono", monospace; letter-spacing: .04em; }
 
-/* Search field border/focus belong to input, never outer wrapper. */
-.search-wrap{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
-.search-wrap:focus-within{border:0!important;outline:0!important;box-shadow:none!important}
-.search-wrap input{flex:1;min-width:0;width:auto;height:38px;padding:8px 10px!important;border:1px solid var(--line)!important;border-radius:4px!important;outline:0!important;background:#fff!important;box-shadow:none!important;color:var(--text)}
-.search-wrap input:focus,.search-wrap input:focus-visible{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
+/* Search field: single bordered wrapper, icon anchored inside the box. */
+.search-wrap{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var(--line)!important;outline:0!important;box-shadow:none!important;background:#fbfcf8!important;padding:0!important;border-radius:4px!important}
+.search-wrap:focus-within{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
+.search-wrap .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:14px;height:14px;color:#7c8a7f;pointer-events:none}
+.search-wrap .search-icon svg{display:block;width:14px;height:14px}
+.search-wrap input{flex:1;min-width:0;width:100%;height:38px;padding:8px 10px 8px 36px!important;border:0!important;border-radius:4px!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)}
+.search-wrap input:focus,.search-wrap input:focus-visible{border:0!important;outline:0!important;box-shadow:none!important}
 
 @media (max-width: 720px) {
   .shell { padding: 0 16px 40px; }

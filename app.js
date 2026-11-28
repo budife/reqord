@@ -394,7 +394,7 @@ function renderRow(item) {
   const statusLabel = STATUS_OPTIONS.find(option => option.value === item.status)?.label || 'New Request';
   const priorityLabel = PRIORITY_OPTIONS.find(option => option.value === item.priority)?.label || 'Normal';
   const statusControl = `<div class="custom-select"><button type="button" class="custom-trigger status-select status-${item.status} whitespace-nowrap" data-custom-trigger="status" data-id="${item.id}" data-value="${escapeHtml(item.status)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Status" ${disabledAttr}><span class="trigger-text">${escapeHtml(statusLabel)}</span><span class="trigger-chevron" aria-hidden="true"></span></button></div>`;
-  const priorityControl = `<div class="custom-select"><button type="button" class="custom-trigger priority-select priority-${item.priority}" data-custom-trigger="priority" data-id="${item.id}" data-value="${escapeHtml(item.priority)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Priority" ${disabledAttr}><span class="trigger-text">${escapeHtml(priorityLabel)}</span></button></div>`;
+  const priorityControl = `<div class="custom-select priority-cell"><button type="button" class="custom-trigger priority-select priority-${item.priority}" data-custom-trigger="priority" data-id="${item.id}" data-value="${escapeHtml(item.priority)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Priority" ${disabledAttr}><span class="trigger-text">${escapeHtml(priorityLabel)}</span></button></div>`;
   const noteText = String(item.note || '').trim();
   const teamLabel = String(item.team || '').trim();
   const teamPalette = teamLabel ? getTeamPalette(teamLabel) : null;
@@ -471,8 +471,15 @@ function refreshRequestorFilter() {
 }
 
 // === Add work order ===
+function syncPriorityTone(select) { if (select) select.dataset.tone = normalizePriority(select.value); }
+const addPrioritySelect = document.querySelector('#addPriority');
+const editPrioritySelect = document.querySelector('#editPriority');
+syncPriorityTone(addPrioritySelect);
+syncPriorityTone(editPrioritySelect);
+addPrioritySelect.addEventListener('change', () => syncPriorityTone(addPrioritySelect));
+editPrioritySelect.addEventListener('change', () => syncPriorityTone(editPrioritySelect));
 const addDialog = document.querySelector('#addDialog');
-document.querySelector('#addWorkOrderButton').addEventListener('click', () => { addDialog.showModal(); setTimeout(() => document.querySelector('#titleInput').focus(), 50); });
+document.querySelector('#addWorkOrderButton').addEventListener('click', () => { syncPriorityTone(addPrioritySelect); addDialog.showModal(); setTimeout(() => document.querySelector('#titleInput').focus(), 50); });
 document.querySelector('#closeAddDialog').addEventListener('click', () => addDialog.close());
 document.querySelector('#cancelAddDialog').addEventListener('click', () => addDialog.close());
 document.querySelector('#addDialog').addEventListener('close', resetAddSubmitButton);
@@ -492,7 +499,8 @@ document.querySelector('#submitAddDialog').addEventListener('click', () => {
   document.querySelector('#requestorInput').value = '';
   document.querySelector('#teamInput').value = '';
   document.querySelector('#addPriority').value = 'normal';
-  document.querySelector('#addStatus').value = 'new_request';
+     syncPriorityTone(addPrioritySelect);
+     document.querySelector('#addStatus').value = 'new_request';
   render();
   showToast('Work order ditambahkan');
 });
@@ -553,7 +561,7 @@ function openNoteDialog(id) { const item = findItem(id); if (!item) return; note
 document.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); document.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => document.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = document.querySelector('#editTitleInput');
 const editRequestorInput = document.querySelector('#editRequestorInput');
 const editTeamInput = document.querySelector('#editTeamInput');
-function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; document.querySelector('#editRequestDateInput').value = item.requestDate ? item.requestDate.slice(0, 16) : ''; document.querySelector('#editStatus').value = normalizeStatus(item.status); document.querySelector('#editPriority').value = normalizePriority(item.priority); document.querySelector('#editNoteInput').value = item.note || ''; document.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; editDialog.showModal(); editTitleInput.focus(); }
+function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; document.querySelector('#editRequestDateInput').value = item.requestDate ? item.requestDate.slice(0, 16) : ''; document.querySelector('#editStatus').value = normalizeStatus(item.status); document.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); document.querySelector('#editNoteInput').value = item.note || ''; document.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; editDialog.showModal(); editTitleInput.focus(); }
 function closeEditDialog() { editTargetId = null; editDialog.close(); }
 document.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = document.querySelector('#editRequestDateInput').value; const note = document.querySelector('#editNoteInput').value.trim(); const deadline = document.querySelector('#editDeadlineInput').value; const status = normalizeStatus(document.querySelector('#editStatus').value); const priority = normalizePriority(document.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : ''; const nextRequestDate = requestDate || ''; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
 document.querySelector('#deleteFromEditButton').addEventListener('click', async () => { const item = findItem(editTargetId); if (!item) return; const okDelete = await confirmModal(`Request "${item.title}" akan dihapus permanen.`, { title: 'Delete request?', eyebrow: 'PERMANENT ACTION', confirmLabel: 'Delete' }); if (!okDelete) return; deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== item.id); sbDeleteItem(item.id); saveItems(); addActivity('Request dihapus', item); closeEditDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
