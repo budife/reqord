@@ -177,15 +177,29 @@ function formatShortDate(value) { if (!value) return ''; const text = String(val
 function formatRequestDate(value) { if (!value) return '<span class="date-empty">—</span>'; const text = String(value); const date = new Date(text.includes('T') ? text.slice(0, 16) : `${text.slice(0, 10)}T00:00:00`); if (Number.isNaN(date.getTime())) return escapeHtml(text); const time = text.includes('T') ? `, ${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}` : ''; return `${formatShortDate(text)}${time}`; }
 function targetDoneLabel(value) { if (!value) return '<span class="target-empty">No deadline</span>'; const text = String(value); const target = new Date(`${text.slice(0, 10)}T00:00:00`); const current = new Date(`${today()}T00:00:00`); if (Number.isNaN(target.getTime())) return escapeHtml(text); const days = Math.ceil((target - current) / 86400000); const badge = days < 0 ? `<span class="deadline-badge is-late">Terlambat ${Math.abs(days)} hari</span>` : days === 0 ? '<span class="deadline-badge is-today">Hari ini</span>' : days === 1 ? '<span class="deadline-badge is-soon">Besok</span>' : `<span class="deadline-plain">${days} hari lagi</span>`; return `${badge}<span class="deadline-date">${formatShortDate(text)}</span>`; }
 function urgencyClass() { return ''; }
-function getRequestorColor(name) {
-  const colors = [
-    '#4ade80', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa',
-    '#f472b6', '#34d399', '#fb923c', '#818cf8', '#22d3ee',
-    '#eab308', '#ef4444', '#14b8a6', '#ec4899', '#6366f1'
-  ];
+const requestorColorMap = new Map();
+const requestorHueSet = new Set();
+function assignRequestorColor(name) {
+  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
   let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash) + name.charCodeAt(i);
-  return colors[Math.abs(hash) % colors.length];
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  let hue = hash % 360;
+  while (requestorHueSet.has(hue)) hue = (hue + 1) % 360;
+  requestorHueSet.add(hue);
+  const color = `hsl(${hue} 68% 42%)`;
+  requestorColorMap.set(name, color);
+  return color;
+}
+function syncRequestorColors(list) {
+  requestorColorMap.clear();
+  requestorHueSet.clear();
+  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
+  names.forEach(assignRequestorColor);
+}
+function getRequestorColor(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return 'hsl(0 0% 48%)';
+  return assignRequestorColor(clean);
 }
 
 function renderRequestorPills(requestor) {
@@ -282,6 +296,7 @@ function resetAddSubmitButton() {
   }
 }
 function render() {
+  syncRequestorColors(items);
   closeInlineMenu();
   const query = document.querySelector('#searchInput').value.trim().toLowerCase();
   let visible = items.filter(item => (!query || `${item.title} ${item.requestor}`.toLowerCase().includes(query)) && (priorityFilter === 'all' || item.priority === priorityFilter) && (statusFilter === 'all' || item.status === statusFilter) && (monthFilter === 'all' || item.month === monthFilter) && (requestorFilter === 'all' || item.requestor.split(',').map(r => r.trim()).includes(requestorFilter)));

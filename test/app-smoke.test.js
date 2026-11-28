@@ -263,10 +263,13 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=111/);
+assert.match(markup, /app\.js\?v=112/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);
+assert.match(source, /function syncRequestorColors/);
+assert.match(publicSource, /function syncRequestorColors/);
+assert.match(summarySource, /function syncRequestorColors/);
 assert.match(source, /hsl\(\$\{hue\}/);
 assert.match(publicSource, /<td class="title-cell">\$\{escapeHtml\(item\.title\)\}<\/td>/);
 assert.match(publicSource, /class="date-cell"><span class="date-secondary">\$\{escapeHtml\(item\.requestDate\)\}/);
@@ -276,7 +279,7 @@ assert.match(publicStyles, /\.table-scroll td\.title-cell\{min-width:260px;max-w
 assert.match(publicStyles, /td\s*\{[^}]*vertical-align:\s*top/);
 assert.match(publicStyles, /\.table-scroll td\.date-cell \.date-secondary\{font-size:12px;font-weight:400;color:#64748b\}/);
 assert.match(publicMarkup, /public\.css\?v=22/);
-assert.match(publicMarkup, /public\.js\?v=12/);
+assert.match(publicMarkup, /public\.js\?v=13/);
 assert.match(markup, /<section class="intro">[\s\S]*?Request work orders[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"[\s\S]*?id="syncCloudButton"[\s\S]*?href="public\.html"[\s\S]*?href="summary\.html"[\s\S]*?<\/section>/);
 const mainIntro = markup.match(/<section class="intro">[\s\S]*?<\/section>/)[0];
 const mainToolbar = markup.match(/<section class="toolbar">[\s\S]*?<\/section>/)[0];

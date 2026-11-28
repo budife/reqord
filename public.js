@@ -49,15 +49,29 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
-function getRequestorColor(name) {
-  const colors = [
-    '#4ade80', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa',
-    '#f472b6', '#34d399', '#fb923c', '#818cf8', '#22d3ee',
-    '#eab308', '#ef4444', '#14b8a6', '#ec4899', '#6366f1'
-  ];
+const requestorColorMap = new Map();
+const requestorHueSet = new Set();
+function assignRequestorColor(name) {
+  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
   let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash) + name.charCodeAt(i);
-  return colors[Math.abs(hash) % colors.length];
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  let hue = hash % 360;
+  while (requestorHueSet.has(hue)) hue = (hue + 1) % 360;
+  requestorHueSet.add(hue);
+  const color = `hsl(${hue} 68% 42%)`;
+  requestorColorMap.set(name, color);
+  return color;
+}
+function syncRequestorColors(list) {
+  requestorColorMap.clear();
+  requestorHueSet.clear();
+  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
+  names.forEach(assignRequestorColor);
+}
+function getRequestorColor(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return 'hsl(0 0% 48%)';
+  return assignRequestorColor(clean);
 }
 
 function renderRequestorPills(requestor) {
@@ -109,6 +123,7 @@ function refreshMonthFilter() {
 }
 
 function render() {
+  syncRequestorColors(items);
   const query = searchQuery.trim().toLowerCase();
   const visible = items.filter(item => (!query || `${item.title} ${item.requestor}`.toLowerCase().includes(query)) && (statusFilter === 'all' || item.status === statusFilter) && (monthFilter === 'all' || item.month === monthFilter));
   const shown = visible.slice(0, visibleLimit);
