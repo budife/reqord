@@ -203,10 +203,10 @@ function getRequestorColor(name) {
 }
 
 function renderRequestorPills(requestor) {
-  if (!requestor) return '<span class="requestor-pill" style="background:#9ca3af">Unknown</span>';
+  if (!requestor) return '<span class="requestor-pill" title="Unknown" style="background:#9ca3af">Unknown</span>';
   return requestor.split(',').map(r => r.trim()).filter(Boolean).map(r => {
     const color = getRequestorColor(r);
-    return `<span class="requestor-pill" style="background:${color}">${escapeHtml(r)}</span>`;
+    return `<span class="requestor-pill" title="${escapeHtml(r)}" style="background:${color}">${escapeHtml(r)}</span>`;
   }).join(' ');
 }
 

@@ -35,6 +35,13 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-29 (Desktop sticky layout and requestor truncation)
+
+- Permintaan: desktop table tidak overflow; sticky topbar/toolbar solid dan menutup row saat scroll; REQUESTOR tetap pill ringkas di mobile.
+- Perubahan: `styles.css`/`public.css` memberi topbar z-index 50 + toolbar z-index 40 dengan `var(--bg)` solid tanpa blur; tabel desktop fixed-width dengan kolom muat viewport; pill desktop max 145px ellipsis + title. `app.js`, `public.js`, `summary.js` memberi title termasuk Unknown. Cache-buster styles 134, public.css 23, app 113, public.js 14, summary 21.
+- Validasi: browser index/Board desktop 1280px: fixed table, scroll width = client width, pill 145px ellipsis; mobile 360px: pill tetap flex 141px tanpa page overflow. Smoke test, syntax check, dan `git diff --check` lulus. Browser daemon macet saat verifikasi sticky setelah scroll.
+- Status: belum commit/push.
+
 ### 2026-11-29 (Unique requestor pill colors)
 
 - Agent/model: Hermes Agent.

@@ -1193,3 +1193,20 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
   .app-shell>.toolbar>.table-filters select{flex:1 1 150px;min-width:0;max-width:100%;text-overflow:ellipsis}
 }
 .requestor-pill-list .requestor-pill{display:inline-flex!important;width:fit-content!important;max-width:100%!important}
+
+/* Sticky controls must fully cover scrolling rows; keep table columns inside viewport. */
+.topbar,.app-shell>.topbar,.shell>.topbar{z-index:50!important;background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.toolbar,.app-shell>.toolbar,.shell>.toolbar{z-index:40!important;background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(min-width:768px){
+  .app-shell>.table-stack .table-scroll{width:100%;overflow-x:hidden}
+  .app-shell>.table-stack .table-scroll table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(1),.app-shell>.table-stack .table-scroll td:nth-child(1){width:23%!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(2),.app-shell>.table-stack .table-scroll td:nth-child(2){width:15%!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(3),.app-shell>.table-stack .table-scroll td:nth-child(3){width:20%!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(4),.app-shell>.table-stack .table-scroll td:nth-child(4){width:10%!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(5),.app-shell>.table-stack .table-scroll td:nth-child(5){width:17%!important}
+  .app-shell>.table-stack .table-scroll th:nth-child(6),.app-shell>.table-stack .table-scroll td:nth-child(6){width:15%!important}
+  .app-shell>.table-stack .table-scroll th,.app-shell>.table-stack .table-scroll td{min-width:0!important}
+  .app-shell>.table-stack .table-scroll .requestor-pill-list .requestor-pill{display:inline-block!important;max-width:145px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+  .requestor-pill{display:inline-block!important;max-width:145px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+}

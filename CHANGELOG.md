@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Fix sticky header and toolbar stacking with solid page-color backgrounds; constrain desktop REQUESTOR pills with ellipsis and hover titles; keep desktop tables fixed-width and fully in viewport while preserving compact mobile pills.
+
 ### Fixed
 
 - Trigger `History & Activity` dipindahkan dari topbar ke dalam dropdown profile; dropdown ditutup sebelum panel activity dibuka.

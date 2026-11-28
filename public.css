@@ -263,3 +263,19 @@ th:nth-child(3),td:nth-child(3){min-width:210px}
 }
 @media(max-width:600px){.shell>.topbar .top-actions{flex:0 0 auto;min-width:fit-content}.shell>.topbar .top-actions .secondary-button{padding:10px 10px;font-size:12px}}
 .requestor-pill-list .requestor-pill{display:inline-flex!important;width:fit-content!important;max-width:100%!important}
+
+/* Sticky controls cover the scrolling table; desktop table stays inside viewport. */
+.topbar,.shell>.topbar{z-index:50!important;background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.toolbar,.shell>.toolbar{z-index:40!important;background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(min-width:768px){
+  .shell>.table-scroll{width:100%;overflow-x:hidden}
+  .shell>.table-scroll table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+  .shell>.table-scroll th:nth-child(1),.shell>.table-scroll td:nth-child(1){width:25%!important}
+  .shell>.table-scroll th:nth-child(2),.shell>.table-scroll td:nth-child(2){width:15%!important}
+  .shell>.table-scroll th:nth-child(3),.shell>.table-scroll td:nth-child(3){width:20%!important}
+  .shell>.table-scroll th:nth-child(4),.shell>.table-scroll td:nth-child(4){width:10%!important}
+  .shell>.table-scroll th:nth-child(5),.shell>.table-scroll td:nth-child(5){width:15%!important}
+  .shell>.table-scroll th:nth-child(6),.shell>.table-scroll td:nth-child(6){width:15%!important}
+  .shell>.table-scroll th,.shell>.table-scroll td{min-width:0!important}
+  .shell>.table-scroll .requestor-pill-list .requestor-pill{display:inline-block!important;max-width:145px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+}
