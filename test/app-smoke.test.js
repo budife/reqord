@@ -53,7 +53,10 @@ assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-c
 assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
 assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
-assert.match(markup, /styles\.css\?v=129/);
+assert.match(markup, /styles\.css\?v=131/);
+assert.match(markup, /id="filterToggle"/);
+assert.match(markup, /id="tableFilters"/);
+assert.match(source, /updateFilterToggle/);
 assert.match(mainStyles, /\.field-input-wrap,\.title-input-wrap,\.requestor-field\{position:relative!important;border:0!important/);
 assert.match(mainStyles, /\.search-wrap\{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var\(--line\)!important/);
 assert.match(mainStyles, /\.search-wrap \.search-icon\{position:absolute;left:12px;top:50%/);
@@ -65,6 +68,9 @@ assert.match(mainStyles, /#addDialog \.title-suggestions button,#editDialog \.ti
 assert.match(publicStyles, /\.search-wrap\{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var\(--line\)!important/);
 assert.match(publicStyles, /\.search-wrap \.search-icon\{position:absolute;left:12px;top:50%/);
 assert.match(publicStyles, /\.search-wrap input:focus,\.search-wrap input:focus-visible\{border:0!important;outline:0!important;box-shadow:none!important\}/);
+assert.match(publicMarkup, /id="filterToggle"/);
+assert.match(publicMarkup, /id="tableFilters"/);
+assert.match(publicSource, /updateFilterToggle/);
 assert.match(styles, /Deadline/);
 assert.match(styles, /\.table-scroll thead\{display:none\}/);
 assert.match(styles, /td\.row-actions\{display:table-cell/);
@@ -257,7 +263,7 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=109/);
+assert.match(markup, /app\.js\?v=110/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);
@@ -269,8 +275,8 @@ assert.match(publicStyles, /\.table-scroll th\{font-size:11px;font-weight:700;co
 assert.match(publicStyles, /\.table-scroll td\.title-cell\{min-width:260px;max-width:28rem;font-size:14px;font-weight:600;line-height:1\.375;color:#0f172a;white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word\}/);
 assert.match(publicStyles, /td\s*\{[^}]*vertical-align:\s*top/);
 assert.match(publicStyles, /\.table-scroll td\.date-cell \.date-secondary\{font-size:12px;font-weight:400;color:#64748b\}/);
-assert.match(publicMarkup, /public\.css\?v=20/);
-assert.match(publicMarkup, /public\.js\?v=11/);
+assert.match(publicMarkup, /public\.css\?v=22/);
+assert.match(publicMarkup, /public\.js\?v=12/);
 assert.match(markup, /<section class="intro">[\s\S]*?Request work orders[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"[\s\S]*?id="syncCloudButton"[\s\S]*?href="public\.html"[\s\S]*?href="summary\.html"[\s\S]*?<\/section>/);
 const mainIntro = markup.match(/<section class="intro">[\s\S]*?<\/section>/)[0];
 const mainToolbar = markup.match(/<section class="toolbar">[\s\S]*?<\/section>/)[0];

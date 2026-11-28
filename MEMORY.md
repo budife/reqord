@@ -35,6 +35,14 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-11-28 (Mobile compact toolbar and card layout)
+
+- Agent/model: Hermes Agent.
+- Permintaan: pada viewport `<768px`, toolbar sticky harus tipis berisi search + Filter; filter dibuka lewat panel, requestor pill tidak melar, judul panjang wrap, dropdown ellipsis, tombol akun tidak terpotong.
+- Perubahan: `index.html` dan `public.html` menambah tombol/panel filter; `app.js` dan `public.js` mengatur buka/tutup panel serta badge jumlah filter aktif; `styles.css` dan `public.css` menambah breakpoint `<768px`, card full-width, `requestor-pill-list`, wrapping judul, truncate select, dan min-width akun. Cache-buster: `styles.css?v=131`, `app.js?v=110`, `public.css?v=22`, `public.js?v=12`. `CHANGELOG.md` diperbarui.
+- Validasi: `node --check app.js`, `node --check public.js`, `git diff --check`, dan `node test/app-smoke.test.js` lulus. Browser local pada 360/480/767/768/1024: tanpa page overflow; mobile filter default tertutup dan terbuka saat tombol diklik; badge filter aktif tampil; title `white-space: normal`/`overflow-wrap: anywhere`; requestor pill `inline-flex` mengikuti isi. Commit dan push belum dijalankan.
+- Follow-up: commit dan push perubahan ini.
+
 ### 2026-11-28 (Intro sync indicator and toolbar space)
 
 - Agent/model: Hermes Agent.

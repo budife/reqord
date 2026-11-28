@@ -1117,3 +1117,76 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
 #addDialog #addPriority option[value="high"],#editDialog #editPriority option[value="high"]{color:#b91c1c;font-weight:600}
 #addDialog #addPriority option[value="normal"],#editDialog #editPriority option[value="normal"]{color:#334155;font-weight:500}
 #addDialog #addPriority option[value="low"],#editDialog #editPriority option[value="low"]{color:#64748b;font-weight:400}
+
+/* ============================================================
+   MOBILE (<768px): compact sticky toolbar with collapsible
+   filters, full-width cards, pills sized to content.
+   ============================================================ */
+.filter-toggle{display:none;align-items:center;gap:6px;flex:0 0 auto;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:600 13px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.filter-toggle:hover{border-color:var(--green-dark);color:var(--green-dark)}
+.filter-toggle[aria-expanded="true"],.filter-toggle.has-active{border-color:var(--green-dark);color:var(--green-dark);background:var(--green-soft)}
+.filter-toggle-icon{display:grid;place-items:center}
+.filter-toggle-icon svg{display:block;width:15px;height:15px}
+.filter-count{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--green-dark);color:#fff;font-size:10px;font-weight:800;line-height:1}
+.filter-count[hidden]{display:none}
+
+.requestor-pill-list{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;min-width:0;max-width:100%}
+.requestor-pill-list .requestor-pill{display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media(max-width:767px){
+  /* Toolbar: one thin row = search (flex-1) + Filter button. */
+  .app-shell>.toolbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0 12px}
+  .app-shell>.toolbar>.search-wrap{flex:1 1 0;width:auto;min-width:0}
+  .app-shell>.toolbar>.search-wrap input{height:40px;font-size:16px;padding:8px 10px 8px 36px}
+  .app-shell>.toolbar>.filter-toggle{display:inline-flex;height:40px}
+  .app-shell>.toolbar>.table-filters{display:none;flex:1 0 100%;width:100%;order:9;margin:0;padding:10px 0 0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell>.toolbar>.table-filters.is-open{display:grid}
+  .app-shell>.toolbar>.table-filters select{width:100%!important;max-width:100%;min-width:0!important;flex:1 1 auto;height:36px;min-height:36px;font-size:13px;padding:0 28px 0 10px!important;text-overflow:ellipsis}
+  .app-shell>.toolbar .result-count,.app-shell>.toolbar .save-state{display:none}
+
+  /* Card rows: every cell fills the card, no leftover header widths. */
+  .table-scroll tr{margin:0 0 10px;padding:12px;border:1px solid var(--line-soft);border-radius:10px}
+  .table-scroll td,.table-scroll td:nth-child(n),.table-scroll td:last-child{width:100%!important;max-width:100%!important;min-width:0!important;grid-template-columns:88px minmax(0,1fr);align-items:start}
+  .table-scroll td:nth-child(1){display:block!important;padding:0 0 10px!important}
+  .table-scroll td:nth-child(1) .title-cell-inner{min-width:0;gap:10px}
+  .table-scroll td:nth-child(1) .title-content{flex:1 1 auto;min-width:0;display:block}
+  .table-scroll td:nth-child(1) .title-main,.table-scroll td:nth-child(1) .title-text{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .table-scroll td.requestor-cell{min-width:0}
+  .table-scroll td .requestor-pill-list{justify-content:flex-start}
+  .table-scroll td.requestor-cell .requestor-pill-list .requestor-pill{justify-self:start}
+  .table-scroll td:last-child{display:flex;padding-top:8px!important}
+}
+
+@media(max-width:600px){
+  /* Account button keeps its initial visible, never stretches. */
+  .user-menu-trigger{padding:8px 10px!important;min-width:fit-content;height:38px}
+  .user-menu-trigger span:not(.user-menu-arrow){display:inline-block;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-menu-trigger .profile-avatar{width:26px;height:26px;flex:0 0 26px}
+}
+
+@media(max-width:767px){
+  .app-shell>.table-stack .table-scroll{overflow:visible}
+  .app-shell>.table-stack .table-scroll table{display:block;width:100%;min-width:0}
+  .app-shell>.table-stack .table-scroll thead{display:none}
+  .app-shell>.table-stack .table-scroll tbody{display:block;width:100%}
+  .app-shell>.table-stack .table-scroll tbody tr{display:block;width:100%}
+  .app-shell>.table-stack .table-scroll tbody td{display:grid;width:100%;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:start}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(1){display:block}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(1) .title-cell-inner{display:flex;align-items:flex-start;min-width:0;gap:10px}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(1) .title-content{display:block;flex:1 1 auto;min-width:0}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(1) .title-main,.app-shell>.table-stack .table-scroll tbody td:nth-child(1) .title-text{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(2)::before{content:'Requestor'}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(3)::before{content:'Status'}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(4)::before{content:'Priority'}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(5)::before{content:'Request date'}
+  .app-shell>.table-stack .table-scroll tbody td:nth-child(6)::before{content:'Deadline'}
+  .app-shell>.table-stack .table-scroll tbody td:last-child{display:flex;justify-content:flex-end}
+}
+
+/* Keep desktop filter row inside viewport at medium widths. */
+@media(min-width:768px) and (max-width:1100px){
+  .app-shell>.toolbar{flex-wrap:wrap;align-items:center}
+  .app-shell>.toolbar>.table-filters{flex:1 0 100%;width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start}
+  .app-shell>.toolbar>.table-filters select{flex:1 1 150px;min-width:0;max-width:100%;text-overflow:ellipsis}
+}
+.requestor-pill-list .requestor-pill{display:inline-flex!important;width:fit-content!important;max-width:100%!important}

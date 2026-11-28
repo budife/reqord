@@ -226,3 +226,40 @@ footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wr
 .pill-cancelled{background:#fee2e2;color:#991b1b}
 .pill-daily{background:#d1fae5;color:#065f46}
 th:nth-child(3),td:nth-child(3){min-width:210px}
+
+/* Mobile filter drawer and compact requestor cards. */
+.filter-toggle{display:none;align-items:center;gap:6px;flex:0 0 auto;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:600 13px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.filter-toggle:hover,.filter-toggle[aria-expanded="true"]{border-color:var(--green-dark);color:var(--green-dark);background:var(--green-soft)}
+.filter-toggle-icon{display:grid;place-items:center}.filter-toggle-icon svg{display:block;width:15px;height:15px}
+.filter-count{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--green-dark);color:#fff;font-size:10px;font-weight:800;line-height:1}.filter-count[hidden]{display:none}
+.requestor-pill-list{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;min-width:0;max-width:100%}
+.requestor-pill-list .requestor-pill{display:inline-flex;align-items:center;width:fit-content;max-width:100%;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:767px){
+  .shell>.toolbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0 12px}
+  .shell>.toolbar>.search-wrap{flex:1 1 0;width:auto;min-width:0}
+  .shell>.toolbar>.search-wrap input{height:40px;font-size:16px;padding:8px 10px 8px 36px}
+  .shell>.toolbar>.filter-toggle{display:inline-flex;height:40px}
+  .shell>.toolbar>.table-filters{display:none;flex:1 0 100%;width:100%;order:9;margin:0;padding:10px 0 0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell>.toolbar>.table-filters.is-open{display:grid}
+  .shell>.toolbar>.table-filters select{width:100%;max-width:100%;min-width:0;height:36px;min-height:36px;font-size:13px;padding:0 28px 0 10px!important;text-overflow:ellipsis}
+  .shell>.toolbar .result-count{display:none}
+  .table-scroll{overflow:visible}
+  .table-scroll table{min-width:0;width:100%;display:block}
+  .table-scroll thead{display:none}
+  .table-scroll tbody,.table-scroll tr,.table-scroll td{display:block;width:100%}
+  .table-scroll tr{margin:0 0 10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .table-scroll td,.table-scroll td:nth-child(n){box-sizing:border-box;width:100%;max-width:100%;min-width:0;display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border:0;font-size:13px}
+  .table-scroll td.title-cell{display:block!important;min-width:0;max-width:100%;padding:0 0 10px!important;border-bottom:1px solid var(--line)!important;font-size:14px}
+  .table-scroll td.title-cell::before{display:none}
+  .table-scroll td.title-cell{white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word}
+  .table-scroll td.requestor-cell{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+  .table-scroll td.requestor-cell::before{content:'Requestor'}
+  .table-scroll td:nth-child(3)::before{content:'Status'}
+  .table-scroll td:nth-child(4)::before{content:'Priority'}
+  .table-scroll td:nth-child(5)::before{content:'Request Date'}
+  .table-scroll td:nth-child(6)::before{content:'Deadline'}
+  .table-scroll td .requestor-pill-list{justify-content:flex-start}
+  .table-scroll td .requestor-pill-list .requestor-pill{justify-self:start}
+}
+@media(max-width:600px){.shell>.topbar .top-actions{flex:0 0 auto;min-width:fit-content}.shell>.topbar .top-actions .secondary-button{padding:10px 10px;font-size:12px}}
+.requestor-pill-list .requestor-pill{display:inline-flex!important;width:fit-content!important;max-width:100%!important}

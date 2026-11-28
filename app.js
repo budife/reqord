@@ -400,7 +400,7 @@ function renderRow(item) {
   const teamPalette = teamLabel ? getTeamPalette(teamLabel) : null;
   const teamBadge = teamLabel ? `<span class="title-meta-badge team-badge" style="color:${teamPalette.text};background:${teamPalette.bg};border-color:${teamPalette.border}">${escapeHtml(teamLabel)}</span>` : '';
   const noteBadge = noteText ? `<button type="button" class="title-meta-badge note-badge" data-row-action="note" data-id="${item.id}" data-note="${escapeHtml(noteText)}" title="${escapeHtml(noteText)}" aria-label="Lihat catatan">Note</button>` : '';
-  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih work order"></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Edit work order" aria-label="Edit work order" ${disabledAttr}>✎</button></div></div></div></td><td>${renderRequestorPills(item.requestor)}</td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Deadline: ${formatShortDate(item.date)}">${targetDoneLabel(item.date)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
+  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih work order"></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Edit work order" aria-label="Edit work order" ${disabledAttr}>✎</button></div></div></div></td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Deadline: ${formatShortDate(item.date)}">${targetDoneLabel(item.date)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
 }
 function updateSyncStatus() {
   const el = document.querySelector('#saveState');
@@ -429,12 +429,28 @@ setInterval(() => { if (document.visibilityState === 'visible') updateSyncStatus
 function showToast(message) { const toast = document.querySelector('#toast'); toast.textContent = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2400); }
 function findItem(id) { return items.find(item => String(item.id) === String(id)); }
 
+const filterToggle = document.querySelector('#filterToggle');
+const filterPanel = document.querySelector('#tableFilters');
+const filterCount = document.querySelector('#filterCount');
+function updateFilterToggle() {
+  if (!filterCount) return;
+  const active = [statusFilter, priorityFilter, monthFilter, requestorFilter].filter(value => value !== 'all').length + (sortFilter !== 'newest' ? 1 : 0);
+  filterCount.textContent = String(active);
+  filterCount.hidden = active === 0;
+}
+function setFilterPanel(open) {
+  if (!filterToggle || !filterPanel) return;
+  filterPanel.classList.toggle('is-open', open);
+  filterToggle.setAttribute('aria-expanded', String(open));
+}
+if (filterToggle) filterToggle.addEventListener('click', () => setFilterPanel(!filterPanel.classList.contains('is-open')));
 document.querySelector('#searchInput').addEventListener('input', () => { resetPanelLimits(); render(); });
-document.querySelector('#statusFilter').addEventListener('change', event => { statusFilter = event.target.value; resetPanelLimits(); render(); });
-document.querySelector('#priorityFilter').addEventListener('change', event => { priorityFilter = event.target.value; resetPanelLimits(); render(); });
-document.querySelector('#sortFilter').addEventListener('change', event => { sortFilter = event.target.value; resetPanelLimits(); render(); });
-document.querySelector('#monthFilter').addEventListener('change', event => { monthFilter = event.target.value; resetPanelLimits(); render(); });
-document.querySelector('#requestorFilter').addEventListener('change', event => { requestorFilter = event.target.value; resetPanelLimits(); render(); });
+document.querySelector('#statusFilter').addEventListener('change', event => { statusFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
+document.querySelector('#priorityFilter').addEventListener('change', event => { priorityFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
+document.querySelector('#sortFilter').addEventListener('change', event => { sortFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
+document.querySelector('#monthFilter').addEventListener('change', event => { monthFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
+document.querySelector('#requestorFilter').addEventListener('change', event => { requestorFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
+updateFilterToggle();
 
 // Add "Show more" button to each status panel
 document.querySelectorAll('.table-panel').forEach(panel => {

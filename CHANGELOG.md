@@ -6,6 +6,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ### Fixed
 
+- Toolbar mobile di `index.html` dan `public.html` dipadatkan menjadi search + tombol Filter; dropdown tetap tersedia dalam panel filter dengan badge jumlah filter aktif.
+- Card mobile menjaga badge REQUESTOR tetap inline mengikuti panjang nama, judul panjang turun baris tanpa terpotong, label dropdown memakai ellipsis, dan tombol akun tetap cukup lebar untuk inisial.
 - Indikator jumlah work order dan status sinkronisasi dipindah ke sisi kiri tombol `+ Tambah` pada intro; ujung kanan toolbar dibersihkan agar search dan filter lebih lega dalam satu baris.
 - PRIORITY di tabel utama kini trigger pill kompak sesuai teks, tidak lagi melebar ke kolom REQUEST DATE. Kolom Priority dipersempit dan diberi ruang kanan; High/Normal/Low konsisten memakai dot merah/slate/biru serta hierarki teks yang sama di tabel, menu dropdown, modal Tambah/Edit, dan Board publik. Ikon search SVG kini berada di dalam kotak pencarian dengan padding kiri input yang cukup.
 - Modal Tambah/Edit: focus input/select/textarea kini hanya mengubah warna border ke `#4c763b`, tanpa ring/shadow/outline luar. Dropdown suggestion Title, Requestor, dan Team dibatasi max-height 7rem, item lebih rapat, dan tetap scrollable.
