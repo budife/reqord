@@ -42,7 +42,7 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 - Temuan: generator hash + palette 15 warna lama memberi lima warna duplikat pada 14 requestor aktif, termasuk Fathila KEOLA/Mei dan Mba Nina/Rattri.
 - Perubahan: `app.js`, `public.js`, dan `summary.js` membangun mapping HSL unik dari seluruh nama requestor, memakai probing hue bila hash sama, lalu sinkron sebelum render. Cache-buster: `app.js?v=112`, `public.js?v=13`, `summary.js?v=20`. Smoke test dan `CHANGELOG.md` diperbarui.
 - Validasi: syntax checks + smoke test lulus; browser local memastikan duplicate colors = 0 pada index (14 nama), public Board (11 nama), dan Summary (19 nama).
-- Status: commit dan push menunggu.
+- Status: commit `160359e` sudah dibuat dan di-push ke `origin/main`.
 
 ### 2026-11-28 (Move History & Activity into profile dropdown)
 
