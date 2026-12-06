@@ -1,34 +1,33 @@
 -- reqord security hardening
--- Jalankan di Supabase Dashboard -> SQL Editor. Sekali saja, urut dari atas.
---
--- PRASYARAT step 3: akun admin harus punya app_metadata.role = 'admin'
---   Dashboard -> Authentication -> Users -> (akun admin) -> Edit -> Raw App Meta Data
---   { "role": "admin" }
--- app_metadata TIDAK bisa diubah user sendiri (beda dengan user_metadata).
+-- SUDAH DIJALANKAN di project htyfykkurammflwefxgw (2026-12-07) via Management API.
+-- File ini catatan + cara mengulang. Idempotent, aman dijalankan ulang.
 
--- 1) Cek kondisi sekarang (read-only)
+-- 1) Kondisi setelah hardening (read-only)
 SELECT policyname, cmd, qual, with_check FROM pg_policies WHERE tablename = 'work_orders';
 
--- 2) Pastikan RLS aktif
-ALTER TABLE public.work_orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.reqord_meta ENABLE ROW LEVEL SECURITY;
+-- 2) Akun admin: role di app_metadata, bukan user_metadata
+--    app_metadata hanya bisa diubah service role, user tidak bisa menulisnya sendiri.
+UPDATE auth.users
+   SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+ WHERE email = 'budd@gmail.com';
 
--- 3) Hapus hanya admin; user login biasa tidak bisa menghapus data orang lain
+-- 3) DELETE hanya admin (sebelumnya: semua user login bisa hapus semua baris)
 DROP POLICY IF EXISTS "Authenticated can delete work_orders" ON public.work_orders;
+DROP POLICY IF EXISTS "Admin can delete work_orders" ON public.work_orders;
 CREATE POLICY "Admin can delete work_orders" ON public.work_orders FOR DELETE
   USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- 4) Insert/update tetap untuk semua user login (tim internal)
-DROP POLICY IF EXISTS "Authenticated can insert work_orders" ON public.work_orders;
-CREATE POLICY "Authenticated can insert work_orders" ON public.work_orders FOR INSERT
-  WITH CHECK (auth.uid() IS NOT NULL);
+-- 4) Buang policy SELECT duplikat (anon_read_all == Public can view all work_orders)
+DROP POLICY IF EXISTS "anon_read_all" ON public.work_orders;
 
-DROP POLICY IF EXISTS "Authenticated can update work_orders" ON public.work_orders;
-CREATE POLICY "Authenticated can update work_orders" ON public.work_orders FOR UPDATE
-  USING (auth.uid() IS NOT NULL) WITH CHECK (auth.uid() IS NOT NULL);
+-- 5) Signup mandiri dimatikan lewat Management API, bukan SQL:
+--    PATCH /v1/projects/<ref>/config/auth {"disable_signup": true}
+--    Cek: curl $URL/auth/v1/settings -> disable_signup true
+--    Uji: POST $URL/auth/v1/signup -> 422 signup_disabled
+--    Akun baru: Dashboard -> Authentication -> Users -> Add user (Auto Confirm).
 
--- 5) CATATAN kolom note / folder_key / user_id masih bisa dibaca anon
---    karena halaman public.html butuh akses realtime ke tabel (kolom read).
---    Kalau mau ditutup: pindahkan note ke tabel terpisah
---    (work_order_notes, RLS auth-only) lalu hapus kolom note dari work_orders.
---    Jangan pakai REVOKE SELECT kolom di tabel ini: realtime anon akan patah.
+-- SISA RISIKO: kolom note / folder_key / user_id / subitems masih terbaca anon
+-- karena halaman publik + viewer index.html membaca tabel dengan select('*')
+-- dan realtime anon butuh SELECT di tabel (bukan view/kolom).
+-- Menutupnya = pindah field internal ke tabel terpisah ATAU baca lewat view
+-- work_orders_public + ganti realtime jadi polling. Belum dikerjakan.

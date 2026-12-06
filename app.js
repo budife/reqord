@@ -1135,7 +1135,7 @@ if (submitLoginDialog) {
     localStorage.setItem('reqord-username', btoa(username.toLowerCase()));
     localStorage.setItem('reqord-access-code', btoa(password));
     const user = data.user;
-    const isAdminUser = user?.user_metadata?.role === 'admin';
+    const isAdminUser = user?.app_metadata?.role === 'admin';
     localStorage.setItem('reqord-is-admin', isAdminUser ? '1' : '0');
     document.querySelector('#loginDialog').close();
     window.location.reload();
