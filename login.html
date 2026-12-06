@@ -31,7 +31,7 @@
     <input type="password" id="loginCode" placeholder="Masukkan kode akses" autocomplete="current-password">
     <button id="loginBtn">Masuk</button>
     <div class="hint">
-      Belum punya kode? Masukkan kode baru — akan otomatis terdaftar.<br>
+      Belum punya kode? Minta admin membuatkan akun.<br>
       <a href="index.html">Lihat sebagai viewer (read-only)</a>
     </div>
   </div>
@@ -50,19 +50,18 @@
       btn.disabled = true;
       btn.textContent = 'Memproses...';
       const email = code + '@reqord.com';
+      // Registrasi mandiri dinonaktifkan: signUp tidak dipanggil lagi.
+      // Akun hanya dibuat admin lewat Supabase Dashboard.
       let { data, error } = await supabase.auth.signInWithPassword({ email, password: code });
       if (error) {
-        const res = await supabase.auth.signUp({ email, password: code });
-        if (res.error) {
-          if (res.error.message.includes('rate limit') || res.error.message.includes('after') || res.error.message.includes('security')) {
-            showError('Terlalu banyak percobaan. Tunggu 1 menit.');
-          } else {
-            showError('Auth gagal: ' + res.error.message);
-          }
-          btn.disabled = false;
-          btn.textContent = 'Masuk';
-          return;
+        if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
+          showError('Terlalu banyak percobaan. Tunggu 1 menit.');
+        } else {
+          showError('Akun tidak ditemukan atau kode salah. Akun baru hanya bisa dibuat admin.');
         }
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+        return;
       }
       // Store session token (not raw password)
       const session = await supabase.auth.getSession();

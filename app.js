@@ -1038,21 +1038,16 @@ document.querySelector('#syncCloudButton').addEventListener('click', async () =>
       if (error.message.includes('Invalid login credentials')) {
         localStorage.removeItem('reqord-access-code');
       }
-      const res = await supabaseClient.auth.signUp({ email, password: code });
-      if (res.error) { 
-        if (res.error.message.includes('rate limit') || res.error.message.includes('after') || res.error.message.includes('security')) {
-          showToast('Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.');
-        } else {
-          showToast('Auth gagal: ' + res.error.message);
-          localStorage.removeItem('reqord-access-code');
-        }
-        console.error('[reqord] auth error:', res.error); 
-        return; 
+      if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
+        showToast('Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.');
+      } else {
+        showToast('Kode tidak valid. Akun baru hanya bisa dibuat admin.');
+        localStorage.removeItem('reqord-access-code');
       }
-      showToast('Kode baru terdaftar');
-    } else {
-      showToast('Kode valid');
+      console.error('[reqord] auth error:', error);
+      return;
     }
+    showToast('Kode valid');
     localStorage.setItem('reqord-access-code', code);
   }
   try {
@@ -1202,34 +1197,8 @@ if (submitRegisterDialog) {
     }
 
     if (!supabaseClient) { showToast('Supabase tidak tersedia'); return; }
-    const email = username + '@gmail.com';
-    const isAdminUser = inviteCodeData.role === 'admin';
-    const { data, error } = await supabaseClient.auth.signUp({
-      email,
-      password,
-      options: { data: { role: isAdminUser ? 'admin' : 'viewer', username } }
-    });
-    if (error) {
-      if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
-        showToast('Terlalu banyak percobaan. Tunggu 1 menit.');
-      } else if (error.message.includes('already registered')) {
-        showToast('Username sudah dipakai. Silakan login atau pakai username lain.');
-      } else {
-        showToast('Register gagal: ' + error.message);
-      }
-      return;
-    }
-    // Mark invite code as used
-    if (inviteCodeData) {
-      markInviteCodeUsed(inviteCodeData.code, username);
-      await sbSaveInviteCodes(inviteCodes);
-    }
-    localStorage.setItem('reqord-username', btoa(username.toLowerCase()));
-    localStorage.setItem('reqord-access-code', btoa(password));
-    localStorage.setItem('reqord-is-admin', isAdminUser ? '1' : '0');
-    document.querySelector('#registerDialog').close();
-    showToast(isAdminUser ? 'Admin terdaftar!' : 'Akun terdaftar!');
-    window.location.reload();
+    showToast('Registrasi mandiri dinonaktifkan. Minta admin membuatkan akun.');
+    return;
   });
 }
 // Change password modal handler
