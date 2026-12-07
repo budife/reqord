@@ -13,6 +13,9 @@ const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Wor
 let userName = '';
 try { const stored = localStorage.getItem('reqord-username'); if (stored) userName = atob(stored); } catch(e) {}
 let isAdmin = false;
+// Gate klien: hanya admin (login) yang boleh mengubah data. Penjaga utama tetap RLS Supabase;
+// fungsi ini hanya mencegah UI tamu menulis lokal.
+function canMutate() { if (isAdmin) return true; showToast('Login sebagai admin untuk mengubah data'); return false; }
 let items = repairItemIds(loadItems());
 let openedFileName = '';
 let hasUnsavedChanges = false;
@@ -99,7 +102,7 @@ function loadItems() {
   }
   return [];
 }
-function saveItems() { hasUnsavedChanges = true; hasUnsyncedChanges = true; persistDraft(); updateSyncStatus(); debouncedSync(); return items; }
+function saveItems() { if (!canMutate()) return items; hasUnsavedChanges = true; hasUnsyncedChanges = true; persistDraft(); updateSyncStatus(); debouncedSync(); return items; }
 
 let syncTimer = null;
 let sbHasTeamColumn = null;
@@ -368,7 +371,7 @@ function ensureGroupHeaderChecks() {
     const th = panel.querySelector('thead th:first-child');
     if (!th || th.querySelector('.group-check')) return;
     const labelText = th.innerHTML.trim();
-    th.innerHTML = `<div class="title-head-inner"><label class="group-check-wrap" title="Pilih semua di grup ini"><input type="checkbox" class="group-check" data-group-status="${panel.dataset.status}" aria-label="Pilih semua work order di grup ini"></label><span>${labelText}</span></div>`;
+    th.innerHTML = `<div class="title-head-inner"><label class="group-check-wrap" title="Pilih semua di grup ini"><input type="checkbox" class="group-check" data-group-status="${panel.dataset.status}" aria-label="Pilih semua work order di grup ini" ${isAdmin ? '' : 'disabled'}></label><span>${labelText}</span></div>`;
   });
 }
 function ensureBulkBar() {
@@ -391,7 +394,7 @@ function syncSelectionUI() {
   });
   const bar = document.querySelector('#bulkBar');
   if (bar) {
-    bar.hidden = selectedIds.size === 0;
+    bar.hidden = selectedIds.size === 0 || !isAdmin;
     const count = document.querySelector('#bulkCount');
     if (count) count.textContent = `${selectedIds.size} dipilih`;
   }
@@ -415,7 +418,7 @@ function renderRow(item) {
   const teamPalette = teamLabel ? getTeamPalette(teamLabel) : null;
   const teamBadge = teamLabel ? `<span class="title-meta-badge team-badge" style="color:${teamPalette.text};background:${teamPalette.bg};border-color:${teamPalette.border}">${escapeHtml(teamLabel)}</span>` : '';
   const noteBadge = noteText ? `<button type="button" class="title-meta-badge note-badge" data-row-action="note" data-id="${item.id}" data-note="${escapeHtml(noteText)}" title="${escapeHtml(noteText)}" aria-label="Lihat catatan">Note</button>` : '';
-  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih work order"></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Edit work order" aria-label="Edit work order" ${disabledAttr}>✎</button></div></div></div></td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Deadline: ${formatShortDate(item.date)}">${targetDoneLabel(item.date)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
+  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih work order" ${disabledAttr}></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Edit work order" aria-label="Edit work order" ${disabledAttr}>✎</button></div></div></div></td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Deadline: ${formatShortDate(item.date)}">${targetDoneLabel(item.date)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
 }
 function updateSyncStatus() {
   const el = document.querySelector('#saveState');
@@ -510,11 +513,12 @@ syncPriorityTone(editPrioritySelect);
 addPrioritySelect.addEventListener('change', () => syncPriorityTone(addPrioritySelect));
 editPrioritySelect.addEventListener('change', () => syncPriorityTone(editPrioritySelect));
 const addDialog = document.querySelector('#addDialog');
-document.querySelector('#addWorkOrderButton').addEventListener('click', () => { syncPriorityTone(addPrioritySelect); addDialog.showModal(); setTimeout(() => document.querySelector('#titleInput').focus(), 50); });
+document.querySelector('#addWorkOrderButton').addEventListener('click', () => { if (!isAdmin) { showToast('Login sebagai admin untuk menambah work order'); document.querySelector('#loginDialog').showModal(); return; } syncPriorityTone(addPrioritySelect); addDialog.showModal(); setTimeout(() => document.querySelector('#titleInput').focus(), 50); });
 document.querySelector('#closeAddDialog').addEventListener('click', () => addDialog.close());
 document.querySelector('#cancelAddDialog').addEventListener('click', () => addDialog.close());
 document.querySelector('#addDialog').addEventListener('close', resetAddSubmitButton);
 document.querySelector('#submitAddDialog').addEventListener('click', () => {
+  if (!canMutate()) { addDialog.close(); return; }
   const title = document.querySelector('#titleInput').value.trim();
   const requestor = document.querySelector('#requestorInput').value.trim();
   const team = document.querySelector('#teamInput').value.trim();
@@ -588,14 +592,14 @@ let editTargetId = null;
 const editDialog = document.querySelector('#editDialog');
 const noteDialog = document.querySelector('#noteDialog');
 let noteTargetId = null;
-function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; document.querySelector('#noteDialogTitle').textContent = item.title; document.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk work order ini.'; noteDialog.showModal(); }
+function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; document.querySelector('#noteDialogTitle').textContent = item.title; document.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk work order ini.'; const editNoteButton = document.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = !isAdmin; noteDialog.showModal(); }
 document.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); document.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => document.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = document.querySelector('#editTitleInput');
 const editRequestorInput = document.querySelector('#editRequestorInput');
 const editTeamInput = document.querySelector('#editTeamInput');
-function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; document.querySelector('#editRequestDateInput').value = item.requestDate ? item.requestDate.slice(0, 16) : ''; document.querySelector('#editStatus').value = normalizeStatus(item.status); document.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); document.querySelector('#editNoteInput').value = item.note || ''; document.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; editDialog.showModal(); editTitleInput.focus(); }
+function openEditDialog(id) { if (!canMutate()) return; const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; document.querySelector('#editRequestDateInput').value = item.requestDate ? item.requestDate.slice(0, 16) : ''; document.querySelector('#editStatus').value = normalizeStatus(item.status); document.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); document.querySelector('#editNoteInput').value = item.note || ''; document.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; editDialog.showModal(); editTitleInput.focus(); }
 function closeEditDialog() { editTargetId = null; editDialog.close(); }
-document.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = document.querySelector('#editRequestDateInput').value; const note = document.querySelector('#editNoteInput').value.trim(); const deadline = document.querySelector('#editDeadlineInput').value; const status = normalizeStatus(document.querySelector('#editStatus').value); const priority = normalizePriority(document.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : ''; const nextRequestDate = requestDate || ''; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
-document.querySelector('#deleteFromEditButton').addEventListener('click', async () => { const item = findItem(editTargetId); if (!item) return; const okDelete = await confirmModal(`Request "${item.title}" akan dihapus permanen.`, { title: 'Delete request?', eyebrow: 'PERMANENT ACTION', confirmLabel: 'Delete' }); if (!okDelete) return; deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== item.id); sbDeleteItem(item.id); saveItems(); addActivity('Request dihapus', item); closeEditDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
+document.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); if (!canMutate()) { closeEditDialog(); return; } const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = document.querySelector('#editRequestDateInput').value; const note = document.querySelector('#editNoteInput').value.trim(); const deadline = document.querySelector('#editDeadlineInput').value; const status = normalizeStatus(document.querySelector('#editStatus').value); const priority = normalizePriority(document.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : ''; const nextRequestDate = requestDate || ''; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
+document.querySelector('#deleteFromEditButton').addEventListener('click', async () => { if (!canMutate()) { closeEditDialog(); return; } const item = findItem(editTargetId); if (!item) return; const okDelete = await confirmModal(`Request "${item.title}" akan dihapus permanen.`, { title: 'Delete request?', eyebrow: 'PERMANENT ACTION', confirmLabel: 'Delete' }); if (!okDelete) return; deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== item.id); sbDeleteItem(item.id); saveItems(); addActivity('Request dihapus', item); closeEditDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
 document.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); document.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
 const profileDialog = document.querySelector('#profileDialog');
 document.querySelector('#makerButton').addEventListener('click', () => profileDialog.showModal());
@@ -675,6 +679,7 @@ function openInlineMenu(trigger, kind, id, current) {
   inlineTrigger = trigger;
 }
 function applyInlineChange(kind, id, value) {
+  if (!canMutate()) return;
   const item = findItem(id);
   if (!item) return;
   if (kind === 'status') {
@@ -704,10 +709,10 @@ const deleteConfirmInput = document.querySelector('#deleteConfirmInput');
 const confirmDeleteButton = document.querySelector('#confirmDeleteButton');
 function openDeleteDialog(id) { deleteTargetId = id; deleteConfirmInput.value = ''; confirmDeleteButton.disabled = true; deleteDialog.showModal(); setTimeout(() => deleteConfirmInput.focus(), 0); }
 function closeDeleteDialog() { deleteTargetId = null; deleteDialog.close(); }
-document.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request mulai dikerjakan', item); render(); showToast('Saya kerjain request ini'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Request selesai', item); render(); showToast('Request ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request dikembalikan untuk revisi', item); render(); showToast('Request dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
+document.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; if (!canMutate()) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request mulai dikerjakan', item); render(); showToast('Saya kerjain request ini'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Request selesai', item); render(); showToast('Request ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request dikembalikan untuk revisi', item); render(); showToast('Request dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
 deleteConfirmInput.addEventListener('input', () => { confirmDeleteButton.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin'; });
-confirmDeleteButton.addEventListener('click', () => { if (confirmDeleteButton.disabled || deleteTargetId === null) return; const item = findItem(deleteTargetId); deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== deleteTargetId); sbDeleteItem(deleteTargetId); saveItems(); addActivity('Request dihapus', item); closeDeleteDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
-document.querySelector('#toast').addEventListener('click', () => { if (!deletedItem) return; items.splice(Math.max(0, deletedItem.index), 0, deletedItem.item); saveItems(); addActivity('Request dipulihkan', deletedItem.item); deletedItem = null; render(); showToast('Request dipulihkan'); });
+confirmDeleteButton.addEventListener('click', () => { if (confirmDeleteButton.disabled || deleteTargetId === null) return; if (!canMutate()) { closeDeleteDialog(); return; } const item = findItem(deleteTargetId); deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== deleteTargetId); sbDeleteItem(deleteTargetId); saveItems(); addActivity('Request dihapus', item); closeDeleteDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
+document.querySelector('#toast').addEventListener('click', () => { if (!deletedItem) return; if (!canMutate()) return; items.splice(Math.max(0, deletedItem.index), 0, deletedItem.item); saveItems(); addActivity('Request dipulihkan', deletedItem.item); deletedItem = null; render(); showToast('Request dipulihkan'); });
 document.querySelector('#closeDeleteButton').addEventListener('click', closeDeleteDialog); document.querySelector('#cancelDeleteButton').addEventListener('click', closeDeleteDialog); const confirmDialog = document.querySelector('#confirmDialog'); let confirmResolver = null;
 function confirmModal(message, options = {}) {
   return new Promise(resolve => {
@@ -724,6 +729,7 @@ function resolveConfirm(value) { confirmDialog.close(); if (confirmResolver) { c
 document.querySelector('#acceptConfirmButton').addEventListener('click', () => resolveConfirm(true)); document.querySelector('#cancelConfirmButton').addEventListener('click', () => resolveConfirm(false)); document.querySelector('#closeConfirmButton').addEventListener('click', () => resolveConfirm(false)); document.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="edit"]'); if (button) { event.stopPropagation(); openEditDialog(button.dataset.id); } });
 document.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="note"]'); if (button) { event.stopPropagation(); openNoteDialog(button.dataset.id); } });
 document.querySelector('.table-stack').addEventListener('change', event => {
+  if (!isAdmin) return;
   const rowCheck = event.target.closest('.row-check');
   if (rowCheck) {
     if (rowCheck.checked) selectedIds.add(rowCheck.dataset.checkId);
@@ -738,6 +744,7 @@ document.querySelector('.table-stack').addEventListener('change', event => {
   syncSelectionUI();
 });
 function applyBulkChange(kind, value) {
+  if (!canMutate()) return;
   if (!value) return;
   const chosen = [...selectedIds].map(id => findItem(id)).filter(Boolean);
   if (!chosen.length) return;
@@ -755,6 +762,7 @@ function applyBulkChange(kind, value) {
   showToast(`${chosen.length} work order diperbarui`);
 }
 async function deleteBulk() {
+  if (!canMutate()) return;
   const chosen = [...selectedIds].map(id => findItem(id)).filter(Boolean);
   if (!chosen.length) return;
   const ok = await confirmModal(`${chosen.length} work order akan dihapus permanen.`, { title: 'Hapus work order?', confirmLabel: 'Hapus' });
@@ -792,6 +800,7 @@ function doExportJson() {
 }
 
 function doImportJson() {
+  if (!canMutate()) return;
   document.querySelector('#jsonFileInput').click();
 }
 
@@ -807,6 +816,7 @@ function updateDataMeta() {
 
 const settingsRestoreBackup = document.querySelector('#settingsRestoreBackup');
 if (settingsRestoreBackup) settingsRestoreBackup.addEventListener('click', async () => {
+  if (!canMutate()) return;
   const backup = latestBackup();
   if (!backup || !backup.items.length) { showToast('Tidak ada backup tersedia'); return; }
   const when = Number(backup.when);
@@ -838,6 +848,7 @@ if (settingsChangePass) settingsChangePass.addEventListener('click', () => {
 
 const generateInviteCodeBtn = document.querySelector('#generateInviteCode');
 if (generateInviteCodeBtn) generateInviteCodeBtn.addEventListener('click', async () => {
+  if (!canMutate()) return;
   const role = 'admin'; // only admin now
   const code = generateInviteCode();
   inviteCodes.unshift({
@@ -859,6 +870,7 @@ if (refreshInviteCodesBtn) refreshInviteCodesBtn.addEventListener('click', async
 });
 
 async function loadAndShowInviteCodes() {
+  if (!canMutate()) return;
   if (!supabaseClient) {
     showToast('Supabase tidak tersedia');
     return;
@@ -911,6 +923,7 @@ function renderInviteCodesList() {
   });
   listEl.querySelectorAll('.invite-code-delete').forEach(btn => {
     btn.addEventListener('click', async () => {
+      if (!canMutate()) return;
       const code = btn.dataset.code;
       const ok = await confirmModal(`Hapus kode invite ${code}?`, { title: 'Hapus Kode Invite?', eyebrow: 'DELETE', confirmLabel: 'Ya, hapus' });
       if (!ok) return;
@@ -926,6 +939,7 @@ const jsonInput = document.querySelector('#jsonFileInput');
 if (jsonInput) jsonInput.addEventListener('change', async (event) => {
   const file = event.target.files[0];
   if (!file) return;
+  if (!canMutate()) { event.target.value = ''; return; }
   try {
     const text = await file.text();
     const data = JSON.parse(text);
@@ -976,6 +990,7 @@ function doExportExcel() {
 }
 
 function doImportExcel() {
+  if (!canMutate()) return;
   document.querySelector('#excelFileInput').click();
 }
 
@@ -983,6 +998,7 @@ const excelInput = document.querySelector('#excelFileInput');
 if (excelInput) excelInput.addEventListener('change', async (event) => {
   const file = event.target.files[0];
   if (!file) return;
+  if (!canMutate()) { event.target.value = ''; return; }
   try {
     if (!window.XLSX) throw new Error('Library Excel belum tersedia');
     const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
@@ -1272,7 +1288,8 @@ const _logoutBtn = document.querySelector('#logoutBtn');
 const _settingsLink = document.querySelector('#settingsLink');
 const _loginLink = document.querySelector('#loginLink');
 const hasCode = !!localStorage.getItem('reqord-access-code');
-isAdmin = localStorage.getItem('reqord-is-admin') === '1';
+// Admin tetap nonaktif sampai getUser() mengonfirmasi role dari sesi Supabase.
+isAdmin = false;
 if (hasCode && userName) {
   if (_logoutBtn) _logoutBtn.style.display = '';
   if (_settingsLink) _settingsLink.style.display = '';
@@ -1287,7 +1304,17 @@ if (hasCode && userName) {
 document.body.classList.toggle('is-admin', isAdmin);
 updateSyncStatus(); renderActiveFile(); renderActivities(); render();
 if (supabaseClient) {
-  supabaseClient.auth.getUser().then(({ data: { user } }) => { currentUserId = user?.id || null; });
+  supabaseClient.auth.getUser().then(({ data: { user } }) => {
+    currentUserId = user?.id || null;
+    // Sumber kebenaran status admin: sesi Supabase, bukan nilai localStorage.
+    const adminFromSession = user?.app_metadata?.role === 'admin';
+    if (adminFromSession !== isAdmin) {
+      isAdmin = adminFromSession;
+      localStorage.setItem('reqord-is-admin', isAdmin ? '1' : '0');
+      document.body.classList.toggle('is-admin', isAdmin);
+      render();
+    }
+  });
   sbLoadItems(true).then(() => {
     console.log('[reqord] init: loaded from Supabase');
   }).catch(e => {
@@ -1655,6 +1682,11 @@ if (supabaseClient) {
   supabaseClient.auth.onAuthStateChange(async (event, session) => {
     console.log('[reqord] auth state:', event, session?.user?.email);
     if (event === 'SIGNED_IN') {
+      const adminFromSession = session?.user?.app_metadata?.role === 'admin';
+      isAdmin = adminFromSession;
+      localStorage.setItem('reqord-is-admin', isAdmin ? '1' : '0');
+      document.body.classList.toggle('is-admin', isAdmin);
+      render();
       currentUserId = session?.user?.id || null;
       const username = session?.user?.email ? String(session.user.email).replace(/@.*$/, '') : '';
       const prevUser = loadLastSyncedUser();
@@ -1670,6 +1702,9 @@ if (supabaseClient) {
       await sbLoadActivities();
       if (restored) render();
     } else if (event === 'SIGNED_OUT') {
+      isAdmin = false;
+      localStorage.setItem('reqord-is-admin', '0');
+      document.body.classList.remove('is-admin');
       currentUserId = null;
       const username = loadLastSyncedUser() || (userName ? String(userName).trim().toLowerCase() : '');
       parkLocalItems(username);

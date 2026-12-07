@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=134">
+  <link rel="stylesheet" href="styles.css?v=135">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -192,13 +192,13 @@
         <label class="edit-field" id="editDeadlineField">Deadline<input id="editDeadlineInput" type="date" aria-label="Deadline"></label>
         <label class="edit-field field-note" id="editNoteField">Catatan<textarea id="editNoteInput" rows="2" placeholder="Contoh: Revisi karena menunggu feedback client..."></textarea></label>
       </div>
-      <div class="edit-form-footer"><button type="button" class="modal-delete-link" id="deleteFromEditButton">Hapus request</button><div class="delete-actions"><button type="button" class="secondary-button" id="cancelEditButton">Batal</button><button class="primary-button" id="saveEditButton" type="submit">Simpan perubahan</button></div></div>
+      <div class="edit-form-footer"><button type="button" class="modal-delete-link admin-only" id="deleteFromEditButton">Hapus request</button><div class="delete-actions"><button type="button" class="secondary-button" id="cancelEditButton">Batal</button><button class="primary-button" id="saveEditButton" type="submit">Simpan perubahan</button></div></div>
     </form>
   </dialog>
   <dialog id="noteDialog" class="delete-dialog note-dialog">
     <div class="delete-modal-head"><span class="delete-warning note-warning">✎</span><div><span class="eyebrow">WORK ORDER NOTE</span><h2 id="noteDialogTitle">Catatan</h2></div><button type="button" class="modal-close" id="closeNoteButton" aria-label="Tutup catatan">×</button></div>
     <div class="note-content"><p id="noteDialogBody">Belum ada catatan untuk work order ini.</p></div>
-    <div class="delete-actions"><button type="button" class="secondary-button" id="editNoteButton">Edit catatan</button></div>
+    <div class="delete-actions"><button type="button" class="secondary-button admin-only" id="editNoteButton">Edit catatan</button></div>
   </dialog>
   <dialog id="profileDialog" class="profile-dialog">
     <div class="profile-modal-head"><div><span class="eyebrow">BUDIFE.PSD</span><h2>Meet the maker</h2></div><button type="button" class="modal-close" id="closeProfileButton" aria-label="Tutup maker panel">×</button></div>
@@ -208,6 +208,6 @@
     <div class="profile-footer"><span><i class="sync-dot"></i> reqord v0.6.4</span><span>Made thoughtfully</span></div>
   </dialog>
     <aside id="activityPanel" class="activity-panel" aria-labelledby="activityTitle" aria-hidden="false"><div class="activity-head"><div><span class="eyebrow">WORKSPACE LOG</span><h2 id="activityTitle">History &amp; Activity</h2></div><button type="button" class="modal-close" id="closeActivityButton" aria-label="Tutup history dan activity">×</button></div><div id="activityList" class="activity-list"><p class="activity-empty">Belum ada activity.</p></div></aside>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=113" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=114" defer></script>
 </body>
 </html>

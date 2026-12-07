@@ -35,6 +35,15 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-12-07 (Gate mutasi: tamu tidak bisa edit/hapus/import tanpa login)
+
+- Agent/model: Hermes Agent.
+- Permintaan: tutup celah note (dan jalur mutasi lain) yang bisa dibuka/diubah tanpa login; sinkronkan guard UI dengan RLS Supabase.
+- Temuan: `app.js` hanya memberi `disabled` pada sebagian kontrol; badge Note, row-check, dan jalur dialog Edit/Note/Delete/bulk/import tidak dicek. `saveItems()` menulis localStorage tanpa cek, dan `isAdmin` awal dibaca dari `localStorage` (nilai klien, bisa dipalsukan). Efek: perubahan tamu hanya tersimpan lokal lalu hilang saat storage dibersihkan; RLS tetap menolak tulis cloud untuk anon.
+- Perubahan: `app.js` menambah `canMutate()` (gate tunggal, toast "Login sebagai admin untuk mengubah data") dan memasangnya di `saveItems`, `openEditDialog`, submit `#editForm`, `#deleteFromEditButton`, `confirmDeleteButton`, tombol undo `#toast`, delegate `.table-stack` (take/complete/revision/delete), `applyBulkChange`, `deleteBulk`, `applyInlineChange`, `doImportJson`/`doImportExcel` beserta listener `change` file input, `settingsRestoreBackup`, generate/hapus kode invite, dan `loadAndShowInviteCodes`. `#addWorkOrderButton` membuka `#loginDialog` bila belum login. `isAdmin` kini `false` sampai `auth.getUser()`/`onAuthStateChange` mengonfirmasi `app_metadata.role === 'admin'`; `SIGNED_OUT` mereset flag. `index.html` menambah kelas `admin-only` pada `#editNoteButton` dan `#deleteFromEditButton`. `styles.css` menambah `body:not(.is-admin)` untuk menyembunyikan `.row-check-wrap`, `.group-check-wrap`, dan `.bulk-bar`. Cache-buster: `styles.css?v=135`, `app.js?v=114`.
+- Validasi: `node --check app.js` lulus; `node test/app-smoke.test.js`, `test/backup-recovery.test.js`, `test/workbook-utils.test.js` lulus. Smoke test ditambah 21 assertion regresi guard; red-green dibuktikan dengan mencabut guard `applyInlineChange`/`saveItems` → test gagal, lalu dipasang kembali → test lulus.
+- Status: belum commit/push.
+
 ### 2026-11-29 (Desktop sticky layout and requestor truncation)
 
 - Permintaan: desktop table tidak overflow; sticky topbar/toolbar solid dan menutup row saat scroll; REQUESTOR tetap pill ringkas di mobile.
