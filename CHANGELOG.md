@@ -8,8 +8,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ### Fixed
 
-- Tamu (belum login) tidak lagi bisa menambah, mengedit catatan, menghapus, bulk action, atau import: `app.js` memakai gate tunggal `canMutate()` pada semua jalur mutasi, `saveItems()` menolak tulis lokal tanpa admin, tombol Edit/Hapus di dialog Note disembunyikan lewat kelas `admin-only`, dan kontrol pilih baris/bulk hilang via `body:not(.is-admin)`. Status admin kini hanya dari sesi Supabase (`app_metadata.role`), bukan nilai `localStorage`. Cache-buster `styles.css?v=135`, `app.js?v=114`.
-- Trigger `History & Activity` dipindahkan dari topbar ke dalam dropdown profile; dropdown ditutup sebelum panel activity dibuka.
+- Tamu (belum login) tidak lagi bisa menambah, mengedit catatan, menghapus, bulk action, atau import: `app.js` memakai gate tunggal `canMutate()` pada semua jalur mutasi, `saveItems()` menolak tulis lokal tanpa admin, tombol Edit/Hapus di dialog Note disembunyikan lewat kelas `admin-only`, dan kontrol pilih baris/bulk hilang via `body:not(.is-admin)`. Status admin kini hanya dari sesi Supabase (`app_metadata.role`), bukan nilai `localStorage`. Cache-buster `styles.css?v=136`, `app.js?v=115`.
+- Badge Note (`.note-badge`) kini hanya dirender untuk admin (`noteText && canEdit`) dan disembunyikan via CSS untuk tamu; jalur membuka isi catatan tidak tampil saat belum login.
 - Ikon profile, Login, Settings, dan Logout ditambahkan ke menu profile.
 - Warna pill REQUESTOR kini unik untuk tiap nama aktif di Main, Board, dan Summary; bentrok palette hash lama dihilangkan.
 - Toolbar mobile di `index.html` dan `public.html` dipadatkan menjadi search + tombol Filter; dropdown tetap tersedia dalam panel filter dengan badge jumlah filter aktif.

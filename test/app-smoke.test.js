@@ -54,7 +54,7 @@ assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-c
 assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
 assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
-assert.match(markup, /styles\.css\?v=135/);
+assert.match(markup, /styles\.css\?v=136/);
 assert.match(markup, /id="filterToggle"/);
 assert.match(markup, /id="tableFilters"/);
 assert.match(source, /updateFilterToggle/);
@@ -252,6 +252,9 @@ assert.doesNotMatch(source, /class="group-check" data-group-status="\$\{panel\.d
 assert.match(markup, /class="secondary-button admin-only" id="editNoteButton"/);
 assert.match(markup, /class="modal-delete-link admin-only" id="deleteFromEditButton"/);
 assert.match(styles, /body:not\(\.is-admin\) \.row-check-wrap,[\s\S]*body:not\(\.is-admin\) \.bulk-bar\{display:none!important\}/);
+// Badge Note (jalur buka catatan) hanya dirender untuk admin dan disembunyikan via CSS untuk tamu.
+assert.match(source, /const noteBadge = noteText && canEdit \?/);
+assert.match(styles, /body:not\(\.is-admin\) \.note-badge\{display:none!important\}/);
 assert.match(source, /function syncSelectionUI/);
 assert.match(source, /function applyBulkChange/);
 assert.match(styles, /\.bulk-bar\{position:fixed/);
@@ -288,7 +291,7 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=114/);
+assert.match(markup, /app\.js\?v=115/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);

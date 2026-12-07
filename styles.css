@@ -987,6 +987,8 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
 body:not(.is-admin) .row-check-wrap,
 body:not(.is-admin) .group-check-wrap{display:none!important}
 body:not(.is-admin) .bulk-bar{display:none!important}
+/* Badge Note membuka isi catatan; hanya admin yang boleh melihatnya. */
+body:not(.is-admin) .note-badge{display:none!important}
 .bulk-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.18)}
 .bulk-bar[hidden]{display:none!important}
 .bulk-bar #bulkCount{color:var(--muted);font:600 12px Manrope,system-ui,sans-serif;white-space:nowrap}

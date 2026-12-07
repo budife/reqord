@@ -35,6 +35,13 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 ## Handoff Log
 
+### 2026-12-07 (Badge Note hanya untuk admin)
+
+- Permintaan: sembunyikan `title-meta-badge note-badge` dari pengguna belum login.
+- Perubahan: `app.js` hanya merender badge bila `noteText && canEdit`; `styles.css` juga menyembunyikan `.note-badge` pada `body:not(.is-admin)`. Cache-buster `styles.css?v=136`, `app.js?v=115`.
+- Validasi: smoke test menegaskan badge hanya dirender dengan `canEdit` dan CSS tamu menyembunyikan `.note-badge`; semua suite test lulus.
+- Status: belum commit.
+
 ### 2026-12-07 (Gate mutasi: tamu tidak bisa edit/hapus/import tanpa login)
 
 - Agent/model: Hermes Agent.
