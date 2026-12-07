@@ -39,8 +39,8 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 
 - Permintaan: sembunyikan `title-meta-badge note-badge` dari pengguna belum login.
 - Perubahan: `app.js` hanya merender badge bila `noteText && canEdit`; `styles.css` juga menyembunyikan `.note-badge` pada `body:not(.is-admin)`. Cache-buster `styles.css?v=136`, `app.js?v=115`.
-- Validasi: smoke test menegaskan badge hanya dirender dengan `canEdit` dan CSS tamu menyembunyikan `.note-badge`; semua suite test lulus.
-- Status: belum commit.
+- Validasi: smoke test menegaskan badge hanya dirender dengan `canEdit` dan CSS tamu menyembunyikan `.note-badge`; semua suite test lulus. Browser lokal 127.0.0.1:8124 (tamu, storage kosong): 46 baris, 2 item punya note, badge Note = 0. Admin (`isAdmin = true`): 2 badge tampil (`display:flex`), klik membuka `#noteDialog` dengan tombol Edit tampil. Produksi `https://budife.github.io/reqord/` setelah push: `styles.css?v=136`, `app.js?v=115`, badge Note 0 untuk tamu; row-check `disabled` + wrapper `display:none`, bulk-bar `hidden`.
+- Status: commit `146f544`, sudah di-push ke `origin/main` dan terverifikasi di produksi.
 
 ### 2026-12-07 (Gate mutasi: tamu tidak bisa edit/hapus/import tanpa login)
 
