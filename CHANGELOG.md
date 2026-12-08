@@ -6,6 +6,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ### Added
 
+- Registrasi mandiri dengan kode undangan. Admin membuat kode sekali pakai dari tab Admin (`invite-create`, role `user`/`admin`); pendaftar mengisi username + password + kode di dialog Daftar (`index.html#register` atau `login.html`). Kode divalidasi dan diklaim di server pada tabel baru `reqord_invite_codes` (RLS: admin-only SELECT, tulis hanya `service_role`), lalu akun dibuat lewat Edge Function `admin-users` action `register` dengan `email_confirm: true` dan role diambil dari kode undangan. Kode yang sudah dipakai tidak bisa dipakai ulang; `signUp` klien tetap mati. Anti-brute-force pindah ke Postgres (`reqord_consume_register_attempt`, atomic, 10 percobaan / 10 menit per IP hash) dan mengembalikan `429 too_many_attempts`. Migration: `migration-14-invites.sql`. Cache-buster `app.js?v=118`, versi `v0.6.6`.
+
 - Manajemen akun dari tab Admin: admin membuat akun (username + role), server meng-generate kode `RQ-XXXXXXXX` yang sekaligus jadi password, dan daftar akun menampilkan username, kode, role, pembuat, serta login terakhir dengan aksi Salin/Reset/Hapus. Kode disimpan di tabel `reqord_accounts` yang hanya bisa dibaca admin (RLS) dan hanya bisa ditulis lewat Edge Function `admin-users` (`service_role` tetap di server). Login diseragamkan ke `<username>@reqord.com`; akun lama `<username>@gmail.com` tetap bisa masuk lewat fallback. Cache-buster `styles.css?v=137`, `app.js?v=117`.
 
 ### Fixed

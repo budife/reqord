@@ -31,7 +31,7 @@
     <input type="password" id="loginCode" placeholder="Masukkan kode akses" autocomplete="current-password">
     <button id="loginBtn">Masuk</button>
     <div class="hint">
-      Belum punya kode? Minta admin membuatkan akun.<br>
+      Belum punya akun? Minta kode undangan ke admin lalu <a href="index.html#register">daftar di sini</a>.<br>
       <a href="index.html">Lihat sebagai viewer (read-only)</a>
     </div>
   </div>
@@ -61,13 +61,13 @@
       const btn = document.getElementById('loginBtn');
       btn.disabled = true;
       btn.textContent = 'Memproses...';
-      // Registrasi mandiri dinonaktifkan: akun hanya dibuat admin dari tab Admin.
+      // Akun dibuat lewat registrasi mandiri ber-kode undangan (tab Admin di index).
       const { error } = await signInWithUsername(name, code);
       if (error) {
         if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
           showError('Terlalu banyak percobaan. Tunggu 1 menit.');
         } else {
-          showError('Akun tidak ditemukan atau kode salah. Akun baru hanya bisa dibuat admin.');
+          showError('Username atau password salah.');
         }
         btn.disabled = false;
         btn.textContent = 'Masuk';

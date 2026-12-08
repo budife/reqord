@@ -291,7 +291,7 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=117/);
+assert.match(markup, /app\.js\?v=118/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);
@@ -460,7 +460,35 @@ assert.match(source, /renderAccountsList/);
 assert.match(source, /@reqord\.com/);
 assert.match(loginMarkup, /@reqord\.com/);
 assert.match(loginMarkup, /reqord-username/);
-assert.match(markup, /app\.js\?v=117/);
+assert.match(markup, /app\.js\?v=118/);
 assert.match(markup, /styles\.css\?v=137/);
 
-console.log('REQORD smoke checks passed (v0.6.5)');
+// --- Register mandiri: kode invitation di-generate admin, divalidasi server ---
+const invitesMigration = fs.readFileSync('migration-14-invites.sql', 'utf8');
+assert.match(invitesMigration, /CREATE TABLE IF NOT EXISTS public\.reqord_invite_codes/);
+assert.match(invitesMigration, /ENABLE ROW LEVEL SECURITY/);
+assert.match(invitesMigration, /ALTER COLUMN code DROP NOT NULL/);
+assert.doesNotMatch(invitesMigration, /FOR (INSERT|UPDATE|DELETE)/i);
+
+assert.match(accountsFn, /case 'register'/);
+assert.match(accountsFn, /case 'invite-create'/);
+assert.match(accountsFn, /case 'invite-list'/);
+assert.match(accountsFn, /reqord_invite_codes/);
+assert.match(accountsFn, /\.is\('used_at', null\)/);
+assert.match(accountsFn, /too_many_attempts/);
+assert.match(accountsFn, /email_confirm: true/);
+assert.match(accountsFn, /role: invite\.role/);
+assert.match(accountsFn, /created_by: 'self-register'/);
+
+assert.match(source, /async function sbRegister/);
+assert.match(source, /sbRegister\('register'|sbInvokeAdmin\('register'/);
+assert.match(source, /const payload = \{ action, \.\.\.body \}/);
+assert.doesNotMatch(source, /auth\.signUp\(/);
+assert.doesNotMatch(source, /Registrasi mandiri dinonaktifkan/);
+assert.doesNotMatch(source, /sbSaveInviteCodes|findInviteCode\(/);
+assert.match(source, /registerDialog/);
+assert.match(markup, /id="registerInviteInput"/);
+assert.match(markup, /id="showRegisterLink"/);
+assert.match(loginMarkup, /index\.html#register/);
+
+console.log('REQORD smoke checks passed (v0.6.6)');

@@ -1,4 +1,4 @@
-console.log('[reqord] v0.6.5');
+console.log('[reqord] v0.6.6');
 const SUPABASE_URL = 'https://htyfykkurammflwefxgw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_iUul7iVeH-ReFlSxVT-ulQ_qhkgzPAz';
 const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -888,19 +888,14 @@ if (settingsChangePass) settingsChangePass.addEventListener('click', () => {
 const generateInviteCodeBtn = document.querySelector('#generateInviteCode');
 if (generateInviteCodeBtn) generateInviteCodeBtn.addEventListener('click', async () => {
   if (!canMutate()) return;
-  const role = 'admin'; // only admin now
-  const code = generateInviteCode();
-  inviteCodes.unshift({
-    code,
-    role,
-    created_by: userName,
-    created_at: new Date().toISOString(),
-    used_by: null,
-    used_at: null
-  });
-  await sbSaveInviteCodes(inviteCodes);
-  renderInviteCodesList();
-  showToast(`Kode invite dibuat: ${code}`);
+  const roleSelect = document.querySelector('#inviteCodeRole');
+  const role = roleSelect && roleSelect.value === 'admin' ? 'admin' : 'user';
+  generateInviteCodeBtn.disabled = true;
+  const res = await sbInviteCreate(role);
+  generateInviteCodeBtn.disabled = false;
+  if (res.error) { showToast('Gagal membuat kode: ' + res.error); return; }
+  showToast(`Kode invite dibuat: ${res.invite.code}`);
+  await loadAndShowInviteCodes();
 });
 
 const refreshInviteCodesBtn = document.querySelector('#refreshInviteCodes');
@@ -910,13 +905,15 @@ if (refreshInviteCodesBtn) refreshInviteCodesBtn.addEventListener('click', async
 
 async function loadAndShowInviteCodes() {
   if (!canMutate()) return;
-  if (!supabaseClient) {
-    showToast('Supabase tidak tersedia');
-    return;
-  }
   const listEl = document.querySelector('#inviteCodesList');
   if (listEl) listEl.innerHTML = '<p style="color:var(--muted,#94a3b8);font-size:0.85rem;text-align:center;padding:20px;">Memuat...</p>';
-  inviteCodes = await sbLoadInviteCodes();
+  const res = await sbInviteList();
+  if (res.error) {
+    inviteCodes = [];
+    if (listEl) listEl.innerHTML = `<p class="invite-empty">Gagal memuat: ${escapeHtml(res.error)}</p>`;
+    return;
+  }
+  inviteCodes = res.codes || [];
   renderInviteCodesList();
 }
 
@@ -966,10 +963,10 @@ function renderInviteCodesList() {
       const code = btn.dataset.code;
       const ok = await confirmModal(`Hapus kode invite ${code}?`, { title: 'Hapus Kode Invite?', eyebrow: 'DELETE', confirmLabel: 'Ya, hapus' });
       if (!ok) return;
-      inviteCodes = inviteCodes.filter(c => c.code !== code);
-      await sbSaveInviteCodes(inviteCodes);
-      renderInviteCodesList();
+      const res = await sbInviteDelete(code);
+      if (res.error) { showToast('Gagal menghapus kode: ' + res.error); return; }
       showToast('Kode invite dihapus');
+      await loadAndShowInviteCodes();
     });
   });
 }
@@ -1228,7 +1225,7 @@ document.querySelector('#syncCloudButton').addEventListener('click', async () =>
       if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
         showToast('Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.');
       } else {
-        showToast('Kode tidak valid. Akun baru hanya bisa dibuat admin.');
+        showToast('Kode undangan tidak valid atau sudah dipakai. Minta kode baru ke admin.');
         localStorage.removeItem('reqord-access-code');
       }
       console.error('[reqord] auth error:', error);
@@ -1360,32 +1357,51 @@ const submitRegisterDialog = document.querySelector('#submitRegisterDialog');
 if (submitRegisterDialog) {
   submitRegisterDialog.addEventListener('click', async () => {
     const username = normalizeUsername(document.querySelector('#registerNameInput').value);
-    const password = document.querySelector('#registerPassInput').value.trim();
+    const password = document.querySelector('#registerPassInput').value;
     const invite = document.querySelector('#registerInviteInput').value.trim();
-    if (!username) { showToast('Username wajib diisi'); return; }
-    if (!password || password.length < 4) { showToast('Password minimal 4 karakter'); return; }
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+      showToast('Username 3–32 karakter: huruf kecil, angka, titik, underscore, minus');
+      return;
+    }
+    if (password.length < 6) { showToast('Password minimal 6 karakter'); return; }
     if (!invite) { showToast('Kode invitation wajib diisi'); return; }
-
-    // Load invite codes from cloud if not loaded
-    if (!inviteCodes.length && supabaseClient) {
-      inviteCodes = await sbLoadInviteCodes();
-    }
-
-    // Check invite code: only generated codes (no hardcoded fallback)
-    const inviteCodeData = findInviteCode(invite);
-    if (!inviteCodeData) {
-      showToast('Kode invitation tidak valid atau sudah dipakai');
-      return;
-    }
-    if (inviteCodeData.used_by) {
-      showToast('Kode invitation sudah dipakai');
-      return;
-    }
-
     if (!supabaseClient) { showToast('Supabase tidak tersedia'); return; }
-    showToast('Registrasi mandiri dinonaktifkan. Minta admin membuatkan akun.');
-    return;
+
+    submitRegisterDialog.disabled = true;
+    const oldLabel = submitRegisterDialog.textContent;
+    submitRegisterDialog.textContent = 'Memproses...';
+    const res = await sbRegister(username, password, invite);
+    if (res.error) {
+      submitRegisterDialog.disabled = false;
+      submitRegisterDialog.textContent = oldLabel;
+      showToast('Registrasi gagal: ' + res.error);
+      return;
+    }
+
+    // Akun sudah dibuat server-side; login dengan kredensial yang baru dipilih user.
+    const { data, error } = await signInWithUsername(username, password);
+    if (error) {
+      submitRegisterDialog.disabled = false;
+      submitRegisterDialog.textContent = oldLabel;
+      showToast('Akun dibuat, tetapi login otomatis gagal. Silakan login manual.');
+      document.querySelector('#registerDialog').close();
+      document.querySelector('#loginDialog').showModal();
+      document.querySelector('#loginNameInput').value = username;
+      document.querySelector('#loginCodeInput').value = '';
+      return;
+    }
+    localStorage.setItem('reqord-username', btoa(username));
+    localStorage.setItem('reqord-access-code', btoa(password));
+    localStorage.setItem('reqord-is-admin', data.user?.app_metadata?.role === 'admin' ? '1' : '0');
+    document.querySelector('#registerDialog').close();
+    showToast('Akun berhasil dibuat. Membuka reqord...');
+    window.location.reload();
   });
+}
+
+if (window.location.hash === '#register') {
+  const registerDialog = document.querySelector('#registerDialog');
+  if (registerDialog) registerDialog.showModal();
 }
 // Change password modal handler
 const closeChangePassDialog = document.querySelector('#closeChangePassDialog');
@@ -1494,7 +1510,8 @@ if (supabaseClient) {
     autoCompletePreviews();
   });
   sbLoadActivities();
-  sbLoadInviteCodes().then(codes => { inviteCodes = codes; console.log('[reqord] init: loaded', codes.length, 'invite codes'); });
+  // Kode invitation hanya dimuat saat tab Admin dibuka (admin-only):
+  // alasan keamanan — tamu tidak boleh memicu panggilan admin-users sama sekali.
   let _realtimeTimer = null;
   supabaseClient.channel('work_orders_changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'work_orders' }, (payload) => {
@@ -1801,38 +1818,40 @@ async function sbLoadActivities() {
   console.log('[reqord] sbLoadActivities: merged', data.value.length, 'remote activities for', userName);
 }
 
-// === Invite codes sync (reqord_meta) ===
-async function sbSaveInviteCodes(codes) {
-  if (!supabaseClient) return true;
-  const { error } = await supabaseClient.from('reqord_meta').upsert({ key: 'invite_codes', value: codes, updated_at: new Date().toISOString() });
-  if (error) { console.error('[reqord] invite codes sync error:', error); return false; }
-  return true;
-}
-async function sbLoadInviteCodes() {
-  if (!supabaseClient) return [];
-  const { data, error } = await supabaseClient.from('reqord_meta').select('value').eq('key', 'invite_codes').maybeSingle();
-  if (error || !data || !Array.isArray(data.value)) return [];
-  return data.value;
-}
-function generateInviteCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1
-  let code = '';
-  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
-  return `RQ-${code}`;
-}
-function findInviteCode(code) {
-  return inviteCodes.find(c => c.code === code);
-}
-function markInviteCodeUsed(code, username) {
-  const idx = inviteCodes.findIndex(c => c.code === code);
-  if (idx >= 0) {
-    inviteCodes[idx].used_by = username;
-    inviteCodes[idx].used_at = new Date().toISOString();
-    return true;
+// === Kode invitation (Edge Function admin-users) ===
+// Kode dibuat dan diklaim di server; klien tidak pernah menandai kode terpakai.
+let inviteCodes = []; // cache dari server, diisi loadAndShowInviteCodes()
+
+async function sbInvokeAdmin(action, body = {}) {
+  if (!supabaseClient) return { error: 'Supabase tidak tersedia' };
+  let res;
+  const payload = { action, ...body };
+  try {
+    res = await supabaseClient.functions.invoke(ADMIN_USERS_FN, { body: payload });
+  } catch (e) {
+    return { error: 'Gagal menghubungi server: ' + (e.message || e) };
   }
-  return false;
+  if (res.error) {
+    let message = res.error.message || 'Gagal memanggil server';
+    try {
+      const ctx = res.error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        const payload = await ctx.json();
+        if (payload && (payload.message || payload.error)) message = payload.message || payload.error;
+      }
+    } catch { /* pakai pesan default */ }
+    return { error: message };
+  }
+  return res.data || {};
 }
-let inviteCodes = []; // loaded from cloud
+
+// Registrasi mandiri: kode invitation divalidasi + diklaim di server.
+async function sbRegister(username, password, code) {
+  return sbInvokeAdmin('register', { username, password, code });
+}
+async function sbInviteCreate(role) { return sbInvokeAdmin('invite-create', { role }); }
+async function sbInviteList() { return sbInvokeAdmin('invite-list'); }
+async function sbInviteDelete(code) { return sbInvokeAdmin('invite-delete', { code }); }
 
 function loadLastSyncedUser() { try { return localStorage.getItem('reqord-last-synced-user'); } catch { return null; } }
 function persistLastSyncedUser(name) { try { if (name) localStorage.setItem('reqord-last-synced-user', name); else localStorage.removeItem('reqord-last-synced-user'); } catch { /* ignore */ } }

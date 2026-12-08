@@ -29,11 +29,19 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 - Export/Import JSON + Excel (XLSX) di Settings dialog.
 - Activity: catat username (`user`) + requestor + date.
 - Show more: tiap panel status tampil 20 item dulu, tombol "Show more (N lagi)".
-- Versi: v0.6.5.
+- Versi: v0.6.6.
 - Stack: vanilla JS + HTML + CSS (no build), CDN Supabase JS + SheetJS (XLSX).
 - Browser: Chromium.
 
 ## Handoff Log
+
+### 2026-12-08 (Registrasi mandiri memakai kode undangan)
+
+- Permintaan: user mendaftar sendiri; admin hanya membagikan kode invitation.
+- Keputusan: invitation sekali pakai dengan role dari kode; kode divalidasi dan diklaim server-side, akun dibuat Edge Function via `service_role`, `signUp` klien tetap dilarang. Rate limit atomik melalui RPC Postgres, 10 percobaan / 10 menit per IP hash.
+- Perubahan: `migration-14-invites.sql` + `supabase/migrations/20261208160000_reqord_invites.sql`; `admin-users` menambah action `register`, `invite-create`, `invite-list`, `invite-delete`; `app.js` pendaftaran mandiri dan tab Admin memakai function; `index.html` dialog daftar/link, `login.html` arah daftar; README/CHANGELOG/MEMORY diperbarui. Versi `v0.6.6`, cache-buster `app.js?v=118`.
+- Validasi: `node --experimental-strip-types --check supabase/functions/admin-users/index.ts` lulus; `node test/app-smoke.test.js` lulus (`REQORD smoke checks passed (v0.6.6)`). Deploy/migration/flow auth live belum diverifikasi.
+
 
 ### 2026-12-08 (Manajemen akun: admin buat akun, sistem generate kode)
 
