@@ -14,7 +14,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const EMAIL_DOMAIN = '@reqord.com';
 const LEGACY_DOMAIN = '@gmail.com'; // akun lama yang dibuat manual lewat dashboard
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa I, O, 0, 1
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 char, tanpa I, O, 0, 1
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 
 const CORS_HEADERS: Record<string, string> = {
@@ -31,8 +31,11 @@ function json(body: unknown, status = 200): Response {
 }
 
 function generateCode(): string {
+  // CODE_CHARS.length = 32, jadi byte % 32 tidak bias (256 habis dibagi 32).
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
   let code = '';
-  for (let i = 0; i < 8; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (const b of bytes) code += CODE_CHARS[b % CODE_CHARS.length];
   return `RQ-${code}`;
 }
 
@@ -91,13 +94,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // Cari user Auth berdasarkan username (domain baru, lalu domain lama).
   async function findAuthUser(username: string) {
-    for (const candidate of [emailOf(username), username + LEGACY_DOMAIN]) {
-      const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (error) return { user: null, error };
-      const found = data.users.find((u: { email?: string | null }) => (u.email ?? '').toLowerCase() === candidate);
-      if (found) return { user: found, error: null };
-    }
-    return { user: null, error: null };
+    const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (error) return { user: null, error };
+    const wanted = [emailOf(username), username + LEGACY_DOMAIN];
+    const found = data.users.find((u: { email?: string | null }) =>
+      wanted.includes((u.email ?? '').toLowerCase()),
+    );
+    return { user: found ?? null, error: null };
   }
 
   async function listAccounts() {
@@ -151,6 +154,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ error: 'invalid_username', message: 'Username 3-32 karakter: huruf kecil, angka, titik, underscore, minus.' }, 400);
     }
 
+    // Cek dulu: jangan bikin akun kedua dengan username sama (mis. akun lama @gmail.com).
+    const { user: existing, error: lookupError } = await findAuthUser(username);
+    if (lookupError) return json({ error: 'lookup_failed', message: lookupError.message }, 500);
+    if (existing) return json({ error: 'username_taken', message: `Username ${username} sudah dipakai (${existing.email}).` }, 409);
+
     const code = generateCode();
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email: emailOf(username),
@@ -176,8 +184,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }, { onConflict: 'username' });
 
     if (rowError) {
-      // Akun Auth sudah jadi; jangan tinggalkan akun tanpa catatan kode.
-      return json({ error: 'record_failed', message: rowError.message, username, code }, 500);
+      // Akun Auth sudah jadi tapi catatan kode gagal: hapus akun Auth supaya tidak ada
+      // akun yang bisa login tanpa kode tercatat (kompensasi, bukan setengah jadi).
+      const { error: rollbackError } = await admin.auth.admin.deleteUser(created.user.id);
+      const rollback = rollbackError ? `rollback gagal: ${rollbackError.message}` : 'akun Auth sudah dihapus';
+      return json({ error: 'record_failed', message: `${rowError.message} (${rollback})` }, 500);
     }
 
     return json({ ok: true, account: { username, code, role, created_by: createdBy, email: emailOf(username) } });
@@ -206,7 +217,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       created_at: user.created_at ?? new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }, { onConflict: 'username' });
-    if (rowError) return json({ error: 'record_failed', message: rowError.message, code }, 500);
+    if (rowError) return json({
+      error: 'record_failed',
+      message: `Password sudah diganti tapi catatan kode gagal disimpan: ${rowError.message}. Kode baru: ${code}`,
+      code,
+    }, 500);
 
     return json({ ok: true, account: { username, code, email: user.email } });
   }
