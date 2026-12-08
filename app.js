@@ -1,4 +1,4 @@
-console.log('[reqord] v0.6.4');
+console.log('[reqord] v0.6.5');
 const SUPABASE_URL = 'https://htyfykkurammflwefxgw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_iUul7iVeH-ReFlSxVT-ulQ_qhkgzPAz';
 const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -102,7 +102,46 @@ function loadItems() {
   }
   return [];
 }
-function saveItems() { if (!canMutate()) return items; hasUnsavedChanges = true; hasUnsyncedChanges = true; persistDraft(); updateSyncStatus(); debouncedSync(); return items; }
+function saveItems() { if (!canMutate()) return items; items.forEach(stampPreviewClock); hasUnsavedChanges = true; hasUnsyncedChanges = true; persistDraft(); updateSyncStatus(); debouncedSync(); return items; }
+
+// Auto-move Preview -> Done setelah 3 hari. Penjaga utama di server:
+// migration-12-preview-auto-done.sql (postgres + pg_cron, tetap jalan saat app tertutup).
+// Fungsi di sini hanya menutup jeda UI: memperbarui tampilan admin yang sedang membuka app
+// tanpa menunggu job 15 menit, dan menstempel jam masuk preview untuk perubahan status lokal.
+const PREVIEW_AUTO_DONE_MS = 3 * 24 * 60 * 60 * 1000;
+function stampPreviewClock(item) {
+  if (item.status === 'preview') { if (!item.previewAt) item.previewAt = nowDateTime(); }
+  else if (item.previewAt) item.previewAt = '';
+}
+function previewExpired(previewAt, nowMs = Date.now()) {
+  if (!previewAt) return false;
+  const started = new Date(String(previewAt).replace(' ', 'T')).getTime();
+  if (!Number.isFinite(started)) return false;
+  return nowMs - started >= PREVIEW_AUTO_DONE_MS;
+}
+function autoCompletePreviews() {
+  if (!isAdmin) return 0;
+  const nowMs = Date.now();
+  let moved = 0;
+  let stamped = 0;
+  items.forEach(item => {
+    if (item.status !== 'preview') return;
+    if (!item.previewAt) { item.previewAt = nowDateTime(); stamped++; return; }
+    if (!previewExpired(item.previewAt, nowMs)) return;
+    item.status = 'done';
+    item.done = true;
+    item.completedAt = item.completedAt || new Date().toISOString();
+    item.previewAt = '';
+    addActivity('Selesai otomatis (preview 3 hari)', item);
+    stamped++;
+    moved++;
+  });
+  if (!moved) { if (stamped) persistDraft(); return 0; }
+  saveItems();
+  render();
+  showToast(`${moved} work order pindah ke Done (lewat 3 hari di Preview)`);
+  return moved;
+}
 
 let syncTimer = null;
 let sbHasTeamColumn = null;
@@ -152,7 +191,7 @@ function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({
 let _itemSeq = 0;
 function generateItemId() { return `${Date.now().toString(36)}-${(++_itemSeq).toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
 function repairItemIds(list) { const seen = new Set(); return (Array.isArray(list) ? list : []).map(item => { const id = String(item.id); if (seen.has(id)) return { ...item, id: generateItemId() }; seen.add(id); return item; }); }
-function normalizeItem(item) { return { ...item, id: String(item.id || generateItemId()), title: String(item.title || '').trim(), requestor: String(item.requestor || item.owner || '').trim(), team: String(item.team || '').trim(), subitems: Array.isArray(item.subitems) ? item.subitems.map((subitem, index) => ({ id: subitem.id || `${item.id}-${index}`, title: String(subitem.title || '').trim(), done: Boolean(subitem.done), order: subitem.order ?? index })).filter(subitem => subitem.title) : [], status: normalizeStatus(item.status), priority: normalizePriority(item.priority), requestDate: normalizeDateValue(item.requestDate), date: normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate)), done: Boolean(item.done) || normalizeStatus(item.status) === 'done', completedAt: item.completedAt || '', updatedAt: item.updatedAt || '', month: (normalizeDateValue(item.requestDate) || normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate))).slice(0, 7), public: Boolean(item.public) }; }
+function normalizeItem(item) { return { ...item, id: String(item.id || generateItemId()), title: String(item.title || '').trim(), requestor: String(item.requestor || item.owner || '').trim(), team: String(item.team || '').trim(), subitems: Array.isArray(item.subitems) ? item.subitems.map((subitem, index) => ({ id: subitem.id || `${item.id}-${index}`, title: String(subitem.title || '').trim(), done: Boolean(subitem.done), order: subitem.order ?? index })).filter(subitem => subitem.title) : [], status: normalizeStatus(item.status), priority: normalizePriority(item.priority), requestDate: normalizeDateValue(item.requestDate), date: normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate)), done: Boolean(item.done) || normalizeStatus(item.status) === 'done', completedAt: item.completedAt || '', previewAt: String(item.previewAt || ''), updatedAt: item.updatedAt || '', month: (normalizeDateValue(item.requestDate) || normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate))).slice(0, 7), public: Boolean(item.public) }; }
 function normalizeStatus(value) {
   const text = String(value || '').toLowerCase();
   if (text === 'daily') return 'daily';
@@ -172,7 +211,7 @@ function normalizePriority(value) { const text = String(value || 'normal').toLow
 function normalizeDateValue(value) { if (!value) return ''; if (value instanceof Date) return `${localDate(value)}T${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`; return String(value).trim().replace(' ', 'T').slice(0, 16); }
 function defaultDeadline(requestDate) { if (!requestDate) return ''; const base = new Date(requestDate.includes('T') ? requestDate : `${requestDate}T00:00:00`); if (Number.isNaN(base.getTime())) return ''; base.setDate(base.getDate() + 3); return normalizeDateValue(base); }
 function nowDateTime() { const date = new Date(); return `${localDate(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; }
-function itemSignature(item) { const compact = {}; Object.entries(normalizeItem(item)).forEach(([key, value]) => { if (key === 'updatedAt' || value === undefined || value === null || value === '') return; compact[key] = value; }); return JSON.stringify(compact); }
+function itemSignature(item) { const compact = {}; Object.entries(normalizeItem(item)).forEach(([key, value]) => { if (key === 'updatedAt' || key === 'previewAt' || value === undefined || value === null || value === '') return; compact[key] = value; }); return JSON.stringify(compact); }
 function today() { return localDate(new Date()); }
 function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 function displayDate(value, includeTime = false) { if (!value) return 'No date'; const date = new Date(value.includes('T') ? value : `${value}T00:00:00`); if (Number.isNaN(date.getTime())) return value; return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(includeTime ? { year: 'numeric' } : {}) }) + (includeTime && value.includes('T') ? `, ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''); }
@@ -935,6 +974,139 @@ function renderInviteCodesList() {
   });
 }
 
+// === Akun (Edge Function admin-users) ===
+// Akun hanya dibuat admin; kode (password) di-generate sistem di server.
+let accountsCache = [];
+
+const ADMIN_USERS_FN = 'admin-users';
+
+async function sbAdminUsers(action, body = {}) {
+  if (!supabaseClient) return { error: 'Supabase tidak tersedia' };
+  const session = await supabaseClient.auth.getSession();
+  if (!session?.data?.session) return { error: 'Sesi login tidak ditemukan. Login ulang sebagai admin.' };
+  let res;
+  try {
+    // functions.invoke menyertakan token sesi otomatis sebagai Authorization header.
+    res = await supabaseClient.functions.invoke(ADMIN_USERS_FN, { body: { action, ...body } });
+  } catch (e) {
+    return { error: 'Gagal menghubungi server: ' + (e.message || e) };
+  }
+  if (res.error) {
+    let message = res.error.message || 'Gagal memanggil server';
+    try {
+      const ctx = res.error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        const payload = await ctx.json();
+        if (payload && (payload.message || payload.error)) message = payload.message || payload.error;
+      }
+    } catch { /* pakai pesan default */ }
+    return { error: message };
+  }
+  return res.data || {};
+}
+
+const createAccountButton = document.querySelector('#createAccountButton');
+if (createAccountButton) createAccountButton.addEventListener('click', async () => {
+  if (!canMutate()) return;
+  const input = document.querySelector('#accountNameInput');
+  const roleSelect = document.querySelector('#accountRoleSelect');
+  const username = normalizeUsername(input ? input.value : '');
+  const role = roleSelect && roleSelect.value === 'admin' ? 'admin' : 'user';
+  if (!username) { showToast('Username wajib diisi (huruf kecil, angka, . _ -)'); return; }
+  createAccountButton.disabled = true;
+  const res = await sbAdminUsers('create', { username, role });
+  createAccountButton.disabled = false;
+  if (res.error) { showToast('Gagal buat akun: ' + res.error); return; }
+  if (input) input.value = '';
+  showToast(`Akun ${res.account.username} dibuat · kode ${res.account.code}`);
+  await loadAndShowAccounts();
+});
+
+const refreshAccountsButton = document.querySelector('#refreshAccounts');
+if (refreshAccountsButton) refreshAccountsButton.addEventListener('click', () => { loadAndShowAccounts(); });
+
+async function loadAndShowAccounts() {
+  if (!canMutate()) return;
+  const listEl = document.querySelector('#accountsList');
+  if (listEl) listEl.innerHTML = '<p class="invite-empty">Memuat...</p>';
+  const res = await sbAdminUsers('list');
+  if (res.error) {
+    accountsCache = [];
+    if (listEl) listEl.innerHTML = `<p class="invite-empty">Gagal memuat: ${escapeHtml(res.error)}</p>`;
+    return;
+  }
+  accountsCache = res.accounts || [];
+  renderAccountsList();
+}
+
+function renderAccountsList() {
+  const listEl = document.querySelector('#accountsList');
+  if (!listEl) return;
+  if (!accountsCache.length) {
+    listEl.innerHTML = '<p class="invite-empty">Belum ada akun. Isi username lalu klik Buat.</p>';
+    return;
+  }
+  listEl.innerHTML = accountsCache.map(a => {
+    const roleBadge = a.role === 'admin' ? ' <span class="account-role-badge">admin</span>' : '';
+    const codeText = a.code ? `kode: ${escapeHtml(a.code)}` : 'kode tidak tercatat — klik Reset untuk generate kode baru';
+    const lastLogin = a.last_login ? `login terakhir: ${escapeHtml(displayDate(a.last_login, true))}` : 'belum pernah login';
+    return `
+      <div class="invite-code-item account-item" data-username="${escapeHtml(a.username)}">
+        <div class="invite-code-main">
+          <span class="invite-code-code">${escapeHtml(a.username)}${roleBadge}</span>
+          <div class="invite-code-meta">
+            <span class="account-code">${codeText}</span>
+            <span>dibuat: ${escapeHtml(displayDate(a.created_at, true))} · oleh: ${escapeHtml(a.created_by || '?')} · ${lastLogin}</span>
+          </div>
+        </div>
+        <div class="invite-code-actions">
+          ${a.code ? `<button class="secondary-button account-copy" data-username="${escapeHtml(a.username)}" data-code="${escapeHtml(a.code)}" title="Salin username + kode">Salin</button>` : ''}
+          <button class="secondary-button account-reset" data-username="${escapeHtml(a.username)}" title="Generate kode baru">Reset</button>
+          <button class="secondary-button account-delete" data-username="${escapeHtml(a.username)}" title="Hapus akun">Hapus</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.account-copy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = `${btn.dataset.username} / ${btn.dataset.code}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`Disalin: ${text}`);
+      } catch {
+        showToast('Gagal menyalin');
+      }
+    });
+  });
+
+  listEl.querySelectorAll('.account-reset').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!canMutate()) return;
+      const username = btn.dataset.username;
+      const ok = await confirmModal(`Generate kode baru untuk ${username}? Kode lama langsung tidak berlaku.`, { title: 'Reset Kode Akun?', eyebrow: 'RESET', confirmLabel: 'Ya, reset' });
+      if (!ok) return;
+      const res = await sbAdminUsers('reset', { username });
+      if (res.error) { showToast('Reset gagal: ' + res.error); return; }
+      showToast(`Kode baru ${username}: ${res.account.code}`);
+      await loadAndShowAccounts();
+    });
+  });
+
+  listEl.querySelectorAll('.account-delete').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!canMutate()) return;
+      const username = btn.dataset.username;
+      const ok = await confirmModal(`Hapus akun ${username}? Work order yang pernah dibuat tetap ada, hanya kehilangan pemilik.`, { title: 'Hapus Akun?', eyebrow: 'DELETE', confirmLabel: 'Ya, hapus' });
+      if (!ok) return;
+      const res = await sbAdminUsers('delete', { username });
+      if (res.error) { showToast('Hapus gagal: ' + res.error); return; }
+      showToast(`Akun ${username} dihapus`);
+      await loadAndShowAccounts();
+    });
+  });
+}
+
 const jsonInput = document.querySelector('#jsonFileInput');
 if (jsonInput) jsonInput.addEventListener('change', async (event) => {
   const file = event.target.files[0];
@@ -1048,8 +1220,7 @@ document.querySelector('#syncCloudButton').addEventListener('click', async () =>
       showToast('Sesi berakhir. Silakan login lagi.');
       return;
     }
-    const email = userName + '@gmail.com';
-    let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: code });
+    const { error } = await signInWithUsername(userName, code);
     if (error) {
       if (error.message.includes('Invalid login credentials')) {
         localStorage.removeItem('reqord-access-code');
@@ -1141,11 +1312,10 @@ if (submitLoginDialog) {
     if (!username) { showToast('Username wajib diisi'); return; }
     if (!password) { showToast('Password wajib diisi'); return; }
     if (!supabaseClient) { showToast('Supabase tidak tersedia'); return; }
-    const email = username + '@gmail.com';
-    let { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    const { data, error } = await signInWithUsername(username, password);
     if (error) {
-      if (error.message.includes('not confirmed')) showToast('Akun belum terkonfirmasi. Daftar ulang pakai username baru.');
-      else showToast(`Login gagal untuk ${email}: ${error.message || 'username/password salah'}`);
+      if (error.message.includes('not confirmed')) showToast('Akun belum terkonfirmasi. Minta admin membuat ulang akun.');
+      else showToast(`Login gagal untuk ${emailForUsername(username)}: ${error.message || 'username/password salah'}`);
       return;
     }
     localStorage.setItem('reqord-username', btoa(username.toLowerCase()));
@@ -1280,7 +1450,7 @@ document.querySelectorAll('.settings-tab').forEach(tab => {
     tab.classList.add('active');
     document.querySelector(`.settings-panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
     if (tab.dataset.tab === 'data') updateDataMeta();
-    if (tab.dataset.tab === 'admin') loadAndShowInviteCodes();
+    if (tab.dataset.tab === 'admin') { loadAndShowInviteCodes(); loadAndShowAccounts(); }
   });
 });
 window.addEventListener('beforeunload', event => { if (!hasUnsavedChanges) return; event.preventDefault(); event.returnValue = 'Perubahan belum disimpan. Simpan dulu sebelum keluar?'; });
@@ -1314,11 +1484,14 @@ if (supabaseClient) {
       document.body.classList.toggle('is-admin', isAdmin);
       render();
     }
+    autoCompletePreviews();
   });
   sbLoadItems(true).then(() => {
     console.log('[reqord] init: loaded from Supabase');
+    autoCompletePreviews();
   }).catch(e => {
     console.log('[reqord] init: Supabase load failed, using localStorage', e);
+    autoCompletePreviews();
   });
   sbLoadActivities();
   sbLoadInviteCodes().then(codes => { inviteCodes = codes; console.log('[reqord] init: loaded', codes.length, 'invite codes'); });
@@ -1333,11 +1506,28 @@ if (supabaseClient) {
       _realtimeTimer = setTimeout(() => { _realtimeTimer = null; sbLoadItems(); }, 1500);
     })
     .subscribe();
+  // Sapuan berkala: tutup jeda antara job pg_cron (15 menit) dan tampilan admin
+  // yang membiarkan app tetap terbuka.
+  setInterval(autoCompletePreviews, 15 * 60 * 1000);
 }
 
 // === Supabase Auth & Sync ===
 let currentUserId = null;
 function normalizeUsername(value) { return String(value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''); }
+// Domain email internal + login seragam. Akun lama masih memakai @gmail.com.
+const LEGACY_EMAIL_DOMAIN = '@gmail.com';
+function emailForUsername(username) { return `${normalizeUsername(username)}@reqord.com`; }
+// Login: email internal <username>@reqord.com. Akun lama (@gmail.com) dicoba sekali lagi
+// supaya user yang sudah dibuat lewat dashboard tidak terkunci di luar.
+async function signInWithUsername(username, password) {
+  const name = normalizeUsername(username);
+  if (!name) return { data: { user: null }, error: new Error('Username kosong') };
+  const primary = await supabaseClient.auth.signInWithPassword({ email: `${name}@reqord.com`, password });
+  if (!primary.error) return primary;
+  if (!/invalid login credentials|user not found/i.test(primary.error.message || '')) return primary;
+  const legacy = await supabaseClient.auth.signInWithPassword({ email: name + LEGACY_EMAIL_DOMAIN, password });
+  return legacy.error ? primary : legacy;
+}
 async function sbGetUser() {
   if (!supabaseClient) return null;
   const { data } = await supabaseClient.auth.getUser();
@@ -1369,6 +1559,12 @@ async function sbLoadItems(showLoading = false) {
     if (!local || (r.updatedAt && local.updatedAt && r.updatedAt > local.updatedAt)) {
       byId.set(String(r.id), r);
     }
+  }
+  // Jam masuk preview berasal dari server (kolom preview_at). Kalau salinan lokal menang
+  // tapi belum punya jejaknya, adopsi nilai server supaya hitungan 3 hari tidak reset.
+  for (const r of remote) {
+    const local = byId.get(String(r.id));
+    if (local && !local.previewAt && r.previewAt) local.previewAt = r.previewAt;
   }
   // Hapus item lokal yang terakhir ada di cloud tapi sekarang hilang (dihapus di device lain).
   // Guard: HANYA jalankan bila remote PUNYA data. Kalau cloud kosong (user baru / data cloud
@@ -1413,6 +1609,7 @@ function sbToItem(row) {
     requestDate: row.request_date ? row.request_date.replace('T', ' ').slice(0, 16) : '',
     done: row.done,
     completedAt: row.completed_at ? row.completed_at.replace('T', ' ').slice(0, 16) : '',
+    previewAt: row.preview_at ? String(row.preview_at) : '',
     subitems: row.subitems || [],
     note: row.note,
     folderKey: row.folder_key || '',
@@ -1450,7 +1647,7 @@ async function ensureAuth() {
   try {
     const code = atob(storedCode);
     const name = atob(storedName);
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email: name + '@gmail.com', password: code });
+    const { data, error } = await signInWithUsername(name, code);
     if (error) return null;
     return data.user || null;
   } catch { return null; }
@@ -1700,6 +1897,7 @@ if (supabaseClient) {
       }
       await sbLoadItems();
       await sbLoadActivities();
+      autoCompletePreviews();
       if (restored) render();
     } else if (event === 'SIGNED_OUT') {
       isAdmin = false;

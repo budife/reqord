@@ -54,7 +54,7 @@ assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-c
 assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
 assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
-assert.match(markup, /styles\.css\?v=136/);
+assert.match(markup, /styles\.css\?v=137/);
 assert.match(markup, /id="filterToggle"/);
 assert.match(markup, /id="tableFilters"/);
 assert.match(source, /updateFilterToggle/);
@@ -291,7 +291,7 @@ assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT E
 assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
 assert.match(source, /sbHasTeamColumn === null/);
 assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=115/);
+assert.match(markup, /app\.js\?v=117/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);
@@ -337,4 +337,124 @@ assert.match(publicStyles, /\.shell>\.topbar\{position:sticky;top:0;z-index:40/)
 assert.match(publicStyles, /\.shell>\.toolbar\{position:sticky;top:var\(--topbar-height\);z-index:30;margin:0/);
 assert.match(publicStyles, /\.shell\s*\{\s*max-width:\s*1240px;\s*margin:\s*auto;\s*padding:\s*0 30px/);
 
-console.log('REQORD smoke checks passed (v0.6.4)');
+// Auto-move preview -> done setelah 3 hari di status preview
+const previewMigration = fs.readFileSync('migration-12-preview-auto-done.sql', 'utf8');
+assert.match(previewMigration, /ADD COLUMN IF NOT EXISTS preview_at TIMESTAMPTZ/);
+assert.match(previewMigration, /CREATE OR REPLACE FUNCTION (public\.)?sync_preview_at/);
+assert.match(previewMigration, /NEW\.status = 'preview'/);
+assert.match(previewMigration, /cron\.schedule\(\s*'reqord_preview_auto_done'/);
+assert.match(previewMigration, /interval '3 days'/);
+assert.match(previewMigration, /SET status = 'done', done = true, completed_at = now\(\)/);
+assert.match(previewMigration, /preview_at = NULL/);
+assert.match(source, /const PREVIEW_AUTO_DONE_MS = 3 \* 24 \* 60 \* 60 \* 1000;/);
+assert.match(source, /function previewExpired\(previewAt, nowMs = Date\.now\(\)\)/);
+assert.match(source, /function stampPreviewClock\(item\)/);
+assert.match(source, /function autoCompletePreviews\(\)/);
+assert.match(source, /items\.forEach\(stampPreviewClock\)/);
+assert.match(source, /if \(!isAdmin\) return 0;/);
+assert.match(source, /previewAt: String\(item\.previewAt \|\| ''\)/);
+assert.match(source, /previewAt: row\.preview_at \? String\(row\.preview_at\) : ''/);
+assert.match(source, /setInterval\(autoCompletePreviews,/);
+// preview_at TIDAK dikirim ke Supabase dari klien: kolom mungkin belum ada di DB,
+// upsert dengan kolom tak dikenal akan menggagalkan seluruh sync.
+assert.doesNotMatch(source.slice(source.indexOf('function itemToSb'), source.indexOf('async function ensureAuth')), /preview_at/);
+const previewStart = source.indexOf('const PREVIEW_AUTO_DONE_MS');
+const previewEnd = source.indexOf('function autoCompletePreviews', previewStart);
+const previewContext = {};
+vm.runInNewContext(`${source.slice(previewStart, previewEnd)}\nthis.previewExpired = previewExpired;`, previewContext);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const previewBase = Date.parse('2026-12-01T10:00');
+assert.equal(previewContext.previewExpired('2026-12-01T10:00', previewBase + 2 * DAY_MS), false);
+assert.equal(previewContext.previewExpired('2026-12-01T10:00', previewBase + 2 * DAY_MS + 59 * 60 * 1000), false);
+assert.equal(previewContext.previewExpired('2026-12-01T10:00', previewBase + 3 * DAY_MS), true);
+assert.equal(previewContext.previewExpired('2026-12-01T10:00', previewBase + 4 * DAY_MS), true);
+assert.equal(previewContext.previewExpired('', previewBase + 10 * DAY_MS), false);
+assert.equal(previewContext.previewExpired('bukan tanggal', previewBase + 10 * DAY_MS), false);
+
+// Perilaku sapuan: admin memindahkan yang lewat 3 hari, tamu tidak menyentuh apa pun.
+assert.match(source, /if \(local && !local\.previewAt && r\.previewAt\) local\.previewAt = r\.previewAt;/);
+assert.match(source, /itemSignature\(item\) \{ const compact = \{\}; Object\.entries\(normalizeItem\(item\)\)\.forEach\(\(\[key, value\]\) => \{ if \(key === 'updatedAt' \|\| key === 'previewAt'/);
+const sweepStart = source.indexOf('const PREVIEW_AUTO_DONE_MS');
+const sweepEnd = source.indexOf('function autoCompletePreviews', sweepStart);
+const sweepBody = source.slice(sweepStart, sweepEnd) + source.slice(sweepEnd, source.indexOf('\nfunction ', sweepEnd) > -1 ? source.indexOf('\n\n', sweepEnd) : sweepEnd);
+function makeSweepContext(admin) {
+  const ctx = { isAdmin: admin, items: [], nowDateTime: () => '2026-12-01T10:00', addActivity: () => {}, saveItems: () => {}, render: () => {}, showToast: () => {}, persistDraft: () => {} };
+  const endMarker = 'let syncTimer = null;';
+  const body = source.slice(source.indexOf('const PREVIEW_AUTO_DONE_MS'), source.indexOf(endMarker));
+  assert.ok(body.includes('function autoCompletePreviews'), 'autoCompletePreviews harus berada sebelum syncTimer');
+  vm.createContext(ctx);
+  vm.runInContext(`${body}\nthis.autoCompletePreviews = autoCompletePreviews;`, ctx);
+  return ctx;
+}
+function stamped(daysAgo) { const d = new Date(Date.now() - daysAgo * DAY_MS); const pad = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+let ctxAdmin = makeSweepContext(true);
+let saves = 0; ctxAdmin.saveItems = () => { saves++; };
+ctxAdmin.items = [{ id: 'a', title: 'A', status: 'preview', previewAt: stamped(4), done: false }];
+assert.equal(ctxAdmin.autoCompletePreviews(), 1);
+assert.equal(ctxAdmin.items[0].status, 'done');
+assert.equal(ctxAdmin.items[0].done, true);
+assert.ok(ctxAdmin.items[0].completedAt);
+assert.equal(ctxAdmin.items[0].previewAt, '');
+assert.equal(saves, 1);
+
+ctxAdmin = makeSweepContext(true);
+ctxAdmin.items = [{ id: 'b', title: 'B', status: 'preview', previewAt: stamped(1), done: false }];
+assert.equal(ctxAdmin.autoCompletePreviews(), 0);
+assert.equal(ctxAdmin.items[0].status, 'preview');
+
+ctxAdmin = makeSweepContext(true);
+let stamps = 0; ctxAdmin.persistDraft = () => { stamps++; };
+ctxAdmin.items = [{ id: 'c', title: 'C', status: 'preview', previewAt: '', done: false }];
+assert.equal(ctxAdmin.autoCompletePreviews(), 0);
+assert.equal(ctxAdmin.items[0].status, 'preview');
+assert.equal(ctxAdmin.items[0].previewAt, '2026-12-01T10:00');
+assert.equal(stamps, 1);
+
+const ctxGuest = makeSweepContext(false);
+let guestSaves = 0; ctxGuest.saveItems = () => { guestSaves++; };
+ctxGuest.items = [{ id: 'd', title: 'D', status: 'preview', previewAt: stamped(10), done: false }];
+assert.equal(ctxGuest.autoCompletePreviews(), 0);
+assert.equal(ctxGuest.items[0].status, 'preview');
+assert.equal(ctxGuest.items[0].previewAt, stamped(10));
+assert.equal(guestSaves, 0);
+
+// Sisi server tetap penjaga utama bila app tidak pernah dibuka.
+assert.match(previewMigration, /WHERE status = 'preview'/);
+assert.match(previewMigration, /preview_at <= now\(\) - interval '3 days'/);
+
+// --- Akun (dibuat admin, kode di-generate sistem) ---
+const accountsMigration = fs.readFileSync('migration-13-accounts.sql', 'utf8');
+const accountsFn = fs.readFileSync('supabase/functions/admin-users/index.ts', 'utf8');
+const loginMarkup = fs.readFileSync('login.html', 'utf8');
+
+assert.match(accountsMigration, /CREATE TABLE IF NOT EXISTS public\.reqord_accounts/);
+assert.match(accountsMigration, /ENABLE ROW LEVEL SECURITY/);
+assert.match(accountsMigration, /app_metadata/);
+assert.doesNotMatch(accountsMigration, /FOR (INSERT|UPDATE|DELETE)/i);
+assert.match(accountsFn, /case 'create'/);
+assert.match(accountsFn, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(accountsFn, /app_metadata/);
+assert.match(accountsFn, /@reqord\.com/);
+assert.match(accountsFn, /Access-Control-Allow-Origin/);
+assert.match(accountsFn, /Deno\.serve/);
+
+assert.match(markup, /id="accountsList"/);
+assert.match(markup, /id="createAccountButton"/);
+assert.match(markup, /id="accountNameInput"/);
+assert.match(markup, /id="accountRoleSelect"/);
+assert.match(source, /async function sbAdminUsers/);
+assert.match(source, /functions\.invoke\(ADMIN_USERS_FN/);
+assert.match(source, /function emailForUsername/);
+assert.match(source, /LEGACY_EMAIL_DOMAIN = '@gmail\.com'/);
+assert.doesNotMatch(source, /\+\s*'@gmail\.com'/);
+assert.doesNotMatch(source, /name \+ '@reqord\.com'/);
+assert.match(source, /loadAndShowAccounts/);
+assert.match(source, /renderAccountsList/);
+assert.match(source, /@reqord\.com/);
+assert.match(loginMarkup, /@reqord\.com/);
+assert.match(loginMarkup, /reqord-username/);
+assert.match(markup, /app\.js\?v=117/);
+assert.match(markup, /styles\.css\?v=137/);
+
+console.log('REQORD smoke checks passed (v0.6.5)');

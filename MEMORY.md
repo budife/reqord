@@ -23,17 +23,25 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 - Search title/requestor, filter priority/sort/bulan/requestor.
 - Deadline: default 3 hari dari tanggal request, bisa diedit di modal Work order details. Estimasi durasi (`Est.`) dihapus.
 - Persist: localStorage (`reqord-request-work-orders`) + sync ke Supabase **manual** lewat tombol "Sync to Cloud" (status: Ada perubahan · belum disinkron → Menyinkron… n/N → Tersinkron). Bulk upsert chunk 50 + snapshot diff. IndexedDB folder handle dihapus.
-- Auth: login username + kode (Supabase Auth, email `<username>@gmail.com`); tombol Logout/Ganti Password/Settings di header.
+- Auth: login username + kode (Supabase Auth, email `<username>@reqord.com`; akun lama `<username>@gmail.com` masih dicoba sebagai fallback); tombol Logout/Ganti Password/Settings di header.
 - Public board: `public.html` read-only (single list + filter status + show more 20/halaman), realtime.
 - Aksi massal: centang di kolom Title atau "Pilih semua" → bulk bar (ubah status / hapus).
 - Export/Import JSON + Excel (XLSX) di Settings dialog.
 - Activity: catat username (`user`) + requestor + date.
 - Show more: tiap panel status tampil 20 item dulu, tombol "Show more (N lagi)".
-- Versi: v0.6.4.
+- Versi: v0.6.5.
 - Stack: vanilla JS + HTML + CSS (no build), CDN Supabase JS + SheetJS (XLSX).
 - Browser: Chromium.
 
 ## Handoff Log
+
+### 2026-12-08 (Manajemen akun: admin buat akun, sistem generate kode)
+
+- Permintaan: admin bisa membuat akun user dari tab Admin (username + role), kode dibuat sistem dan dipakai sebagai password, daftar akun menampilkan username + kode + role dengan aksi Salin/Reset/Hapus.
+- Keputusan: kode disimpan plaintext di tabel `public.reqord_accounts` (RLS: hanya admin boleh SELECT; tidak ada policy INSERT/UPDATE/DELETE) supaya admin bisa membagikan ulang; trade-off disetujui user.
+- Perubahan: `migration-13-accounts.sql` baru (tabel + RLS), `supabase/config.toml` (`verify_jwt=false` untuk `admin-users`), `supabase/functions/admin-users/index.ts` baru (Edge Function, verifikasi caller `app_metadata.role === 'admin'` sebelum memakai `SUPABASE_SERVICE_ROLE_KEY`; action `list`/`create`/`reset`/`delete`; kode `RQ-` + 8 char dari `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), `app.js` (`LEGACY_EMAIL_DOMAIN`, `emailForUsername`, `signInWithUsername`, `sbAdminUsers` via `functions.invoke`, `loadAndShowAccounts`, `renderAccountsList`), `login.html` (login lewat `signInWithUsername`, key localStorage disamakan jadi `reqord-username`), `index.html` (section Akun di tab Admin, `styles.css?v=137`, `app.js?v=117`, footer v0.6.5), `styles.css` (style daftar akun), `test/app-smoke.test.js` (assert akun + cache-buster), `README.md`.
+- Bug diperbaiki: email login tidak konsisten (`@reqord.com` di `login.html` vs `@gmail.com` di `app.js`); `login.html` menyimpan `reqord-user-name` sementara `app.js` membaca `reqord-username`.
+- Status: belum di-deploy. Wajib: jalankan `migration-13-accounts.sql` di Supabase SQL Editor, deploy Edge Function `admin-users`, lalu uji dari sesi admin (list/create/reset/delete) dan pastikan non-admin ditolak.
 
 ### 2026-12-07 (Badge Note hanya untuk admin)
 

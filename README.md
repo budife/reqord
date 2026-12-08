@@ -37,7 +37,10 @@ reqord adalah aplikasi work order tracker **manual** — pengguna menambah work 
 ### Login & Settings
 
 - Login memakai username + kode (password); tersimpan di localStorage (`reqord-username`, `reqord-access-code`).
-- Backend Supabase Auth (email `<username>@gmail.com`).
+- Email internal Supabase Auth: `<username>@reqord.com`. Akun lama `<username>@gmail.com` tetap didukung sebagai fallback login.
+- Akun baru dibuat dari Settings → Admin; server meng-generate kode, dan admin-only account list menampilkan username, kode, role, dan aksi Salin/Reset/Hapus.
+- Deploy SQL `migration-13-accounts.sql` di Supabase SQL Editor lalu deploy Edge Function `admin-users` dari `supabase/functions/admin-users`; `service_role` hanya ada di Supabase environment.
+- Self-signup tidak digunakan.
 - Menu header: Settings (Ganti Password, Export Excel/JSON, Import Excel/JSON) + Logout.
 
 ### History & Activity

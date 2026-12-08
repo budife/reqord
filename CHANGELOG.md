@@ -4,10 +4,13 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
-- Fix sticky header and toolbar stacking with solid page-color backgrounds; constrain desktop REQUESTOR pills with ellipsis and hover titles; keep desktop tables fixed-width and fully in viewport while preserving compact mobile pills.
+### Added
+
+- Manajemen akun dari tab Admin: admin membuat akun (username + role), server meng-generate kode `RQ-XXXXXXXX` yang sekaligus jadi password, dan daftar akun menampilkan username, kode, role, pembuat, serta login terakhir dengan aksi Salin/Reset/Hapus. Kode disimpan di tabel `reqord_accounts` yang hanya bisa dibaca admin (RLS) dan hanya bisa ditulis lewat Edge Function `admin-users` (`service_role` tetap di server). Login diseragamkan ke `<username>@reqord.com`; akun lama `<username>@gmail.com` tetap bisa masuk lewat fallback. Cache-buster `styles.css?v=137`, `app.js?v=117`.
 
 ### Fixed
 
+- Fix sticky header and toolbar stacking with solid page-color backgrounds; constrain desktop REQUESTOR pills with ellipsis and hover titles; keep desktop tables fixed-width and fully in viewport while preserving compact mobile pills.
 - Tamu (belum login) tidak lagi bisa menambah, mengedit catatan, menghapus, bulk action, atau import: `app.js` memakai gate tunggal `canMutate()` pada semua jalur mutasi, `saveItems()` menolak tulis lokal tanpa admin, tombol Edit/Hapus di dialog Note disembunyikan lewat kelas `admin-only`, dan kontrol pilih baris/bulk hilang via `body:not(.is-admin)`. Status admin kini hanya dari sesi Supabase (`app_metadata.role`), bukan nilai `localStorage`. Cache-buster `styles.css?v=136`, `app.js?v=115`.
 - Badge Note (`.note-badge`) kini hanya dirender untuk admin (`noteText && canEdit`) dan disembunyikan via CSS untuk tamu; jalur membuka isi catatan tidak tampil saat belum login.
 - Ikon profile, Login, Settings, dan Logout ditambahkan ke menu profile.

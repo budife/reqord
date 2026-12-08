@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="styles.css?v=136">
+  <link rel="stylesheet" href="styles.css?v=137">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -61,7 +61,7 @@
       </div>
       <div class="delete-actions"><button class="secondary-button" id="cancelAddDialog" type="button">Batal</button><button class="primary-button" id="submitAddDialog" type="button" data-default-text="Tambah">Tambah</button></div>
     </dialog>
-    <footer><span><i class="sync-dot"></i> Tersimpan otomatis ke cloud</span><span class="mono">reqord · REQUEST WORK ORDERS</span><span class="app-version">reqord v0.6.4</span><span class="maker-credit">crafted by <button class="maker-trigger" id="makerButton" type="button" aria-label="Meet the maker">budife.psd</button></span></footer>
+    <footer><span><i class="sync-dot"></i> Tersimpan otomatis ke cloud</span><span class="mono">reqord · REQUEST WORK ORDERS</span><span class="app-version">reqord v0.6.5</span><span class="maker-credit">crafted by <button class="maker-trigger" id="makerButton" type="button" aria-label="Meet the maker">budife.psd</button></span></footer>
   </main>
   <div id="toast" class="toast" role="status"></div>
   <dialog id="loginDialog" class="delete-dialog login-dialog">
@@ -145,6 +145,27 @@
       </section>
       <section class="settings-panel" data-panel="admin">
               <div class="invite-codes-panel">
+                <div class="accounts-section">
+                  <label class="dialog-label" for="accountNameInput">Buat Akun</label>
+                  <div class="invite-gen-row">
+                    <input id="accountNameInput" class="account-name-input" type="text" placeholder="username" autocomplete="off" spellcheck="false" maxlength="32">
+                    <select id="accountRoleSelect" class="invite-code-role-select" aria-label="Role akun">
+                      <option value="user" selected>User</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <button type="button" class="primary-button" id="createAccountButton">Buat</button>
+                  </div>
+                  <p class="account-hint">Kode (jadi password) dibuat otomatis. Bagikan username + kode ke pemilik akun.</p>
+                </div>
+                <div class="invite-list-section">
+                  <div class="invite-list-header">
+                    <strong>Daftar Akun</strong>
+                    <button type="button" class="secondary-button" id="refreshAccounts">Refresh</button>
+                  </div>
+                  <div id="accountsList" class="invite-codes-list">
+                    <p class="invite-empty">Memuat...</p>
+                  </div>
+                </div>
                 <div class="invite-gen-section">
                   <label class="dialog-label" for="inviteCodeRole">Generate Kode Baru</label>
                   <div class="invite-gen-row">
@@ -204,10 +225,10 @@
     <div class="profile-modal-head"><div><span class="eyebrow">BUDIFE.PSD</span><h2>Meet the maker</h2></div><button type="button" class="modal-close" id="closeProfileButton" aria-label="Tutup maker panel">×</button></div>
     <nav class="maker-tabs" aria-label="Maker menu"><button type="button" class="maker-tab active" data-maker-tab="profile">Profile</button><button type="button" class="maker-tab" data-maker-tab="recent">Recent changes</button></nav>
     <section class="maker-content" data-maker-content="profile"><div class="profile-identity"><span class="profile-avatar profile-avatar-large">BI</span><div><h3>Budi Indra Ilham</h3><a href="https://www.linkedin.com/in/budife/" target="_blank" rel="noreferrer">linkedin.com/in/budife/ ↗</a></div></div><div class="profile-workspace"><span class="workspace-dot"></span><div><small>WORKSPACE</small><strong>reqord / Work order manager</strong></div></div><p class="maker-bio">Building thoughtful tools for turning everyday work into a clearer system.</p></section>
-    <section class="maker-content" data-maker-content="recent" hidden><div class="maker-changelog"><span class="eyebrow">WHAT'S NEW</span><h3>Recent changes</h3><div class="changelog-meta"><strong>v0.6.4</strong><span>Updated · 14 Nov 2026</span></div><div class="changelog-group"><label class="recent-date-label" for="recentDateSelect">Tanggal update</label><select id="recentDateSelect" class="recent-date-select" aria-label="Pilih tanggal update"></select><div id="recentReleaseDetail" class="recent-release-detail"><p>Memuat update terbaru…</p></div></div><small>Riwayat lengkap tersedia di <code>CHANGELOG.md</code> pada repository GitHub.</small></div></section>
-    <div class="profile-footer"><span><i class="sync-dot"></i> reqord v0.6.4</span><span>Made thoughtfully</span></div>
+    <section class="maker-content" data-maker-content="recent" hidden><div class="maker-changelog"><span class="eyebrow">WHAT'S NEW</span><h3>Recent changes</h3><div class="changelog-meta"><strong>v0.6.5</strong><span>Updated · 8 Des 2026</span></div><div class="changelog-group"><label class="recent-date-label" for="recentDateSelect">Tanggal update</label><select id="recentDateSelect" class="recent-date-select" aria-label="Pilih tanggal update"></select><div id="recentReleaseDetail" class="recent-release-detail"><p>Memuat update terbaru…</p></div></div><small>Riwayat lengkap tersedia di <code>CHANGELOG.md</code> pada repository GitHub.</small></div></section>
+    <div class="profile-footer"><span><i class="sync-dot"></i> reqord v0.6.5</span><span>Made thoughtfully</span></div>
   </dialog>
     <aside id="activityPanel" class="activity-panel" aria-labelledby="activityTitle" aria-hidden="false"><div class="activity-head"><div><span class="eyebrow">WORKSPACE LOG</span><h2 id="activityTitle">History &amp; Activity</h2></div><button type="button" class="modal-close" id="closeActivityButton" aria-label="Tutup history dan activity">×</button></div><div id="activityList" class="activity-list"><p class="activity-empty">Belum ada activity.</p></div></aside>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=115" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="document.body.classList.add('xlsx-unavailable')"></script><script src="app.js?v=117" defer></script>
 </body>
 </html>

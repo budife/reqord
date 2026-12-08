@@ -853,6 +853,15 @@ html .primary-button:focus{outline:none;border:1px solid #789b58!important;box-s
 .invite-codes-list{max-height:300px;overflow:auto}
 .invite-empty{color:var(--muted);font-size:13px;text-align:center;padding:20px}
 
+/* Akun admin: daftar username + kode */
+.accounts-section{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
+.account-name-input{flex:1 1 160px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:500 var(--text-lg) Manrope,system-ui,sans-serif}
+.account-name-input::placeholder{color:var(--muted)}
+.account-name-input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(120,155,88,.2)}
+.account-hint{margin:8px 0 0;font-size:var(--text-md);color:var(--muted)}
+.account-code{font-family:"DM Mono",monospace;font-size:var(--text-md);color:var(--text)}
+.account-role-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:var(--green-soft);color:var(--green-dark);font:600 10px Manrope,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+
 #timeRangeFilter option:hover{background:var(--green-soft)}
 
 .requestor-pill{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:3px 9px;color:#fff;margin:0 4px 6px 0}

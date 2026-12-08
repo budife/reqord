@@ -41,18 +41,28 @@
     const SUPABASE_KEY = 'sb_publishable_iUul7iVeH-ReFlSxVT-ulQ_qhkgzPAz';
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Login seragam dengan index.html: email internal <username>@reqord.com,
+    // password = kode akses. Akun lama (@gmail.com) masih dicoba sekali.
+    const LEGACY_EMAIL_DOMAIN = '@gmail.com';
+    function normalizeUsername(value) { return String(value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''); }
+    async function signInWithUsername(name, code) {
+      const primary = await supabase.auth.signInWithPassword({ email: `${normalizeUsername(name)}@reqord.com`, password: code });
+      if (!primary.error) return primary;
+      if (!/invalid login credentials|user not found/i.test(primary.error.message || '')) return primary;
+      const legacy = await supabase.auth.signInWithPassword({ email: normalizeUsername(name) + LEGACY_EMAIL_DOMAIN, password: code });
+      return legacy.error ? primary : legacy;
+    }
+
     document.getElementById('loginBtn').addEventListener('click', async () => {
-      const name = document.getElementById('loginName').value.trim();
+      const name = normalizeUsername(document.getElementById('loginName').value);
       const code = document.getElementById('loginCode').value.trim();
       if (!name) { showError('Nama wajib diisi'); return; }
       if (!code) { showError('Kode wajib diisi'); return; }
       const btn = document.getElementById('loginBtn');
       btn.disabled = true;
       btn.textContent = 'Memproses...';
-      const email = code + '@reqord.com';
-      // Registrasi mandiri dinonaktifkan: signUp tidak dipanggil lagi.
-      // Akun hanya dibuat admin lewat Supabase Dashboard.
-      let { data, error } = await supabase.auth.signInWithPassword({ email, password: code });
+      // Registrasi mandiri dinonaktifkan: akun hanya dibuat admin dari tab Admin.
+      const { error } = await signInWithUsername(name, code);
       if (error) {
         if (error.message.includes('rate limit') || error.message.includes('after') || error.message.includes('security')) {
           showError('Terlalu banyak percobaan. Tunggu 1 menit.');
@@ -72,8 +82,8 @@
           expires_at: session.data.session.expires_at
         }));
       }
-      // Store name (obfuscated) + code hash (not raw code)
-      localStorage.setItem('reqord-user-name', btoa(name.toLowerCase()));
+      // Simpan nama + kode (obfuscated) dengan key yang sama seperti index.html
+      localStorage.setItem('reqord-username', btoa(name));
       localStorage.setItem('reqord-access-code', btoa(code));
       window.location.href = 'index.html';
     });
