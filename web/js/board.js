@@ -159,12 +159,22 @@
 
   const filterOrders = bindOrderFilters(viewRoot, renderBoard, escapeHtml, true);
 
+  const foldKey = 'reqord-folds-' + window.location?.pathname;
   const collapsed = new Set();
+  try {
+    for (const status of JSON.parse(window.localStorage.getItem(foldKey) || '[]')) {
+      if (groupOrder.includes(status)) collapsed.add(status);
+    }
+  } catch { /* Storage may be disabled. */ }
+  function rememberColumns() {
+    try { window.localStorage.setItem(foldKey, JSON.stringify([...collapsed])); } catch {}
+  }
   const jump = viewRoot.querySelector('#boardJump');
   function toggleColumn(column, closed) {
     const status = column.dataset.status;
     if (closed) collapsed.add(status);
     else collapsed.delete(status);
+    rememberColumns();
     column.querySelector('.column-toggle').setAttribute('aria-expanded', String(!closed));
     const list = column.querySelector('.board-column-content');
     list.hidden = closed;
@@ -182,7 +192,7 @@
     const button = event.target.closest('.column-toggle');
     if (button) toggleColumn(button.closest('.board-column'), button.getAttribute('aria-expanded') === 'true');
   });
-  window.addEventListener('reqord-reset', () => collapsed.clear());
+  window.addEventListener('reqord-reset', () => { collapsed.clear(); rememberColumns(); });
 
   function renderBoard() {
     syncRequestorColors(items);

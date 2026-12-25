@@ -54,10 +54,14 @@ function createCalendar(root, groups, edit) {
       button.type = 'button';
       button.dataset.date = day;
       button.setAttribute('aria-pressed', String(day === selected));
-      button.setAttribute('aria-label', format(date, { dateStyle: 'full' }) + ', ' + rows.length + ' tenggat');
+      const overdue = rows.filter(late).length;
+      const info = rows.length + ' tenggat' + (overdue ? ', ' + overdue + ' terlambat' : '');
+      button.title = info;
+      button.setAttribute('aria-label', format(date, { dateStyle: 'full' }) + ', ' + info);
       if (day === now) button.setAttribute('aria-current', 'date');
       if (rows.length) {
-        button.append(node('span', rows.length, rows.some(late) ? 'day-count late' : 'day-count'));
+        button.append(node('span', rows.length, 'day-count'));
+        if (overdue) button.append(node('span', overdue + '!', 'day-count late'));
         const title = node('span', rows[0].title, 'day-preview');
         button.append(title);
       }

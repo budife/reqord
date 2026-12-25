@@ -82,8 +82,40 @@
     reveal();
   }
 
+  const positions = new Map();
+  let previousView;
+  let pendingExit;
+  let step = history.state?.step || 0;
+  history.scrollRestoration = 'manual';
+  history.replaceState({...history.state, step}, '');
   function activate() {
     const name = currentView();
+    const nextStep = history.state?.step || 0;
+    if (previousView === name && nextStep === step) {
+      const ask = pendingExit;
+      pendingExit = null;
+      ask?.();
+      return;
+    }
+    const dialogs = [...slot.querySelectorAll('dialog[open]')].reverse();
+    const draft = dialogs.find(dialog => dialog.hasDraft?.());
+    if (draft) {
+      // Restore the editor's history entry before asking whether to leave.
+      pendingExit = () => {
+        if (document.getElementById('discardDialog').open) return;
+        draft.resumeNavigation = () => history.go(nextStep - step);
+        draft.requestDiscard();
+      };
+      history.go(step - nextStep);
+      return;
+    }
+    if (previousView) positions.set(previousView, window.scrollY);
+    for (const dialog of dialogs) {
+      if (dialog.discard) dialog.discard();
+      else dialog.close();
+    }
+    step = nextStep;
+    previousView = name;
     const page = ['calendar', 'history', 'data'].includes(name) ? 'index' : name;
     const panel = panels.get(page) || createPanel(page);
     const hadFocus = document.activeElement.closest('.view-tabs');
@@ -108,8 +140,13 @@
     panel.refresh?.();
     if (hadFocus) active.focus({preventScroll:true});
     if (switching) panel.querySelector('.order-switch [aria-current]')?.focus({preventScroll:true});
-    window.scrollTo(0, 0);
-    active.scrollIntoView({block:'nearest', inline:'nearest'});
+    const restore = () => {
+      if (previousView !== name || !panel.isConnected) return;
+      if (panel.hidden) { requestAnimationFrame(restore); return; }
+      window.scrollTo({top: positions.get(name) || 0, behavior:'instant'});
+      active.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    };
+    requestAnimationFrame(restore);
   }
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -118,7 +155,7 @@
     const view = new URL(link.href).searchParams.get('view');
     event.preventDefault();
     if (view !== currentView()) {
-      history.pushState({ view }, '');
+      history.pushState({ view, step: step + 1 }, '');
     }
     activate();
   });

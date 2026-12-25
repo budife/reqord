@@ -446,6 +446,45 @@ function bindFieldErrors(dialog) {
   });
 }
 bindFieldErrors(addDialog);
+// Read actual controls, including dynamically added subtasks and suggestions.
+function formSnapshot(dialog) {
+  return JSON.stringify(Array.from(dialog.querySelectorAll('input,select,textarea'), field =>
+    [field.id, field.type === 'checkbox' ? field.checked : field.value]));
+}
+function protectDraft(dialog) {
+  dialog.hasDraft = () => dialog.open && formSnapshot(dialog) !== dialog.initialValues;
+  dialog.discard = () => {
+    if (dialog === addDialog) {
+      for (const input of dialog.querySelectorAll('input')) input.value = '';
+      formField('#addPriority').value = 'normal';
+    }
+    dialog.close();
+  };
+  dialog.requestDiscard = () => {
+    if (!dialog.hasDraft()) return dialog.discard();
+    const prompt = document.getElementById('discardDialog');
+    if (prompt.open) return;
+    const resume = dialog.resumeNavigation;
+    dialog.resumeNavigation = null;
+    prompt.returnValue = 'keep';
+    prompt.addEventListener('close', () => {
+      if (prompt.returnValue !== 'discard') return;
+      dialog.discard();
+      if (resume) resume();
+    }, {once:true});
+    prompt.showModal();
+  };
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    dialog.requestDiscard();
+  });
+  window.addEventListener('beforeunload', event => {
+    if (!dialog.hasDraft()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+}
+protectDraft(addDialog);
 let addHost = viewRoot;
 viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
   if (host !== viewRoot) {
@@ -458,16 +497,18 @@ viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
   formField('#addStatus').value = status;
   syncPriorityTone(addPrioritySelect);
   validateNewTitle(formField('#titleInput').value);
+  addDialog.initialValues = formSnapshot(addDialog);
   addDialog.showModal();
   formField('#titleInput').focus();
 };
 addDialog.addEventListener('close', () => {
+  if (addDialog.open) return;
   if (addHost !== viewRoot) viewRoot.append(addDialog);
   addHost = viewRoot;
 });
 viewRoot.querySelector('#addWorkOrderButton').addEventListener('click', () => viewRoot.openAdd());
-viewRoot.querySelector('#closeAddDialog').addEventListener('click', () => addDialog.close());
-viewRoot.querySelector('#cancelAddDialog').addEventListener('click', () => addDialog.close());
+viewRoot.querySelector('#closeAddDialog').addEventListener('click', addDialog.requestDiscard);
+viewRoot.querySelector('#cancelAddDialog').addEventListener('click', addDialog.requestDiscard);
 addDialog.addEventListener('close', closeTitleSuggestions);
 formField('#submitAddDialog').addEventListener('click', () => {
 
@@ -553,6 +594,7 @@ document.addEventListener('click', event => {
 let editTargetId = null;
 const editDialog = viewRoot.querySelector('#editDialog');
 bindFieldErrors(editDialog);
+protectDraft(editDialog);
 editDialog.addEventListener('invalid', event => {
   const input = event.target;
   if (input.id !== 'editTitleInput' && input.id !== 'editRequestorInput') return;
@@ -646,6 +688,7 @@ function openEditDialog(id, host = viewRoot) {
   taskRows.replaceChildren();
   item.subitems.forEach(appendTask);
   if (host !== viewRoot) host.append(editDialog);
+  editDialog.initialValues = formSnapshot(editDialog);
   editDialog.showModal();
   editTitleInput.focus();
 }
@@ -699,7 +742,7 @@ viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => 
   if (editHost !== viewRoot) editHost.deleteOrder(editTargetId);
   else openDeleteDialog(editTargetId);
 });
-viewRoot.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); viewRoot.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
+viewRoot.querySelector('#closeEditButton').addEventListener('click', editDialog.requestDiscard); viewRoot.querySelector('#cancelEditButton').addEventListener('click', editDialog.requestDiscard);
 const profileDialog = viewRoot.querySelector('#profileDialog');
 viewRoot.querySelector('#makerButton').addEventListener('click', () => profileDialog.showModal());
 viewRoot.querySelector('#closeProfileButton').addEventListener('click', () => profileDialog.close());
@@ -905,6 +948,7 @@ function confirmModal(message, options = {}) {
     try { confirmDialog.showModal(); if (!verification.hidden) deleteAllInput.focus(); } catch (e) { console.error('[reqord] confirmModal error:', e); resolve(false); }
   });
 }
+confirmDialog.discard = () => resolveConfirm(false);
 confirmDialog.addEventListener('cancel', event => { event.preventDefault(); resolveConfirm(false); });
 function resolveConfirm(value) { confirmDialog.close(); if (confirmResolver) { confirmResolver(value); confirmResolver = null; } }
 viewRoot.querySelector('#acceptConfirmButton').addEventListener('click', () => resolveConfirm(true)); viewRoot.querySelector('#cancelConfirmButton').addEventListener('click', () => resolveConfirm(false)); viewRoot.querySelector('#closeConfirmButton').addEventListener('click', () => resolveConfirm(false)); viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="edit"]'); if (button) { event.stopPropagation(); openEditDialog(button.dataset.id); } });
@@ -984,6 +1028,12 @@ function updateBackupReminder() {
   }) : '';
   message.textContent = stamp ? 'Unduhan terakhir dimulai · ' + stamp : 'Belum pernah diunduh di browser ini.';
   message.classList.toggle('backup-recent', !!stamp && !due);
+  try {
+    const baseline = window.localStorage?.getItem(backupStampKey + '-revision');
+    if (stamp && baseline != null && reqordStore.revision >= Number(baseline)) {
+      message.textContent += ' \u00b7 ' + (reqordStore.revision - Number(baseline)) + ' perubahan tersimpan sejak unduhan.';
+    }
+  } catch { /* Download history is optional. */ }
   if (due) message.textContent += ' Unduh cadangan sekarang.';
   message.classList.toggle('backup-due', due);
   const tab = document.querySelector('.view-tabs a[href="?view=data"]');
@@ -1010,7 +1060,11 @@ function doExportJson() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   lastDownload = Date.now();
-  try { window.localStorage?.setItem(backupStampKey, String(lastDownload)); } catch {}
+  try {
+    if (reqordStore.failed || reqordStore.saving) window.localStorage?.removeItem(backupStampKey + '-revision');
+    else window.localStorage?.setItem(backupStampKey + '-revision', String(reqordStore.revision));
+    window.localStorage?.setItem(backupStampKey, String(lastDownload));
+  } catch {}
   updateBackupReminder();
   showToast('Unduhan JSON dimulai');
 }
@@ -1078,6 +1132,9 @@ function updateDataMeta() {
   updateBackupReminder();
   deleteAllButton.disabled = (!items.length && !activities.length) || reqordStore.saving || reqordStore.failed || hasUnsavedChanges;
   viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' pekerjaan · ' + activities.length + ' aktivitas';
+  const bytes = typeof Blob === 'function' ? new Blob([JSON.stringify({items, activities})]).size : 0;
+  const size = (bytes / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+  viewRoot.querySelector('#dataSize').textContent = 'Data pekerjaan dan riwayat ' + size + ' KB';
   viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges || reqordStore.failed
     ? 'Ada perubahan yang belum tersimpan' : reqordStore.disk ? 'SQLite · Disk lokal bersama' : 'IndexedDB · Hanya profil ini';
 }

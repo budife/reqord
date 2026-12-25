@@ -4,6 +4,9 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Perbaiki tombol Kembali saat mengedit atau menambah dari Kanban. Lindungi draft dan pulihkan posisi gulir per tampilan.
+- Simpan lipatan Kanban, perjelas grafik dan tenggat, rapikan tampilan sentuh serta tampilkan ukuran data dan jumlah penyimpanan setelah unduhan.
+
 - Perbaiki validasi pemohon dan subtugas, pilihan beberapa pemohon, serta perincian Dibatalkan pada Ringkasan.
 - Tambahkan navigasi status dan lipatan kolom Kanban, tombol detail Riwayat, serta footer formulir yang tetap terlihat saat menggulir.
 - Rapikan kartu mobile, navigasi layar kecil, tanggal Kalender dan indikator unduhan JSON.

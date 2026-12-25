@@ -244,6 +244,7 @@ const reqordStore = (() => {
     getItem: key => cache.get(key) ?? null,
     setItem: (key, value) => change(key, String(value)),
     removeItem: key => change(key, null),
+    get revision() { return revision; },
     get saving() { return pending.size > 0; },
     get failed() { return failed; }
   };

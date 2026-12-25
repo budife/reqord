@@ -111,7 +111,7 @@ function renderBars(containerId, data, maxVal) {
   container.innerHTML = data.map(d => `
     <div class="chart-bar-row">
       <span class="chart-bar-label whitespace-nowrap">${escapeHtml(d.label)}</span>
-      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${maxVal > 0 ? (d.value / maxVal * 100) : 0}%"></div></div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" data-tone="${d.tone || ''}" style="width:${maxVal > 0 ? (d.value / maxVal * 100) : 0}%"></div></div>
       <span class="chart-bar-value">${d.value}</span>
     </div>
   `).join('');
@@ -127,7 +127,7 @@ function renderCharts() {
   renderBars('statusBars', statusData, Math.max(...statusData.map(d => d.value), 1));
 
   const priorityData = priorityOrder.map(p => ({
-    label: priorityLabels[p],
+    label: priorityLabels[p], tone: p,
     value: filtered.filter(i => i.priority === p).length
   }));
   renderBars('priorityBars', priorityData, Math.max(...priorityData.map(d => d.value), 1));
@@ -136,7 +136,7 @@ function renderCharts() {
     ? [...new Set(items.map(i => i.month).filter(Boolean))].sort()
     : getMonthRange(currentTimeRange);
   const monthData = monthLabels.map(m => ({
-    label: m,
+    label: /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? new Date(m + '-01T12:00:00').toLocaleDateString('id-ID', {month:'short',year:'numeric'}) : m,
     value: filtered.filter(i => i.month === m).length
   }));
   renderBars('monthBars', monthData, Math.max(...monthData.map(d => d.value), 1));

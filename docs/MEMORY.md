@@ -1,8 +1,12 @@
 # AI Memory
 
+## Navigasi formulir
+
+Tutup dialog sebelum melepas panel. Saat draft berubah, pulihkan posisi riwayat sebelum meminta konfirmasi dan lanjutkan navigasi hanya setelah pengguna memilih Buang perubahan. Hitung selisih revisi penyimpanan sejak unduhan JSON.
+
 ## Navigasi Kanban dan validasi
 
-Ukur ulang tinggi lima kartu saat membuka kolom sebelum menggulir ke status tujuan. Status lipatan hanya berlaku selama halaman aktif. Ringkasan pemohon memasukkan pekerjaan dibatalkan. Validasi spasi pada pemohon dan subtugas memakai pesan di bawah kolom. Pengujian browser menggunakan profil sementara.
+Ukur ulang tinggi lima kartu saat membuka kolom sebelum menggulir ke status tujuan. Status lipatan disimpan per jalur halaman di localStorage. Ringkasan pemohon memasukkan pekerjaan dibatalkan. Validasi spasi pada pemohon dan subtugas memakai pesan di bawah kolom. Pengujian browser menggunakan profil sementara.
 
 ## Editor bersama dan filter
 
