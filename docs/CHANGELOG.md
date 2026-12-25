@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Ringkas header desktop dan kartu pekerjaan mobile. Perjelas tab aktif, statistik Ringkasan dan label pemohon.
+
 - Pindahkan navigasi mobile ke bawah dan sesuaikan posisi pencarian serta pintasan Kanban.
 
 - Perbaiki tombol Kembali saat mengedit atau menambah dari Kanban. Lindungi draft dan pulihkan posisi gulir per tampilan.

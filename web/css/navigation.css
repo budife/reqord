@@ -156,3 +156,16 @@ body[data-view=summary] .shell > .intro { padding: 18px 0 6px; margin: 0; }
   body .app-shell > .toolbar, body .shell > .toolbar { top: 0; }
   body #bulkBar, body .toast { bottom: calc(var(--nav-bottom) + 10px); }
 }
+
+body .workspace-header { background:#fff; border-color:#dce5df; }
+body .workspace-header .view-tabs a[aria-current] { background:#23563f; color:white; }
+@media(min-width:801px) {
+  body .workspace-header { height:68px; }
+  body .workspace-header .view-tabs a { min-height:40px; border-radius:10px; }
+  body .app-shell>.toolbar, body .shell>.toolbar { top:68px; }
+}
+@media(max-width:800px) {
+  body .workspace-header .view-tabs a { color:#52665e; }
+  body .workspace-header .view-tabs a[aria-current] { background:#e3f1e7; color:#174d33; border-radius:12px; }
+  body .workspace-header .view-tabs a[aria-current] svg { stroke:currentColor; stroke-width:2.2; }
+}

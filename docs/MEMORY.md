@@ -1,5 +1,7 @@
 # AI Memory
 
+Label pemohon memakai warna identitas yang sama dengan Kanban melalui variabel CSS --person. Header desktop mengelompokkan judul dan pilihan tampilan.
+
 Navigasi sampai lebar 800px berada di bawah. Sisakan ruang untuk tab, toast dan aksi massal.
 
 ## Navigasi formulir

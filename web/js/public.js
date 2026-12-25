@@ -56,7 +56,7 @@ function renderRequestorPills(requestor) {
   if (!requestor) return '<span class="requestor-pill" title="Tidak diketahui" style="background:#9ca3af">Tidak diketahui</span>';
   return requestor.split(',').map(r => r.trim()).filter(Boolean).map(r => {
     const color = getRequestorColor(r);
-    return `<span class="requestor-pill" title="${escapeHtml(r)}" style="background:${color}">${escapeHtml(r)}</span>`;
+    return `<span class="requestor-pill" title="${escapeHtml(r)}" style="--person:${color};background:var(--person)">${escapeHtml(r)}</span>`;
   }).join(' ');
 }
 

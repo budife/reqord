@@ -549,3 +549,86 @@ body #historyPages:not([hidden]) { padding-top:0; margin:6px 0 12px; }
 @media (max-height:500px) and (max-width:800px) {
   body[data-view=board] .board-column { scroll-margin-top:8px; }
 }
+
+/* Visual hierarchy shared across the order and reporting views. */
+body[data-view] { --ui-ink:#20362f; --ui-secondary:#52665e; --ui-line:#dce5df; }
+body[data-view] main .intro .eyebrow { display:none; }
+body[data-view] main h1 { letter-spacing:-.035em; color:var(--ui-ink); }
+body .app-shell .order-switch, body .board-column { background:#e8efe9; }
+body .app-shell .order-switch a[aria-current] { color:#224d37; box-shadow:0 1px 4px #17392318; }
+body .board-column .board-card { box-shadow:0 1px 3px #143b2710; border-radius:10px; }
+body .board-column .board-column-header { height:auto; min-height:48px; }
+body .app-shell .toolbar .search-wrap, body .shell .toolbar .search-wrap { border-radius:10px!important; }
+body .table-stack .table-panel .table-heading { padding:12px 16px; }
+body main .table-scroll .requestor-pill { border-radius:7px; }
+@supports (color:color-mix(in srgb, blue, white)) {
+  body main .table-scroll .requestor-pill[style*="--person"] {
+    background:color-mix(in srgb,var(--person) 11%,white)!important;
+    color:color-mix(in srgb,var(--person) 58%,#10231d)!important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--person) 14%,transparent);
+    font-weight:500!important;
+  }
+}
+body .shell .summary-grid .summary-card:first-child { background:#23563f; border-color:#23563f; }
+body .shell .summary-grid .summary-card:first-child :is(.summary-label,.summary-value) { color:white; }
+body .shell .summary-grid .summary-label { text-transform:none; letter-spacing:0; font-weight:500; }
+body .shell :is(.summary-card,.chart-card), body .workspace-page, body .calendar :is(.agenda,.month-grid) {
+  box-shadow:0 2px 5px #19372806; border-color:var(--ui-line);
+}
+body .shell .summary-grid .summary-card.overdue { background:#fff6f3; border-color:#f0dcd5; }
+body .shell .summary-grid .summary-card.done { background:#edf8ef; border-color:#d5e8d9; }
+body .calendar .calendar-day[aria-current=date] { box-shadow:inset 0 0 0 2px #397456; }
+body #activityList article::before { background:#407858; box-shadow:0 0 0 3px #eaf4ec; }
+body #settingsDialog .local-info { background:#edf5ee; border-radius:12px; }
+@media(min-width:801px) {
+  body .app-shell > .intro > div:first-child { display:flex; align-items:center; gap:22px; }
+  body[data-view] main.app-shell > .intro { align-items:center; padding:18px 0 4px; }
+  body .app-shell .order-switch { margin:0; }
+  body .app-shell .intro-status :is(.save-state,.intro-status-sep) { display:none; }
+  body .table-stack .table-heading > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  body .table-stack .table-heading > div p { flex:0 1 auto; width:auto; margin:0 0 0 8px; padding:0; }
+  body .table-stack .table-scroll tbody tr:hover td { background-color:#f5faf6; }
+  body .shell .summary-grid .summary-card { padding-block:16px; }
+  body .shell .chart-card { padding:18px; }
+  body .board-column .board-card:hover { box-shadow:0 2px 8px #143b2720; }
+}
+@media(max-width:800px) {
+  body[data-view=summary] main.shell > .intro { display:flex; flex-flow:row nowrap; align-items:center; justify-content:space-between; padding:14px 0 8px; }
+  body[data-view=summary] main.shell .intro .intro-actions { width:auto; margin:0; padding:0; }
+  body[data-view=summary] main.shell .intro :is(.live,p) { display:none; }
+  body[data-view=summary] #timeRangeFilter { width:clamp(142px,43vw,180px); min-width:0; font-size:13px; padding-inline:10px 25px; }
+  body .shell .summary-grid .summary-card { border-radius:12px; min-height:72px; }
+  body .shell .summary-grid .summary-card:first-child { min-height:52px; }
+  body .app-shell .intro-actions #addWorkOrderButton { border-radius:10px; padding-inline:15px; }
+  body .app-shell .order-switch a { padding-inline:12px; }
+  body #activityPanel, body #settingsDialog { margin-block:12px; }
+}
+@media(max-width:767px) {
+  body .app-shell>.table-stack .table-scroll tbody tr:has(.title-cell),
+  body[data-view=public] .shell>.table-scroll tbody tr:has(.title-cell) {
+    border-radius:13px; padding:10px 12px; gap:4px 10px; box-shadow:0 2px 5px #19372807;
+  }
+  body .app-shell>.table-stack .table-scroll tbody tr td:nth-child(-n+4)::before,
+  body[data-view=public] .shell>.table-scroll tbody tr td:nth-child(-n+4)::before { display:none; }
+  body .app-shell>.table-stack .table-scroll tbody tr td.requestor-cell,
+  body[data-view=public] .shell>.table-scroll tbody tr td.requestor-cell { display:block; }
+  body .app-shell>.table-stack .table-scroll tbody tr td:is(:nth-child(3),:nth-child(4)),
+  body[data-view=public] .shell>.table-scroll tbody tr td:is(:nth-child(3),:nth-child(4)) { justify-content:center; }
+  body .app-shell>.table-stack .table-scroll tbody tr td:nth-child(n+5):nth-child(-n+6),
+  body[data-view=public] .shell>.table-scroll tbody tr td:nth-child(n+5):nth-child(-n+6) {
+    border-top:1px solid #e7ede9; padding-top:5px; font-size:12px;
+  }
+  body .app-shell>.table-stack .table-scroll tbody tr td.title-cell { border:none!important; padding:0!important; }
+  body main .table-scroll tbody tr td::before { color:#52665e!important; }
+  body main .table-scroll .requestor-pill-list { display:flex; flex-wrap:wrap; gap:4px; }
+  body main .table-scroll .requestor-pill-list .requestor-pill { margin:0; }
+  body .table-stack .table-panel .table-heading { padding:10px 12px; }
+}
+@media(max-width:600px) {
+  body .shell .dashboard-section { border:1px solid var(--ui-line); border-radius:12px; background:white; margin:6px 0; }
+  body .shell .dashboard-section > summary { display:flex; align-items:center; justify-content:space-between; padding:14px; border:none; }
+  body .shell .dashboard-section > summary::after { content:""; width:7px; height:7px; border:solid #38664c; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+  body .shell .dashboard-section[open] > summary::after { transform:rotate(225deg); }
+  body .shell .dashboard-section .summary-table { padding:0 6px; }
+  body .shell .dashboard-section .summary-charts { padding:0 8px 8px; }
+}

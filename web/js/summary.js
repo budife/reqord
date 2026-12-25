@@ -171,7 +171,7 @@ function renderRequestorTable() {
       const color = getRequestorColor(name);
       return `
       <tr>
-        <td><span class="requestor-pill" title="${escapeHtml(name)}" style="background:${color}">${escapeHtml(name)}</span></td>
+        <td><span class="requestor-pill" title="${escapeHtml(name)}" style="--person:${color};background:var(--person)">${escapeHtml(name)}</span></td>
         <td>${stats.total}</td>
         <td class="done-cell">${stats.done}</td>
         <td class="working-cell">${stats.working}</td>
