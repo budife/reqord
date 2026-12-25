@@ -1,0 +1,286 @@
+/* Kanban */
+.board-kanban[hidden] { display: none; }
+.board-kanban {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  padding: 12px 0;
+}
+.board-column {
+  min-width: 0;
+  border-radius: 12px;
+  background: #eaf0e6;
+  padding-bottom: 8px;
+}
+.board-column.drag-over {
+  background: #dfecd6;
+  outline: 2px dashed #69915b;
+  outline-offset: -2px;
+}
+.board-column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  padding: 0 8px 0 14px;
+}
+.board-column-title { margin: 0; color: #2a4027; letter-spacing: normal; }
+.board-column-count { color: #566a51; font-variant-numeric: tabular-nums; }
+.board-add-card {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: #406436;
+  cursor: pointer;
+}
+.board-add-card:hover { background: #d8e7d0; }
+
+.board-column-content {
+  position: relative;
+  padding: 0 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #b9cbb3 transparent;
+}
+.board-empty-state { padding: 10px 4px 16px; text-align: center; }
+.board-card {
+  flex: none;
+  position: relative;
+  padding: 12px;
+  background: white;
+  border: 0;
+  border-left: 3px solid var(--priority-color);
+  border-radius: 8px;
+  cursor: grab;
+  transition: box-shadow .15s;
+}
+.board-card:hover { box-shadow: 0 2px 8px #314e2914; }
+.board-card.dragging { opacity: .55; cursor: grabbing; }
+.board-card-title {
+  color: var(--ui-ink);
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.board-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.board-names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.board-requestor {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #465744;
+}
+.board-requestor::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: var(--name-color, #829087);
+  vertical-align: 1px;
+}
+.board-card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: #5c685e;
+}
+.board-card-date[data-due=late] { color: #b53536; }
+.board-card-date[data-due=today] { color: #a44b09; }
+.board-card-date[data-due=tomorrow] { color: #275e32; }
+
+.board-card-subitems {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.board-card-subitems .subitem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+}
+
+.board-card-subitems input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.board-card-subitems .subitem-title {
+  flex: 1;
+  word-break: break-word;
+}
+
+.board-card-subitems .subitem-title.done {
+  text-decoration: line-through;
+  color: var(--faint);
+}
+
+.board-card-actions {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 4px;
+  background: white;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.board-card:hover .board-card-actions,
+.board-card:focus-within .board-card-actions {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.board-card-action {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(0,0,0,.05);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .15s, color .15s;
+}
+
+.board-card-action:hover {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.board-card-action.delete:hover {
+  background: rgba(217, 83, 79, .12);
+  color: #a33b34;
+}
+
+#cardModal .edit-subitem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+#cardModal .subitem-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#cardModal .subitem-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+
+#cardModal .subitem-row input[type="text"] { flex: 1; }
+
+#cardModal .subitem-row button {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* Scrollbar */
+.board-column-content::-webkit-scrollbar {
+  width: 6px;
+}
+.board-column-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.board-column-content::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+.board-column-content::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+.board-shell footer { margin: 0 24px; padding: 10px 0; }
+
+@media (max-width: 1150px) {
+  .board-kanban { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .board-kanban { padding: 10px 0; gap: 8px; }
+}
+@media (max-width: 740px) {
+  .board-kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .board-kanban { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .board-column-header { height: 52px; }
+  .board-add-card { width: 40px; height: 40px; }
+  .board-column:has(.board-empty-state) { padding-bottom: 0; }
+  .board-empty-state { display: none; }
+}
+
+/* High contrast mode adjustments */
+@media (prefers-contrast: high) {
+  .board-card {
+    border-width: 2px;
+  }
+  .board-column-content .board-card { border-left-width: 5px; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .board-card,
+  .board-column,
+  .board-add-card {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.board-suggestions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 5px; }
+.board-suggestions button {
+  cursor: pointer; border: 1px solid #c9d8c0; border-radius: 7px; color: #304a26;
+  background: #f1f6ec; padding: 6px 9px; font: 400 13px system-ui; overflow-wrap: anywhere;
+}
+.board-suggestions button:hover, .board-suggestions button:focus-visible { background: #deedcf; }
+#deleteModal h2 { overflow-wrap: anywhere; }
+@media (hover: none) {
+  .board-card-actions { opacity: 1; pointer-events: auto; }
+  .board-card-title { min-height: 26px; padding-right: 56px; }
+}

@@ -559,3 +559,6 @@ Dokumen ini menyimpan konteks kerja yang perlu diketahui oleh AI agent berikutny
 - Jangan menghapus catatan lama kecuali sudah terbukti salah; koreksi dengan catatan baru.
 - Gunakan tanggal format `YYYY-MM-DD`.
 - Catat fakta dan hasil validasi, bukan dugaan yang belum dikonfirmasi.
+## Integrasi standalone
+
+Versi offline dari 4369e44 tersedia di standalone/ dengan riwayat Git lengkap. Jalankan node --test dari folder standalone untuk pengujian versi offline. Aplikasi online tetap di root.

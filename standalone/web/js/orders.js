@@ -1,0 +1,185 @@
+// List and Kanban share selections, including when their panels are detached.
+const bindOrderFilters = (() => {
+  const defaults = { searchInput: '', priorityFilter: 'all', statusFilter: 'all', monthFilter: 'all', requestorFilter: 'all', sortFilter: 'newest' };
+  const state = { ...defaults };
+  const names = item => item.requestor.split(',').map(name => name.trim()).filter(Boolean);
+  const month = item => (item.requestDate || item.date || item.month || '').slice(0, 7);
+
+  return function bind(root, change, escapeHtml) {
+    const field = id => root.querySelector('#' + id);
+    const toggle = field('filterToggle');
+    const panel = field('tableFilters');
+    toggle.addEventListener('click', () => {
+      const open = !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    for (const id of Object.keys(state)) {
+      field(id).addEventListener(id === 'searchInput' ? 'input' : 'change', event => {
+        state[id] = event.target.value;
+        change();
+      });
+    }
+    field('resetOrders')?.addEventListener('click', () => {
+      Object.assign(state, defaults);
+      change();
+      field('searchInput').focus();
+    });
+
+    function options(id, label, values) {
+      const choices = [...new Set(values)].sort((a,b) => a.localeCompare(b, 'id'));
+      if (root.isConnected && !choices.includes(state[id])) state[id] = 'all';
+      field(id).innerHTML = '<option value="all">' + label + '</option>' +
+        choices.map(value => '<option value="' + escapeHtml(value) + '">' + escapeHtml(value) + '</option>').join('');
+    }
+
+    return function filter(items) {
+      options('monthFilter', 'Semua bulan', items.map(month).filter(Boolean));
+      options('requestorFilter', 'Semua requestor', items.flatMap(names));
+      for (const [key, value] of Object.entries(state)) {
+        if (field(key).value !== value) field(key).value = value;
+      }
+      const count = Object.keys(state).filter(key => key !== 'searchInput' && state[key] !== defaults[key]).length;
+      field('filterCount').textContent = String(count);
+      field('filterCount').hidden = count === 0;
+      const { searchInput, priorityFilter, statusFilter, monthFilter, requestorFilter, sortFilter } = state;
+      const query = searchInput.trim().toLowerCase();
+      const visible = items.filter(item =>
+        (!query || (item.title + ' ' + item.requestor).toLowerCase().includes(query)) &&
+        (priorityFilter === 'all' || item.priority === priorityFilter) &&
+        (statusFilter === 'all' || item.status === statusFilter) &&
+        (monthFilter === 'all' || month(item) === monthFilter) &&
+        (requestorFilter === 'all' || names(item).includes(requestorFilter))
+      );
+
+      visible.sort((a, b) => {
+        if (sortFilter === 'priority') return orderPriorities.indexOf(a.priority) - orderPriorities.indexOf(b.priority);
+        if (sortFilter === 'target') return (a.date || '').localeCompare(b.date || '');
+        const result = (a.requestDate || '').localeCompare(b.requestDate || '');
+        return sortFilter === 'oldest' ? result : -result;
+      });
+      field('resultCount').textContent = visible.length + ' dari ' + items.length;
+      return visible;
+    };
+  };
+})();
+
+// Keep the same requestor palette in List and Kanban.
+const requestorColorMap = new Map();
+const requestorHueSet = new Set();
+function assignRequestorColor(name) {
+  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  let hue = hash % 360;
+  while (requestorHueSet.size < 360 && requestorHueSet.has(hue)) hue = (hue + 1) % 360;
+  requestorHueSet.add(hue);
+  const color = `hsl(${hue} 68% 42%)`;
+  requestorColorMap.set(name, color);
+  return color;
+}
+function syncRequestorColors(list) {
+  requestorColorMap.clear();
+  requestorHueSet.clear();
+  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
+  names.forEach(assignRequestorColor);
+}
+function getRequestorColor(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return 'hsl(0 0% 48%)';
+  return assignRequestorColor(clean);
+}
+
+const orderPriorities = ['urgent', 'high', 'normal', 'low'];
+function orderPriority(value) {
+  const text = String(value || '').toLowerCase();
+  if (text.includes('urgent') || text.includes('mendesak')) return 'urgent';
+  if (text.includes('high') || text.includes('penting')) return 'high';
+  if (text.includes('low') || text.includes('nanti')) return 'low';
+  return 'normal';
+}
+
+// Only use the local calendar portion, including across DST and year boundaries.
+function deadlineDay(requestDate) {
+  if (!requestDate) return '';
+  const day = new Date(requestDate.slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(day.getTime())) return '';
+  day.setUTCDate(day.getUTCDate() + 3);
+  return day.toISOString().slice(0, 10);
+}
+
+function bindDeadline(request, deadline) {
+  let automatic = true;
+  function reset() {
+    automatic = !deadline.value || deadline.value === deadlineDay(request.value);
+    if (automatic) deadline.value = deadlineDay(request.value);
+  }
+  function update() {
+    if (automatic && request.value) deadline.value = deadlineDay(request.value);
+  }
+  request.addEventListener('input', update);
+  request.addEventListener('change', update);
+  deadline.addEventListener('input', () => { automatic = !deadline.value; });
+  deadline.addEventListener('change', () => {
+    automatic = !deadline.value;
+    update();
+  });
+  return reset;
+}
+
+// Each panel owns its notification timer. Only the current message can be undone.
+function showOrderToast(root, message, undo) {
+  const toast = root.querySelector('#toast');
+  clearTimeout(toast.hideTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  const close = () => {
+    toast.classList.remove('show');
+    toast.textContent = '';
+  };
+  if (undo) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Undo';
+    button.addEventListener('click', () => {
+      close();
+      undo();
+    }, { once: true });
+    toast.appendChild(button);
+  }
+  toast.hideTimer = setTimeout(close, undo ? 5000 : 2400);
+}
+
+const BACKUP_PREFIX = 'reqord-backup-';
+const BACKUP_LIMIT = 5;
+let lastBackupAt = 0;
+let lastBackupJson = null;
+
+function listBackupKeys() {
+  return reqordStore.keys().filter(key => key.startsWith(BACKUP_PREFIX)).sort();
+}
+
+// Take both arrays from the state before the edit. Older snapshots were arrays.
+function rotateBackup(json, force = false) {
+  if (!json) return false;
+  try {
+    const items = JSON.parse(json);
+    const activities = JSON.parse(reqordStore.getItem('reqord-activities') || '[]');
+    if (!Array.isArray(items) || !Array.isArray(activities)) return false;
+    const snapshot = JSON.stringify({ items, activities });
+    const now = Date.now();
+    if (!force && (snapshot === lastBackupJson || now - lastBackupAt < 1500)) return;
+    const keys = listBackupKeys();
+    let suffix = 0;
+    let key;
+    do {
+      key = BACKUP_PREFIX + now + '-' + String(suffix++).padStart(4, '0');
+    } while (keys.includes(key));
+    reqordStore.setItem(key, snapshot);
+    lastBackupAt = now;
+    lastBackupJson = snapshot;
+    const all = listBackupKeys();
+    while (all.length > BACKUP_LIMIT) reqordStore.removeItem(all.shift());
+    return true;
+  } catch { return false; }
+}

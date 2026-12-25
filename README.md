@@ -1,5 +1,7 @@
 # reqord
 
+**Versi offline** — Unduh [Reqord.html](standalone/Reqord.html) dan buka langsung di browser. Data offline tersimpan terpisah dari akun online. [Panduan backup dan penggunaan](standalone/README.md).
+
 reqord adalah aplikasi work order tracker **manual** — pengguna menambah work order sendiri lewat tombol `+ Tambah`, lalu memantau statusnya di 11 panel status. Tanpa scan folder, jadi semua data benar-benar ter-track.
 
 [Dibuat oleh Budi Indra Ilham](https://www.linkedin.com/in/budife/).

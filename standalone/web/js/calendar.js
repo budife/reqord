@@ -1,0 +1,100 @@
+// Deadlines are local dates. Do not parse YYYY-MM-DD as UTC.
+function deadlinesForMonth(orders, prefix) {
+  const due = orders.filter(item => item.date?.startsWith(prefix + '-'))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const byDay = new Map();
+  for (const item of due) {
+    const day = item.date.slice(0, 10);
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(item);
+  }
+  return { due, byDay };
+}
+
+function createCalendar(root, groups, edit) {
+  const find = selector => root.querySelector(selector);
+  const grid = find('.month-grid');
+  const agenda = find('#agendaItems');
+  const format = (date, options) => date.toLocaleDateString('id-ID', options);
+  const pad = n => String(n).padStart(2, '0');
+  const key = date => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  let month = new Date();
+  let selected = '';
+  let orders = [];
+
+  function node(tag, text, cls) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function render() {
+    const now = key(new Date());
+    const year = month.getFullYear();
+    const number = month.getMonth();
+    const start = new Date(year, number, 1);
+    const offset = (start.getDay() + 6) % 7;
+    const days = new Date(year, number + 1, 0).getDate();
+    const prefix = key(start).slice(0, 7);
+    const { due, byDay } = deadlinesForMonth(orders, prefix);
+    const late = item => item.date.slice(0, 10) < now && !['done', 'cancelled'].includes(item.status);
+    find('#monthTitle').textContent = format(start, { month: 'long', year: 'numeric' });
+    find('#monthStats').textContent = due.length + ' deadline bulan ini · ' + due.filter(late).length + ' terlambat';
+    grid.replaceChildren();
+    for (const name of ['Sen','Sel','Rab','Kam','Jum','Sab','Min']) grid.append(node('span', name, 'weekday'));
+    for (let i = 0; i < offset; i++) grid.append(node('span', '', 'outside'));
+    for (let n = 1; n <= days; n++) {
+      const date = new Date(year, number, n);
+      const day = key(date);
+      const rows = byDay.get(day) || [];
+      const button = node('button', n, 'calendar-day');
+      button.type = 'button';
+      button.dataset.date = day;
+      button.setAttribute('aria-pressed', String(day === selected));
+      button.setAttribute('aria-label', format(date, { dateStyle: 'full' }) + ', ' + rows.length + ' deadline');
+      if (day === now) button.setAttribute('aria-current', 'date');
+      if (rows.length) {
+        button.append(node('span', rows.length, rows.some(late) ? 'day-count late' : 'day-count'));
+        const title = node('span', rows[0].title, 'day-preview');
+        button.append(title);
+      }
+      grid.append(button);
+    }
+    const entries = selected ? byDay.get(selected) || [] : due;
+    find('#agendaTitle').textContent = selected
+      ? format(new Date(selected + 'T12:00:00'), { weekday: 'long', day: 'numeric', month: 'long' })
+      : 'Deadline bulan ini';
+    agenda.replaceChildren();
+    if (selected) {
+      const all = node('button', 'Lihat satu bulan', 'all-days');
+      all.onclick = () => { selected = ''; render(); find('#today').focus(); };
+      agenda.append(all);
+    }
+    if (!entries.length) agenda.append(node('p', selected ? 'Tidak ada deadline pada tanggal ini.' : 'Belum ada deadline bulan ini.'));
+    for (const item of entries) {
+      const row = node('button', '', 'agenda-row');
+      const date = item.date.slice(0, 10);
+      const stamp = format(new Date(date + 'T12:00:00'), { day: 'numeric', month: 'short' });
+      row.append(node('span', stamp + (late(item) ? ' · Terlambat' : '') + ' · ' + groups[item.status], late(item) ? 'late' : ''));
+      row.append(node('strong', item.title), node('span', item.requestor));
+      row.onclick = () => edit(item.id);
+      agenda.append(row);
+    }
+  }
+  grid.addEventListener('click', event => {
+    const button = event.target.closest('[data-date]');
+    if (!button) return;
+    selected = selected === button.dataset.date ? '' : button.dataset.date;
+    render();
+    grid.querySelector('[data-date="' + button.dataset.date + '"]').focus({ preventScroll: true });
+  });
+  function move(step) {
+    month = new Date(month.getFullYear(), month.getMonth() + step, 1);
+    selected = '';
+    render();
+  }
+  find('#prevMonth').onclick = () => move(-1);
+  find('#nextMonth').onclick = () => move(1);
+  find('#today').onclick = () => { month = new Date(); selected = key(month); render(); };
+  return items => { orders = items; render(); };
+}

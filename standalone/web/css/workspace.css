@@ -1,0 +1,214 @@
+/* Main workspace controls */
+.workspace-page {
+  --accent: #3c632d;
+  --pale: #edf4e6;
+  --edge: #dce5d6;
+  --secondary: #556452;
+  color: #233121;
+  font: 15px/1.45 Manrope, system-ui, sans-serif;
+}
+.workspace-page svg {
+  width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.workspace-page button {
+  background: white; border: 1px solid var(--edge); border-radius: 10px;
+  color: var(--accent); cursor: pointer; font: inherit; font-weight: 650;
+  min-height: 42px; padding: 8px 13px;
+}
+.workspace-page button:hover:not(:disabled) { background: var(--pale); }
+.workspace-page small {
+  display: block; font-size: 13px; font-weight: 400; color: var(--secondary); margin-top: 3px;
+}
+.workspace-page header {
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 1; background: white;
+  padding: 14px 18px 14px 24px; border-bottom: 1px solid var(--edge);
+}
+.workspace-page h2 { font-size: 20px; margin: 0; letter-spacing: -.03em; }
+.workspace-page header button { border: none; display: grid; place-items: center; padding: 10px; }
+.local-body { padding: 20px 24px 22px; }
+.local-info, .transfer-row { display: flex; align-items: center; gap: 10px; }
+.local-info { color: var(--accent); background: var(--pale); border-radius: 12px; padding: 14px; gap: 14px; }
+.workspace-page h3 { font-size: 16px; margin: 21px 0 5px; }
+.workspace-page p { color: var(--secondary); font-size: 14px; margin: 6px 0 12px; }
+.transfer-row { padding: 12px 0; }
+.transfer-row[hidden] { display: none; }
+#folderStatus { overflow-wrap: anywhere; }
+.transfer-row + .transfer-row { border-top: 1px solid var(--edge); }
+.transfer-row span { flex: 1; font-weight: 600; }
+.transfer-row button, #moreHistory { font-size: 14px; }
+.transfer-row button:disabled { opacity: .65; cursor: default; }
+#dataExportJSONBtn { background: var(--accent); color: white; }
+#dataExportJSONBtn:hover { background: #294820; }
+#historySearch { width: 100%; font: inherit; font-size: 16px; color: inherit; padding: 12px; border: 1px solid #b7c8ae; border-radius: 10px; background: white; }
+#historyCount { margin: 14px 0; font-size: 13px; }
+#activityList { overflow-wrap: anywhere; }
+#activityList article { margin-left: 5px; padding: 0 0 21px 19px; border-left: 1px solid var(--edge); position: relative; }
+#activityList article::before { content: ''; position: absolute; top: 5px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: #739850; }
+#activityList article:last-child { padding-bottom: 0; border-color: transparent; }
+#activityList article div { display: flex; justify-content: space-between; gap: 3px 12px; flex-wrap: wrap; color: var(--accent); font-size: 13px; }
+#activityList time { font-size: 12px; color: var(--secondary); }
+#activityList strong { display: block; margin-top: 3px; }
+#historyPages:not([hidden]) { display: flex; justify-content: space-between; gap: 6px; padding-top: 12px; }
+#historyPages button:disabled { opacity: .55; cursor: default; }
+#historySearch { scroll-margin-top: 90px; }
+@media (max-width: 480px) {
+  .local-body { padding: 16px; }
+  .workspace-page header { padding: 9px 12px 9px 16px; }
+  .workspace-page h2 { font-size: 18px; }
+  .transfer-row { gap: 6px; flex-wrap: wrap; }
+  .transfer-row span { min-width: 108px; }
+  .transfer-row button { padding: 9px; min-height: 44px; }
+}
+/* Work order list */
+body:is([data-view="index"], [data-view="board"]) {
+  --bg: #f5f8f1;
+  --order-green: #315d33;
+}
+.app-shell > .intro { padding: 30px 0 12px; margin: 0; }
+.app-shell > .intro h1 { margin: 0; letter-spacing: -.035em; }
+.app-shell > .intro p { color: #53634f; }
+.app-shell > .toolbar :is(input[type=search],select,.filter-toggle) {
+  border-radius: 9px;
+  border: 1px solid #cedac8;
+  min-height: 42px;
+  font-size: 14px;
+}
+.app-shell > .toolbar input::placeholder { color: #62715c; opacity: 1; }
+.order-empty {
+  background: white;
+  border: 1px solid #d9e3d4;
+  border-radius: 16px;
+  padding: clamp(36px, 7vh, 88px) 18px;
+  text-align: center;
+}
+.order-empty svg { width: 150px; }
+.order-empty h2 { font-size: 23px; margin: 14px 0 8px; letter-spacing: -.03em; }
+.order-empty p { color: #53634f; margin: 0 auto 22px; font: 15px/1.55 system-ui; }
+.empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.empty-actions > *, .intro-actions #addWorkOrderButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--order-green);
+  background: var(--order-green);
+  color: white;
+  font: 600 14px system-ui;
+  text-decoration: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.empty-actions a { color: var(--order-green); background: white; border-color: #c4d4bc; }
+.empty-actions > :hover, .intro-actions #addWorkOrderButton:hover { background: #234626; color: white; }
+.order-empty.no-match :is(svg,#firstOrder,a),
+.order-empty:not(.no-match) #resetOrders { display: none; }
+
+.app-shell .table-panel.glass { border: 1px solid #d9e3d4; border-radius: 14px; }
+@media (max-width: 767px) {
+  .app-shell > .intro { padding: 18px 0 4px; }
+  .app-shell > .intro p { display: none; }
+  .app-shell > .toolbar input[type=search] { font-size: 16px; }
+  .order-empty svg { width: 118px; }
+  .empty-actions > * { flex: 1 1 auto; }
+}
+.app-shell .table-heading .table-state { display: none; }
+.app-shell .table-heading h2 { font-size: 17px; }
+.app-shell .table-heading p { color: #52634d; font-size: 13px; }
+.app-shell .table-heading .table-count {
+  background: #dae9ce;
+  color: #304e28;
+  font: 700 13px/1.5 system-ui;
+  padding: 1px 8px;
+  border-radius: 8px;
+}
+.app-shell .table-scroll td { font-size: 14px; }
+.app-shell .table-scroll td .title-cell { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .table-panel { animation: none; opacity: 1; }
+}
+
+@media (max-height: 740px) {
+  .app-shell > .intro { padding: 10px 0 0; }
+  .order-empty { padding: 18px 12px; }
+  .order-empty svg { width: 84px; }
+  .order-empty h2 { margin-top: 4px; font-size: 20px; }
+  .order-empty p { margin-bottom: 12px; }
+  .app-shell footer { padding: 10px 0; margin-top: 8px; }
+}
+@media (max-height: 640px) {
+  .order-empty svg { display: none; }
+  .app-shell > .intro .intro-actions { flex-flow: row wrap; gap: 6px; }
+  .app-shell .intro-actions #addWorkOrderButton { flex: 1 0 auto; padding-inline: 10px; }
+}
+
+.order-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d6e1cf;
+  background: #e9efe3;
+  border-radius: 11px;
+  margin-top: 10px;
+}
+.order-switch a {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 15px; font: 600 14px system-ui; text-decoration: none;
+  color: #486240; border-radius: 8px;
+}
+.order-switch a[aria-current] { background: white; color: #25451f; box-shadow: 0 1px 3px #20341621; }
+.order-switch svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.calendar { max-width: 1240px; margin: auto; padding: 24px 30px; color: #243921; }
+.calendar-head, .month-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.calendar h1 { font: 750 30px system-ui; letter-spacing: -.04em; margin: 0; }
+.calendar p { margin: 6px 0 0; font: 14px/1.5 system-ui; color: #53634f; }
+.calendar button { font: 600 14px system-ui; background: white; color: inherit; border: 0; cursor: pointer; }
+.calendar button:hover { background: #edf4e6; }
+.month-picker button { border: 1px solid #d6e1cf; border-radius: 9px; min-width: 40px; min-height: 40px; font-size: 22px; }
+.month-picker #today { padding: 0 12px; font-size: 14px; }
+.month-picker strong { width: 152px; text-align: center; font-size: 16px; }
+.calendar-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 28%);
+  align-items: start; gap: 16px; margin-top: 20px;
+}
+.month-grid, .agenda { border: 1px solid #d8e2d1; border-radius: 14px; overflow: hidden; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 1px; background: #dfe7da; }
+.weekday { padding: 10px 0; text-align: center; background: #eaf1e4; font: 600 13px system-ui; }
+.calendar .calendar-day {
+  display: grid; grid-template-columns: 1fr auto; align-content: start; text-align: left;
+  padding: 10px; min-height: clamp(64px, (100dvh - 278px) / 6, 120px); gap: 6px;
+}
+.calendar-day[aria-current] { color: #285026; box-shadow: inset 0 0 0 1px #61934d; }
+.calendar .calendar-day[aria-pressed=true] { background: #355d30; color: white; }
+.day-count { background: #ddedce; color: #345028; border-radius: 8px; font-size: 12px; padding: 2px 6px; }
+.agenda-row .late, .day-count.late { color: #983b23; }
+.day-count.late { background: #ffe6dc; }
+.day-preview { grid-column: 1 / -1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agenda { background: white; padding: 16px; overflow-wrap: anywhere; }
+.agenda h2 { font: 700 17px system-ui; margin: 0 0 8px; }
+.agenda .all-days { color: #3b632f; padding: 6px 0 12px; text-decoration: underline; }
+.agenda .agenda-row { display: grid; text-align: left; width: 100%; gap: 4px; border-top: 1px solid #e1e9da; padding: 12px 0; }
+.agenda-row span { color: #52624e; font: 13px system-ui; }
+@media (max-width: 900px) {
+  .calendar { padding: 16px 12px; }
+  .calendar-layout { grid-template-columns: minmax(0,1fr); margin-top: 12px; }
+  .calendar .calendar-day { min-height: 58px; padding: 6px; }
+}
+@media (max-width: 600px) {
+  .calendar h1 { font-size: 23px; }
+  .month-picker { width: 100%; gap: 3px; }
+  .month-picker strong { width: auto; font-size: 14px; }
+  .month-picker #today { padding: 0 6px; }
+  .calendar .calendar-day { grid-template-columns: 1fr; justify-items: center; padding: 4px 0; gap: 2px; min-height: 46px; }
+  .day-preview { display: none; }
+  .app-shell > .intro .intro-actions { flex-flow: row wrap; gap: 6px; }
+  .app-shell .intro-actions #addWorkOrderButton { flex: 1 0 auto; }
+  .app-shell > .intro > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+  .app-shell .order-switch { margin: 0; }
+  .app-shell .order-switch a { padding: 8px 10px; }
+  .app-shell > .intro .intro-actions { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .app-shell > .intro .intro-status { min-width: 0; align-self: center; }
+  .app-shell > .intro :is(.save-state,.intro-status-sep) { display: none; }
+}
