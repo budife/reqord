@@ -6,7 +6,7 @@ Set REQORD_DATA_DIR to a fresh temporary directory before starting node serve.js
 2. Add a work order, edit the team, note and deadline, then reload. Verify the saved values and activity history.
 3. Open Kanban, Board and Summary in other tabs. Drag one Kanban card and verify the other tabs update. Confirm that unrelated Waiting Brief and 1st Draft cards retain their status.
 4. Change priority in bulk, undo a single deletion and restore a backup in Settings.
-5. Export JSON and XLSX. Cancel a replacement import, then confirm it with a trusted test workbook. Restore the JSON and compare items and activity history.
+5. Export JSON and XLSX. Cancel a replacement import, then confirm it with a trusted JSON backup. Restore the JSON and compare items and activity history.
 6. Open login.html and verify it redirects locally. Check that the read-only Board offers no edit controls.
 7. Start with a Preview item older than three days. Reopen the main page and check it moves to Done only once.
 
@@ -21,4 +21,4 @@ Set REQORD_DATA_DIR to a fresh temporary directory before starting node serve.js
 ## Reqord.html mandiri
 
 - Pada 320 × 568, bandingkan modal tambah List dan Kanban. Tambah lewat kolom Working dan periksa status, team serta riwayat. Cek Dashboard dan Settings dengan satu pekerjaan. Buka rincian Dashboard.
-- Di profil uji, pilih folder kosong khusus pengujian. Muat ulang dan periksa backup otomatis ketika izin masih aktif. Jika izin perlu diperbarui, klik Izinkan tanpa memilih ulang folder. Hentikan backup, muat ulang dan pastikan file terakhir tidak berubah.
+- Pastikan hanya ada tiga tombol transfer. Ekspor JSON, impor kembali, lalu bandingkan riwayat, subtask dan catatan. Periksa filter, warna prioritas dan header beku di Excel.

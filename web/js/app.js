@@ -48,7 +48,7 @@ function loadItems() {
   }
   // Fallback: storage utama corrupt/kosong tanpa array → coba backup terakhir
   const backup = latestBackup();
-  if (backup && backup.items.length) {
+  if (backup) {
     console.warn('[reqord] loadItems: main storage gagal, restore dari backup', backup.key, backup.items.length, 'items');
     try {
       reqordStore.setItem(STORAGE_KEY, JSON.stringify(backup.items));
@@ -253,7 +253,7 @@ function updateEmptyState(total, shown) {
   viewRoot.querySelector('#emptyTitle').textContent = total ? 'Tidak ada hasil' : 'Belum ada work order';
   viewRoot.querySelector('#emptyHint').textContent = total
     ? 'Coba kata kunci lain atau ubah filter.'
-    : 'Tambahkan pekerjaan pertama atau impor file Excel atau JSON.';
+    : 'Tambahkan pekerjaan pertama atau impor backup JSON.';
 }
 
 function render() {
@@ -779,109 +779,9 @@ document.addEventListener('click', event => {
 });
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="complete"]'); if (button) { const item = findItem(button.dataset.id); if (item && !item.completedAt) item.completedAt = new Date().toISOString(); } }, true);
 
-// Keep the directory permission under browser control. Only request it on a click.
-if (!reqordStore.disk && window.showDirectoryPicker) {
-  const row = viewRoot.querySelector('#folderBackup');
-  const label = row.querySelector('#folderStatus');
-  const button = row.querySelector('button');
-  row.hidden = false;
-  const forget = row.querySelector('#forgetFolder');
-  const access = { mode: 'readwrite' };
-  let remembered, folder, file, writing = false, dirty = false;
-  function stopBackup(message) {
-    folder = file = null;
-    dirty = false;
-    label.textContent = message;
-    button.textContent = remembered ? 'Izinkan' : 'Pilih folder';
-    forget.hidden = !remembered;
-  }
-  async function copyWorkspace() {
-    if (!folder || reqordStore.saving || reqordStore.failed) return;
-    dirty = true;
-    if (writing) return;
-    writing = true;
-    button.disabled = true;
-    try {
-      while (dirty && !reqordStore.saving && !reqordStore.failed) {
-        dirty = false;
-        const snapshot = {
-          items: JSON.parse(reqordStore.getItem(STORAGE_KEY) || '[]'),
-          activities: JSON.parse(reqordStore.getItem(ACTIVITIES_KEY) || '[]'),
-          exportedAt: new Date().toISOString()
-        };
-        if (!Array.isArray(snapshot.items) || !Array.isArray(snapshot.activities)) throw new Error('Data tidak valid');
-        if (!snapshot.items.length && !snapshot.activities.length) {
-          label.textContent = remembered ? 'Aktif · Menunggu data' : 'Sesi ini · Menunggu data';
-          continue;
-        }
-        label.textContent = 'Menulis backup…';
-        if (!file) {
-          const previous = window.sessionStorage?.getItem('reqord-backup-name');
-          const name = /^reqord-\d{4}-\d{2}-\d{2}-[a-f0-9]{8}\.json$/.test(previous) ? previous :
-            'reqord-' + today() + '-' + crypto.randomUUID().slice(0, 8) + '.json';
-          window.sessionStorage?.setItem('reqord-backup-name', name);
-          file = await folder.getFileHandle(name, { create: true });
-        }
-        const stream = await file.createWritable();
-        await stream.write(JSON.stringify(snapshot));
-        await stream.close();
-        label.textContent = (remembered ? 'Aktif · ' : 'Sesi ini · ') + file.name;
-      }
-    } catch {
-      stopBackup('Backup gagal. Pilih ulang folder atau unduh JSON.');
-      showToast('Backup folder gagal. Periksa Settings.');
-    } finally {
-      writing = false;
-      button.disabled = false;
-    }
-  }
-  async function disconnect() {
-    button.disabled = true;
-    try {
-      if (remembered) await reqordStore.backupFolder(null);
-      remembered = null;
-      window.sessionStorage?.removeItem('reqord-backup-name');
-      stopBackup('Backup dihentikan. File terakhir tetap tersimpan.');
-    } catch { label.textContent = 'Gagal melupakan folder. Coba lagi.'; }
-    finally { button.disabled = false; }
-  }
-  forget.addEventListener('click', disconnect);
-  async function connect(restore) {
-    button.disabled = forget.disabled = true;
-    try {
-      if (restore) {
-        remembered = await reqordStore.backupFolder();
-        if (!remembered) return;
-      }
-      const selected = remembered || await window.showDirectoryPicker(access);
-      if (remembered) {
-        const permission = restore ? await selected.queryPermission(access) : await selected.requestPermission(access);
-        if (permission !== 'granted') return stopBackup('Izin diperlukan · ' + selected.name);
-      } else {
-        try { await reqordStore.backupFolder(selected); remembered = selected; }
-        catch { remembered = null; } // Some browsers only support access for this session.
-      }
-      if (!await reqordStore.whenSaved()) throw new Error();
-      folder = selected;
-      forget.hidden = true;
-      button.textContent = 'Hentikan';
-      await copyWorkspace();
-    } catch (error) {
-      if (error.name !== 'AbortError') stopBackup('Folder tidak tersedia. Coba lagi atau unduh JSON.');
-    } finally { button.disabled = forget.disabled = false; }
-  }
-  button.addEventListener('click', () => folder ? disconnect() : connect(false));
-  if (reqordStore.backupFolder) connect(true);
-  window.addEventListener('reqord-save', copyWorkspace);
-  window.addEventListener('reqord-sync', copyWorkspace);
-  window.addEventListener('beforeunload', event => {
-    if (writing) { event.preventDefault(); event.returnValue = ''; }
-  });
-}
-
 function doExportJson() {
   if (!items.length && !activities.length) { showToast('Tidak ada data untuk diekspor'); return; }
-  const data = JSON.stringify({ items, activities, exportedAt: new Date().toISOString() }, null, 2);
+  const data = JSON.stringify({ version: 1, items, activities, exportedAt: new Date().toISOString() }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -911,39 +811,10 @@ function doImportJson() {
 }
 
 function updateDataMeta() {
-  viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' work order';
+  viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' work order · ' + activities.length + ' aktivitas';
   viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges || reqordStore.failed
     ? 'Ada perubahan yang belum tersimpan' : reqordStore.disk ? 'SQLite · Disk lokal bersama' : 'IndexedDB · Hanya profil ini';
-  const backup = latestBackup();
-  const available = Boolean(backup);
-  settingsRestoreBackup.disabled = !available;
-  viewRoot.querySelector('#restoreBackupInfo').textContent = available
-    ? backup.items.length + ' pekerjaan · ' + (backup.activities ? backup.activities.length + ' aktivitas' : 'tanpa riwayat') + ' · ' + new Date(backup.when).toLocaleString('id-ID')
-    : 'Belum ada backup yang bisa dipulihkan';
 }
-
-const settingsRestoreBackup = viewRoot.querySelector('#settingsRestoreBackup');
-if (settingsRestoreBackup) settingsRestoreBackup.addEventListener('click', async () => {
-
-  const backup = latestBackup();
-  if (!backup) { showToast('Tidak ada backup tersedia'); return; }
-  const when = Number(backup.when);
-  const label = Number.isFinite(when) ? new Date(when).toLocaleString('id-ID') : backup.key;
-  const detail = backup.activities ? backup.activities.length + ' aktivitas juga akan dipulihkan.' : 'Backup lama ini tidak mengubah riwayat.';
-  const okRestore = await confirmModal(`Pulihkan ${backup.items.length} pekerjaan dari backup (${label})? ${detail} Data saat ini akan dicadangkan dahulu.`, { title: 'Pulihkan backup?', eyebrow: 'PEMULIHAN', confirmLabel: 'Ya, pulihkan' });
-  if (!okRestore) return;
-
-  if (!prepareReplacement()) return;
-  items = repairItemIds(backup.items.map(normalizeItem));
-  if (backup.activities) {
-    activities = backup.activities;
-    scheduleActivitySave();
-  }
-  saveItems();
-  renderActivities();
-  render();
-  if (!hasUnsavedChanges && await reqordStore.whenSaved()) showToast(`${items.length} item dipulihkan dari backup`);
-});
 
 const dataExportJSONBtn = viewRoot.querySelector('#dataExportJSONBtn');
 if (dataExportJSONBtn) dataExportJSONBtn.addEventListener('click', () => { doExportJson();  });
@@ -960,13 +831,21 @@ if (jsonInput) jsonInput.addEventListener('change', async (event) => {
 
   try {
     const text = await file.text();
-    const data = JSON.parse(text);
+    const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+    if (data?.activities !== undefined && (!Array.isArray(data.activities) ||
+        data.activities.some(entry => !entry || typeof entry !== 'object' || Array.isArray(entry)))) {
+      throw new Error('Format riwayat aktivitas tidak valid');
+    }
     let incoming = null;
     if (Array.isArray(data)) incoming = data;
     else if (Array.isArray(data?.items)) incoming = data.items;
     if (incoming?.length === 0 && !(Array.isArray(data.activities) && data.activities.length)) throw new Error('Tidak ada work order di file');
     if (!incoming || incoming.some(row => !row || typeof row.title !== 'string' || !row.title.trim())) {
       throw new Error('Format JSON tidak valid atau judul kosong');
+    }
+    if (incoming.some(row => row.subitems != null && (!Array.isArray(row.subitems) ||
+        row.subitems.some(task => !task || typeof task.title !== 'string' || !task.title.trim())))) {
+      throw new Error('Format subtask tidak valid');
     }
     const historyNotice = Array.isArray(data.activities)
       ? "Riwayat juga diganti dengan " + data.activities.length + " aktivitas. Backup otomatis menyertakan riwayat sebelumnya."
@@ -1011,24 +890,56 @@ function loadExcel() {
   return excelReady;
 }
 
+// SheetJS CE handles data and escaping. Apply styles to the generated XLSX package.
+function workOrderReport(XLSX, items, labels) {
+  const rows = items.map(item => [
+    item.title, item.requestor, item.team, labels[item.status] || item.status,
+    item.priority, item.requestDate, item.date, item.completedAt, item.note,
+    (item.subitems || []).map(task => (task.done ? '[x] ' : '[ ] ') + task.title).join('\n')
+  ].map(value => String(value ?? '')));
+  const header = ['Judul', 'Requester', 'Tim', 'Status', 'Prioritas', 'Tanggal masuk', 'Deadline', 'Selesai', 'Catatan', 'Subtask'];
+  const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  sheet['!cols'] = [42, 22, 18, 32, 15, 22, 22, 22, 46, 36].map(wch => ({ wch }));
+  sheet['!autofilter'] = { ref: sheet['!ref'] };
+  sheet['!rows'] = [{ hpt: 30 }];
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, 'Work Orders');
+  const bytes = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
+  const zip = XLSX.CFB.read(new Uint8Array(bytes), { type: 'array' });
+  function update(path, transform) {
+    const entry = XLSX.CFB.find(zip, '/xl/' + path);
+    entry.content = new TextEncoder().encode(transform(new TextDecoder().decode(entry.content)));
+    entry.size = entry.content.length;
+  }
+  const colors = ['30573D', 'FFFFFF', 'F0F6ED', 'E1ECFA', 'DDF2DA', 'FFEAC4', 'FFDADB'];
+  const fills = colors.map(color => '<fill><patternFill patternType="solid"><fgColor rgb="FF' + color + '"/><bgColor indexed="64"/></patternFill></fill>');
+  const formats = colors.map((_, i) =>
+    '<xf numFmtId="0" fontId="' + (i === 0 ? 1 : 0) + '" fillId="' + (i + 2) +
+    '" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">' +
+    '<alignment vertical="center" horizontal="' + (i >= 3 ? 'center' : 'left') + '" wrapText="1"/></xf>');
+  update('styles.xml', xml => xml
+    .replace('<fonts count="1">', '<fonts count="2">')
+    .replace('</fonts>', '<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>')
+    .replace('<fills count="2">', '<fills count="9">')
+    .replace('</fills>', fills.join('') + '</fills>')
+    .replace('<cellXfs count="1">', '<cellXfs count="8">')
+    .replace('</cellXfs>', formats.join('') + '</cellXfs>'));
+  const priorities = { low: 4, normal: 5, high: 6, urgent: 7 };
+  update('worksheets/sheet1.xml', xml => xml
+    .replace('<sheetView workbookViewId="0"/>', '<sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView>')
+    .replace(/<c r="([A-J])(\d+)"/g, (cell, col, row) => {
+      let style = row === '1' ? 1 : 2 + row % 2;
+      if (col === 'E' && row !== '1') style = priorities[rows[row - 2][4]] || style;
+      return cell + ' s="' + style + '"';
+    }));
+  return XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true });
+}
+
 async function doExportExcel() {
-  try { await loadExcel(); } catch (error) { showToast(error.message); return; }
   if (!items.length) { showToast('Tidak ada data untuk diekspor'); return; }
-  const rows = items.map(item => ({
-    Title: item.title,
-    Requestor: item.requestor,
-    Team: item.team,
-    Note: item.note,
-    Status: groups[item.status] || item.status,
-    Priority: item.priority,
-    RequestDate: item.requestDate,
-    Deadline: item.date || ''
-  }));
-  const sheet = XLSX.utils.json_to_sheet(rows);
-  sheet['!cols'] = [{ wch: 42 }, { wch: 22 }, { wch: 18 }, { wch: 25 }, { wch: 16 }, { wch: 10 }, { wch: 20 }, { wch: 20 }];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, 'Work Orders');
-  const file = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+  let file;
+  try { file = workOrderReport(await loadExcel(), items, groups); }
+  catch (error) { showToast('Ekspor Excel gagal. ' + error.message); return; }
   const url = URL.createObjectURL(new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
   a.href = url;
@@ -1037,52 +948,6 @@ async function doExportExcel() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('Excel diekspor');
 }
-
-function doImportExcel() {
-
-  viewRoot.querySelector('#excelFileInput').click();
-}
-
-viewRoot.querySelector('#importExcelBtn').addEventListener('click', () => {
-
-  doImportExcel();
-});
-const excelInput = viewRoot.querySelector('#excelFileInput');
-if (excelInput) excelInput.addEventListener('change', async (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  try {
-    await loadExcel();
-    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-    const sheetName = workbook.SheetNames.find(name => /work order/i.test(name)) || workbook.SheetNames[0];
-    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-    if (!rows.length) throw new Error('Tidak ada data di sheet');
-    const imported = rows.map((row, index) => normalizeItem({
-      id: Date.now() + index,
-      title: row.Title || row.title || row.Name || '',
-      requestor: row.Requestor || row.requestor || '',
-      team: row.Team || row.team || '',
-      note: row.Note || row.note || '',
-      status: row.Status || '',
-      priority: row.Priority || 'normal',
-      requestDate: normalizeDateValue(row.RequestDate || row.requestDate) || today(),
-      date: normalizeDateValue(row.Deadline || row.TargetDone || row.date) || ''
-    })).filter(item => item.title);
-    if (!imported.length) throw new Error('Tidak ada baris valid');
-    const skipped = rows.length - imported.length;
-    const okImport = await confirmModal(`Impor akan mengganti ${items.length} work order lokal dengan ${imported.length} work order dari Excel.${skipped ? " " + skipped + " baris tanpa judul dilewati." : ""}\nLanjutkan?`, { title: 'Impor Excel?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
-    if (!okImport || !prepareReplacement()) { event.target.value = ''; return; }
-    items = imported;
-    saveItems();
-    render();
-    if (hasUnsavedChanges) return;
-    if (await reqordStore.whenSaved()) showToast(`${imported.length} item diimpor dari Excel`);
-  } catch (error) {
-    showToast(`Impor Excel gagal: ${error.message}`);
-  }
-  event.target.value = '';
-});
 
 const settingsDialog = viewRoot.querySelector('#settingsDialog');
 

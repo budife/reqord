@@ -236,29 +236,8 @@ const reqordStore = (() => {
     });
   }
 
-  // File handles use structured cloning and never belong in exported workspace data.
-  async function backupFolder(handle) {
-    const prefs = await new Promise((resolve, reject) => {
-      const req = indexedDB.open('reqord-preferences', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('folders');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    try {
-      return await new Promise((resolve, reject) => {
-        const tx = prefs.transaction('folders', handle === undefined ? 'readonly' : 'readwrite');
-        const store = tx.objectStore('folders');
-        const req = handle === undefined ? store.get('backup') :
-          handle === null ? store.delete('backup') : store.put(handle, 'backup');
-        tx.oncomplete = () => resolve(req.result);
-        tx.onabort = () => reject(tx.error);
-      });
-    } finally { prefs.close(); }
-  }
-
   return {
     disk,
-    backupFolder,
     init,
     whenSaved,
     keys: () => [...cache.keys()],

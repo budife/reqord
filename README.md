@@ -10,7 +10,7 @@ Buka [Reqord di GitHub Pages](https://budife.github.io/reqord/) tanpa server lok
 
 Klik dua kali **Reqord.html** di folder utama. File ini sudah berisi seluruh aplikasi termasuk Excel. Tidak perlu instalasi, internet atau server.
 
-Data aktif dan lima backup internal tersimpan di IndexedDB profil browser. Di Chrome atau Edge yang mendukungnya, buka Settings > Backup ke folder > Pilih folder. Setelah ada data, setiap sesi membuat satu JSON berisi pekerjaan dan aktivitas yang diperbarui selama tab terbuka. Jika pekerjaan dan riwayat sama-sama kosong, salinan terakhir dipertahankan. Folder diingat di IndexedDB. Jika izin masih berlaku, backup lanjut otomatis setelah refresh. Jika diminta, tekan Izinkan. Hentikan atau Lupakan menghapus pilihan folder tanpa menghapus file. Jika browser tidak bisa menyimpan pilihan, backup hanya aktif untuk sesi tersebut. Untuk berpindah profil atau perangkat, impor JSON lewat Settings. Jika sebelumnya memakai SQLite, ekspor JSON dari aplikasi lama terlebih dahulu. Menyalin HTML saja tidak membawa data.
+Data aktif dan hingga lima cadangan internal tersimpan di IndexedDB profil browser. Pilih Settings > Unduh semua untuk menyimpan salinan JSON di luar browser. File berisi seluruh pekerjaan dan riwayat tanpa enkripsi. Simpan di tempat pribadi. Gunakan Impor JSON untuk berpindah perangkat. Menyalin HTML saja tidak membawa data.
 
 Untuk pengembang, jalankan node scripts/build-standalone.js setelah mengubah sumber web/ untuk memperbarui index.html dan Reqord.html.
 
@@ -64,7 +64,7 @@ Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam s
 - Settings memuat ekspor, impor, dan pemulihan backup.
 
 - Riwayat aktivitas menampilkan 10 entri per halaman. Gunakan Sebelumnya dan Berikutnya untuk berpindah tanpa menghapus riwayat. Cari berdasarkan judul, aktivitas atau requestor.
-- Data & backup menampilkan jumlah work order serta waktu backup otomatis terakhir. Tombol Pulihkan memerlukan konfirmasi.
+- Settings menyediakan Unduh semua (JSON), Impor JSON, dan Ekspor Excel.
 
 ### Penyimpanan dan pemulihan
 
@@ -72,8 +72,8 @@ Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam s
 - Dalam mode server, aplikasi menyimpan pekerjaan, aktivitas dan backup di %LOCALAPPDATA%\reqord\workspace.sqlite pada Windows. Atur REQORD_DATA_DIR sebelum menjalankan server untuk memilih folder lain. Menghapus data browser tidak menghapus SQLite.
 - Jika perubahan dari dua tab bertabrakan, aplikasi menghentikan penulisan di tab yang tertinggal dan menampilkan peringatan. Simpan salinan lewat Settings sebelum memuat ulang.
 - Impor JSON dengan riwayat mengganti riwayat yang ada. Ekspor JSON sebelum mengganti data.
-- Backup otomatis menyimpan hingga lima versi pekerjaan beserta riwayat aktivitas. Memulihkan backup lama tanpa riwayat mempertahankan riwayat saat ini. Ekspor JSON berkala ke perangkat lain untuk mengantisipasi kerusakan disk.
-- Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel memuat kolom utama saja. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
+- Backup otomatis menyimpan hingga lima versi pekerjaan beserta riwayat aktivitas. Jika data utama rusak, aplikasi mencoba membaca cadangan internal terbaru. Ekspor JSON berkala ke perangkat lain untuk mengantisipasi kerusakan disk.
+- Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel adalah laporan pekerjaan dengan catatan, subtask, filter, dan warna prioritas. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
 - Preview beralih ke Done setelah tiga hari. Pengecekan berjalan ketika halaman utama dibuka dan setiap 15 menit selama halaman itu aktif.
 - Folder requests dan dua skrip migrasi lokal dikecualikan dari Git dan tidak dilayani oleh serve.js.
 

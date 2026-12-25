@@ -34,7 +34,6 @@
 .workspace-page p { color: var(--secondary); font-size: 14px; margin: 6px 0 12px; }
 .transfer-row { padding: 12px 0; }
 .transfer-row[hidden] { display: none; }
-#folderStatus { overflow-wrap: anywhere; }
 .transfer-row + .transfer-row { border-top: 1px solid var(--edge); }
 .transfer-row span { flex: 1; font-weight: 600; }
 .transfer-row button, #moreHistory { font-size: 14px; }

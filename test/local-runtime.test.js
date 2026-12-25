@@ -97,9 +97,8 @@ assert.match(field('#activityList').textContent, /Tidak ada/);
 field('#activityPanel').hidden = true;
 field('#settingsDialog').hidden = false;
 app.ctx.document.refresh();
-assert.ok(field('#settingsRestoreBackup').disabled);
-app.run('rotateBackup(JSON.stringify(items), true); updateDataMeta()');
-assert.equal(field('#settingsRestoreBackup').disabled, false);
+assert.ok(field('#dataMetaCount').textContent.includes('aktivitas'));
+assert.equal(field('#dataMetaCount').textContent, '1 work order · 1 aktivitas');
 assert.equal(field('#settingsDialog').hidden, false);
 for (const name of ['app','board','public','summary']) {
   storage[key] = JSON.stringify([{id:'a',title:'Local',requestor:'Test',requestDate:'2026-12-10T11:00',status:'waiting_brief'}]);

@@ -94,7 +94,7 @@ assert.match(markup, /id="dataExportJSONBtn"/);
 assert.match(markup, /id="dataExportExcelBtn"/);
 assert.match(markup, /id="dataImportBtn"/);
 assert.match(markup, /id="historySearch"/);
-assert.match(markup, /id="importExcelBtn"/);
+assert.doesNotMatch(markup, /id="importExcelBtn"/);
 assert.match(markup, /addDialog/);
 assert.match(markup, /submitAddDialog/);
 assert.match(source, /function updateSaveStatus/);
@@ -183,14 +183,14 @@ assert.doesNotMatch(source, /bulkDialogStatus/);
 assert.doesNotMatch(markup, /scanFolderButton/);
 assert.doesNotMatch(markup, /refreshFolderButton/);
 assert.doesNotMatch(source, /folder\.(?:entries|values|keys)\(/);
-assert.match(source, /folder\.getFileHandle/);
+assert.doesNotMatch(source, /folder\.getFileHandle/);
 assert.doesNotMatch(source, /saveFolderHandle/);
 
 assert.match(filters, /function rotateBackup/);
 assert.match(source, /function latestBackup/);
-assert.match(markup, /settingsRestoreBackup/);
+assert.doesNotMatch(markup, /settingsRestoreBackup/);
 assert.match(source, /REPLACE ALL DATA/);
-assert.match(source, /PEMULIHAN/);
+assert.doesNotMatch(source, /PEMULIHAN/);
 assert.match(source, /hasUnsavedChanges = false;/);
 assert.doesNotMatch(source, /window\.confirm/);
 

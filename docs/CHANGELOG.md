@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Settings memiliki tiga tindakan untuk JSON dan laporan XLSX dengan warna prioritas, header beku, filter dan subtask. Impor Excel dan backup folder dihapus.
+
 - Kanban menampilkan delapan status dalam dua baris di desktop. On Hold dan Daily dihapus dari seluruh aplikasi. Pekerjaan lama dengan status tersebut muncul di New Request.
 
 - Tambah diblokir untuk judul identik. Judul mirip hanya memunculkan peringatan merah. Awalan email RE, FW dan Fwd dihapus otomatis dari awal judul.

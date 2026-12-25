@@ -11,89 +11,6 @@ test('portable HTML contains current assets including Excel', () => {
   assert.ok(Buffer.from(app[1], 'base64').toString().includes('data:text/javascript;charset=utf-8;base64,'));
 });
 
-test('folder backup waits for data and preserves the last nonempty snapshot', async () => {
-  const source = fs.readFileSync('web/js/app.js', 'utf8');
-  const listeners = {};
-  const button = { addEventListener(type, fn) { listeners[type] = fn; } };
-  const row = { querySelector: sel => sel === 'button' ? button : { addEventListener() {} } };
-  const copies = [];
-  let files = 0;
-  const folder = {
-    async getFileHandle(name) {
-      files++;
-      return { name, createWritable: async () => ({
-        write: async data => copies.push(JSON.parse(data)), close: async () => {}
-      }) };
-    }
-  };
-  const data = {};
-  require('node:vm').runInNewContext(source.slice(source.indexOf('// Keep the directory permission'), source.indexOf('function doExportJson')), {
-    window: { location: { protocol: 'file:' }, showDirectoryPicker: async () => folder,
-      addEventListener(type, fn) { listeners[type] = fn; } },
-    viewRoot: { querySelector: () => row },
-    STORAGE_KEY: 'orders', ACTIVITIES_KEY: 'log', today: () => '2026-12-26',
-    crypto: require('node:crypto'),
-    reqordStore: { getItem: key => data[key], whenSaved: async () => true }
-  });
-  await listeners.click();
-  assert.equal(files, 0);
-  data.orders = '[{"id":1}]';
-  data.log = '[{"action":"add"}]';
-  await listeners['reqord-save']();
-  assert.equal(files, 1);
-  assert.equal(copies[0].items[0].id, 1);
-  assert.equal(copies[0].activities[0].action, 'add');
-  data.orders = data.log = '[]';
-  await listeners['reqord-sync']();
-  assert.equal(copies.length, 1);
-  await listeners.click();
-  data.orders = '[{"id":2}]';
-  await listeners['reqord-save']();
-  assert.equal(copies.length, 1);
-});
-
-test('reload reuses a saved folder and asks for permission only on a click', async () => {
-  const source = fs.readFileSync('web/js/app.js', 'utf8');
-  const code = source.slice(source.indexOf('// Keep the directory permission'), source.indexOf('function doExportJson'));
-  let permission = 'granted', writes = 0, prompts = 0, picks = 0;
-  let stored = {
-    name: 'Backup',
-    queryPermission: async () => permission,
-    requestPermission: async () => { prompts++; return 'granted'; },
-    getFileHandle: async name => ({ name, createWritable: async () => ({
-      write: async () => { writes++; }, close: async () => {}
-    }) })
-  };
-  async function reload() {
-    const button = { addEventListener(type, fn) { this[type] = fn; } };
-    const row = { querySelector: sel => sel === 'button' ? button : { addEventListener() {} } };
-    require('node:vm').runInNewContext(code, {
-      window: { location: { protocol: 'file:' }, showDirectoryPicker: () => { picks++; }, addEventListener() {} },
-      viewRoot: { querySelector: () => row }, crypto: require('node:crypto'),
-      STORAGE_KEY: 'orders', ACTIVITIES_KEY: 'log', today: () => '2026-12-26',
-      reqordStore: {
-        getItem: key => key === 'orders' ? '[{"id":1}]' : '[]', whenSaved: async () => true,
-        backupFolder: async value => value === undefined ? stored : (stored = value)
-      }
-    });
-    await new Promise(resolve => setImmediate(resolve));
-    return button;
-  }
-  await reload();
-  assert.equal(writes, 1);
-  permission = 'prompt';
-  const button = await reload();
-  assert.equal(button.textContent, 'Izinkan');
-  assert.equal(prompts, 0);
-  assert.equal(writes, 1);
-  await button.click();
-  assert.equal(prompts, 1);
-  assert.equal(writes, 2);
-  assert.equal(picks, 0);
-  await button.click();
-  assert.equal(stored, null);
-});
-
 test('Pages runs at the project root with browser storage and relative assets', () => {
   const html = fs.readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
   assert.equal(html, bundle.staticPage());
@@ -110,4 +27,31 @@ test('Pages runs at the project root with browser storage and relative assets', 
     });
     assert.equal(disk, mode === 'sqlite');
   }
+});
+
+test('Settings provides exactly three transfer actions', () => {
+  const page = bundle.staticPage();
+  const settings = page.slice(page.indexOf('id="settingsDialog"'), page.indexOf('id="deleteDialog"'));
+  assert.deepEqual([...settings.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]),
+    ['dataExportJSONBtn', 'dataImportBtn', 'dataExportExcelBtn']);
+  assert.doesNotMatch(page, /excelFileInput|chooseFolder/);
+});
+
+test('Excel report preserves text, colors, filters and frozen header', () => {
+  const source = fs.readFileSync('web/js/app.js', 'utf8');
+  const make = require('node:vm').runInNewContext(source.slice(source.indexOf('function workOrderReport'), source.indexOf('async function doExportExcel')) + 'workOrderReport', {TextEncoder, TextDecoder, Uint8Array});
+  const XLSX = require('../web/vendor/xlsx.full.min.js');
+  const rows = ['urgent','normal'].map(priority => ({priority, title:'=A1', requestor:'QA', note:'A & B', subitems:[{title:'Layout',done:true}]}));
+  const bytes = make(XLSX, rows, {});
+  const sheet = XLSX.read(bytes, {type:'array', cellStyles:true}).Sheets['Work Orders'];
+  assert.equal(sheet.A2.t, 's');
+  assert.equal(sheet.A2.v, '=A1');
+  assert.equal(sheet.I2.v, 'A & B');
+  assert.equal(sheet.J2.v, '[x] Layout');
+  assert.equal(sheet.A1.s.fgColor.rgb, '30573D');
+  assert.equal(sheet.E2.s.fgColor.rgb, 'FFDADB');
+  assert.equal(sheet.E3.s.fgColor.rgb, 'DDF2DA');
+  assert.equal(sheet['!autofilter'].ref, 'A1:J3');
+  const zip = XLSX.CFB.read(bytes, {type:'array'});
+  assert.match(new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet1.xml').content), /state="frozen"/);
 });

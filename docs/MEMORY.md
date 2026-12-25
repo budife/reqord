@@ -1,5 +1,9 @@
 # AI Memory
 
+## Settings dan ekspor
+
+Settings hanya menawarkan unduh semua data aktif dan riwayat sebagai JSON, impor JSON serta laporan Excel. Backup folder, pemulihan manual internal dan impor Excel sudah dihapus. Penyimpanan otomatis dan rotasi cadangan internal tetap aktif. Uji Chrome offline membandingkan JSON sebelum dan setelah impor dan membaca kembali hasil XLSX.
+
 ## Kanban delapan kolom
 
 Kanban memakai empat kolom per baris di desktop. Koreksi cakupan pengguna. On Hold dan Daily dihapus dari seluruh tampilan, formulir dan filter. Semua tampilan membaca pekerjaan dengan status lama sebagai New Request. Backup lama dan riwayat tetap utuh.
