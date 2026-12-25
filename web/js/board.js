@@ -18,26 +18,11 @@
   let activities = [];
   let draggedCard = null;
   let draggedFromColumn = null;
-  let currentModalId = null;
+
 
   // --- DOM Elements ---
   const boardKanban = viewRoot.querySelector('#' + 'boardKanban');
   const boardAddBtn = viewRoot.querySelector('#addWorkOrderButton');
-  const cardModal = viewRoot.querySelector('#' + 'cardModal');
-  const cardForm = viewRoot.querySelector('#' + 'cardForm');
-  const modalId = viewRoot.querySelector('#' + 'modalId');
-  const modalTitleInput = viewRoot.querySelector('#' + 'modalTitleInput');
-  const modalRequestorInput = viewRoot.querySelector('#' + 'modalRequestorInput');
-  const modalStatusSelect = viewRoot.querySelector('#' + 'modalStatusSelect');
-  const modalPrioritySelect = viewRoot.querySelector('#' + 'modalPrioritySelect');
-  const modalRequestDate = viewRoot.querySelector('#' + 'modalRequestDate');
-  const modalTargetDone = viewRoot.querySelector('#' + 'modalTargetDone');
-  const modalNote = viewRoot.querySelector('#' + 'modalNote');
-  const modalSubitemList = viewRoot.querySelector('#' + 'modalSubitemList');
-  const modalSubitemInput = viewRoot.querySelector('#' + 'modalSubitemInput');
-  const closeModalBtn = viewRoot.querySelector('#' + 'closeModalBtn');
-  const cancelModalBtn = viewRoot.querySelector('#' + 'cancelModalBtn');
-  const deleteFromModalBtn = viewRoot.querySelector('#' + 'deleteFromModalBtn');
   const deleteModal = viewRoot.querySelector('#' + 'deleteModal');
   const deleteConfirmInput = viewRoot.querySelector('#' + 'deleteConfirmInput');
   const confirmDeleteModalBtn = viewRoot.querySelector('#' + 'confirmDeleteModalBtn');
@@ -90,8 +75,8 @@
       priority: orderPriority(item.priority),
       requestDate: normalizeDateValue(item.requestDate),
       date: normalizeDateValue(item.date || item.targetDone) || deadlineDay(normalizeDateValue(item.requestDate)),
-      done: Boolean(item.done),
-      completedAt: item.completedAt || '',
+      done: normalizeStatus(item.status) === 'done',
+      completedAt: normalizeStatus(item.status) === 'done' ? item.completedAt || '' : '',
     };
   }
 
@@ -350,14 +335,7 @@
 
     if (item && item.status !== targetStatus) {
       const oldStatus = item.status;
-      item.status = targetStatus;
-      if (targetStatus === 'done' && !item.completedAt) {
-        item.completedAt = nowDateTime();
-        item.done = true;
-      } else if (oldStatus === 'done' && targetStatus !== 'done') {
-        item.completedAt = '';
-        item.done = false;
-      }
+      setOrderStatus(item, targetStatus);
       item.type = 'project';
 
       persistDraft();
@@ -376,12 +354,12 @@
           openDeleteModal(card.dataset.id);
           return;
         }
-        openCardModal(card.dataset.id);
+        viewRoot.openEdit(card.dataset.id);
       });
       card.addEventListener('keydown', e => {
         if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
-          openCardModal(card.dataset.id);
+          viewRoot.openEdit(card.dataset.id);
         }
       });
     });
@@ -405,110 +383,6 @@
     });
   }
 
-  function bindSuggestions(input, selector, isName) {
-    const box = viewRoot.querySelector(selector);
-    function suggest() {
-      const tokens = isName ? input.value.split(',') : [input.value];
-      const query = tokens.pop().trim().toLowerCase();
-      const used = tokens.map(value => value.trim().toLowerCase());
-      const values = isName
-        ? items.flatMap(item => item.requestor.split(',').map(value => value.trim()))
-        : items.filter(item => String(item.id) !== currentModalId).map(item => item.title);
-      const matches = [...new Set(values)].filter(value => {
-        const key = value.toLowerCase();
-        if (!isName) return key && (key.includes(query) || nearTitle(query, key));
-        return key && key !== query && !used.includes(key) && key.includes(query);
-      });
-      if (!isName) matches.sort((a,b) => Number(nearTitle(query,b)) - Number(nearTitle(query,a)));
-      matches.length = Math.min(matches.length, 5);
-      box.replaceChildren();
-      box.hidden = !matches.length || (!isName && !query);
-      if (box.hidden) return;
-      for (const value of matches) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = value;
-        if (!isName && nearTitle(query, value)) button.classList.add('title-match');
-        button.addEventListener('mousedown', event => event.preventDefault());
-        if (isName) button.style.borderLeft = '4px solid ' + getRequestorColor(value);
-        button.onclick = () => {
-          input.value = isName ? [...tokens.map(token => token.trim()).filter(Boolean), value].join(', ') : stripMailPrefixes(value);
-          if (!isName) clearTitleError();
-          input.focus();
-          box.hidden = true;
-        };
-        box.append(button);
-      }
-    }
-    input.addEventListener('input', suggest);
-    input.addEventListener('focus', suggest);
-    input.closest('.edit-field')?.addEventListener('focusout', event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) box.hidden = true;
-    });
-    cardModal.addEventListener('close', () => { box.hidden = true; });
-  }
-  bindMailTitle(modalTitleInput);
-  function clearTitleError() {
-    modalTitleInput.setCustomValidity('');
-    modalTitleInput.removeAttribute('aria-invalid');
-  }
-  modalTitleInput.addEventListener('input', clearTitleError);
-  bindSuggestions(modalTitleInput, '#boardTitles', false);
-  bindSuggestions(modalRequestorInput, '#boardNames', true);
-
-  function updatePriorityTone() {
-    modalPrioritySelect.dataset.tone = modalPrioritySelect.value;
-  }
-  modalPrioritySelect.addEventListener('change', updatePriorityTone);
-
-  function setModalMode(editing) {
-    deleteFromModalBtn.hidden = !editing;
-    viewRoot.querySelector('#modalTitle').textContent = editing ? 'Ubah pekerjaan' : 'Tambah pekerjaan';
-    cardModal.querySelector('.eyebrow').textContent = editing ? 'DETAIL PEKERJAAN' : 'PEKERJAAN BARU';
-    cardModal.querySelector('.delete-warning').textContent = editing ? '✎' : '+';
-    cardForm.querySelector('[type=submit]').textContent = editing ? 'Simpan perubahan' : 'Tambah';
-  }
-
-  const resetBoardDeadline = bindDeadline(modalRequestDate, modalTargetDone);
-  function openCardModal(id) {
-    const item = findItem(id);
-    if (!item) return;
-
-    setModalMode(true);
-    currentModalId = id;
-    modalSubitemInput.value = '';
-    modalId.value = id;
-    clearTitleError();
-    modalTitleInput.value = item.title;
-    modalRequestorInput.value = item.requestor;
-    modalStatusSelect.value = item.status;
-    modalPrioritySelect.value = item.priority;
-    modalRequestDate.value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : item.requestDate || '';
-    modalTargetDone.value = item.date ? item.date.split('T')[0] : '';
-    modalNote.value = item.note || '';
-
-    renderModalSubitems(item);
-    resetBoardDeadline();
-    updatePriorityTone();
-    cardModal.showModal();
-  }
-
-  function renderModalSubitems(item) {
-    const subitems = item.subitems || [];
-    modalSubitemList.innerHTML = subitems.map((sub, index) => `
-      <div class="subitem-row" data-index="${index}">
-        <input type="checkbox" ${sub.done ? 'checked' : ''} data-subitem-index="${index}">
-        <input type="text" value="${escapeHtml(sub.title)}" data-subitem-index="${index}" ${sub.done ? 'disabled' : ''}>
-        <button type="button" class="subitem-delete" data-subitem-index="${index}" aria-label="Hapus subitem">⌫</button>
-      </div>
-    `).join('');
-
-    // Keep changes in the form until Save, including removals.
-    modalSubitemList.querySelectorAll('.subitem-delete').forEach(btn => {
-      btn.addEventListener('click', () => btn.closest('.subitem-row').remove());
-    });
-  }
-
   function attachAddCardListeners() {
     viewRoot.querySelectorAll('.board-add-card').forEach(btn => {
       btn.addEventListener('click', e => {
@@ -523,73 +397,6 @@
     viewRoot.openAdd(status);
   }
 
-  // --- Form Submission ---
-  cardForm.addEventListener('submit', e => {
-    e.preventDefault();
-    saveCard();
-  });
-
-  function saveCard() {
-    if (!editTitleIsValid(modalTitleInput, items, currentModalId)) return;
-    const title = modalTitleInput.value.trim();
-    const requestor = modalRequestorInput.value.trim();
-    if (!title || !requestor) {
-      showToast('Judul dan pemohon wajib diisi');
-      (title ? modalRequestorInput : modalTitleInput).focus();
-      return;
-    }
-
-    const subitems = [];
-    modalSubitemList.querySelectorAll('.subitem-row').forEach(row => {
-      const titleInput = row.querySelector('input[type="text"]');
-      const checkbox = row.querySelector('input[type="checkbox"]');
-      if (titleInput && titleInput.value.trim()) {
-        subitems.push({
-          id: `${Date.now()}-${Math.random()}`,
-          title: titleInput.value.trim(),
-          done: checkbox?.checked || false,
-          order: subitems.length
-        });
-      }
-    });
-
-    const requestDate = modalRequestDate.value || nowDateTime();
-    const targetDone = (modalTargetDone.value || deadlineDay(requestDate)) + 'T00:00';
-
-    if (currentModalId) {
-      // Update existing
-      const item = findItem(currentModalId);
-      if (item) {
-        const oldStatus = item.status;
-        item.title = title;
-        item.requestor = requestor;
-        item.status = modalStatusSelect.value;
-        item.priority = modalPrioritySelect.value;
-        if (modalRequestDate.value !== item.requestDate + 'T00:00') item.requestDate = requestDate;
-        if (modalTargetDone.value !== item.date.slice(0, 10)) item.date = targetDone;
-        item.note = modalNote.value.trim();
-        item.subitems = subitems;
-
-        if (item.status === 'done' && oldStatus !== 'done' && !item.completedAt) {
-          item.completedAt = nowDateTime();
-          item.done = true;
-        } else if (oldStatus === 'done' && item.status !== 'done') {
-          item.completedAt = '';
-          item.done = false;
-        }
-        item.type = 'project';
-
-        persistDraft();
-        addActivity('Pekerjaan diperbarui', item);
-      }
-    }
-    renderBoard();
-    cardModal.close();
-    showToast('Pekerjaan diperbarui');
-  }
-
-
-
   // --- Delete ---
   let deleteTargetId = null;
 
@@ -603,7 +410,7 @@
     deleteModal.showModal();
     deleteConfirmInput.focus();
   }
-  deleteFromModalBtn.addEventListener('click', () => openDeleteModal(currentModalId));
+  viewRoot.deleteOrder = openDeleteModal;
 
   deleteConfirmInput.addEventListener('input', () => {
     confirmDeleteModalBtn.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin';
@@ -611,7 +418,7 @@
 
   confirmDeleteModalBtn.addEventListener('click', () => {
     if (confirmDeleteModalBtn.disabled) return;
-    if (cardModal.open) cardModal.close();
+    viewRoot.querySelector('#editDialog')?.close();
     if (deleteTargetId) {
       const idx = items.findIndex(item => String(item.id) === String(deleteTargetId));
       if (idx !== -1) {
@@ -636,30 +443,6 @@
 
   [cancelDeleteModalBtn, closeDeleteModalBtn].forEach(btn => {
     btn.addEventListener('click', () => { deleteTargetId = null; deleteModal.close(); });
-  });
-
-  // --- Modal Close ---
-  [closeModalBtn, cancelModalBtn].forEach(btn => {
-    btn.addEventListener('click', () => { currentModalId = null; cardModal.close(); });
-  });
-
-  cardModal.addEventListener('click', e => {
-    if (e.target === cardModal) { currentModalId = null; cardModal.close(); }
-  });
-
-  // --- Add Subitem in Modal ---
-  modalSubitemInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && modalSubitemInput.value.trim()) {
-      e.preventDefault();
-      const title = modalSubitemInput.value.trim();
-      const subitems = Array.from(modalSubitemList.querySelectorAll('.subitem-row'), row => ({
-        title: row.querySelector('input[type=text]').value,
-        done: row.querySelector('input[type=checkbox]').checked
-      }));
-      subitems.push({ title, done: false });
-      renderModalSubitems({ subitems });
-      modalSubitemInput.value = '';
-    }
   });
 
   // --- Add Button ---

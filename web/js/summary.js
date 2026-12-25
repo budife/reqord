@@ -86,6 +86,7 @@ function normalizeItem(row) {
 function renderSummaryCards() {
   const filtered = filterItemsByRange(items, currentTimeRange);
   const total = filtered.length;
+  const cancelled = filtered.filter(i => i.status === 'cancelled').length;
   const done = filtered.filter(i => i.status === 'done').length;
   const working = filtered.filter(i => ['working','draft_preview','revision','preview'].includes(i.status)).length;
   const pending = filtered.filter(i => ['new_request','waiting_brief'].includes(i.status)).length;
@@ -99,6 +100,7 @@ function renderSummaryCards() {
     <div class="summary-card done"><span class="summary-value">${done}</span><span class="summary-label">Selesai</span></div>
     <div class="summary-card working"><span class="summary-value">${working}</span><span class="summary-label">Sedang Proses</span></div>
     <div class="summary-card pending"><span class="summary-value">${pending}</span><span class="summary-label">Menunggu</span></div>
+    <div class="summary-card cancelled"><span class="summary-value">${cancelled}</span><span class="summary-label">Dibatalkan</span></div>
     <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">Prioritas tinggi</span></div>
     <div class="summary-card overdue"><span class="summary-value">${overdue}</span><span class="summary-label">Terlambat</span></div>
   `;

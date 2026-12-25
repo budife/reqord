@@ -28,6 +28,9 @@ function createCalendar(root, groups, edit) {
     if (cls) el.className = cls;
     return el;
   }
+  const compact = window.matchMedia('(max-width: 900px)');
+  let limit = 5;
+  compact.addEventListener('change', () => { limit = 5; render(); });
   function render() {
     const now = key(new Date());
     const year = month.getFullYear();
@@ -67,11 +70,11 @@ function createCalendar(root, groups, edit) {
     agenda.replaceChildren();
     if (selected) {
       const all = node('button', 'Lihat satu bulan', 'all-days');
-      all.onclick = () => { selected = ''; render(); find('#today').focus(); };
+      all.onclick = () => { limit = 5; selected = ''; render(); find('#today').focus(); };
       agenda.append(all);
     }
     if (!entries.length) agenda.append(node('p', selected ? 'Tidak ada tenggat pada tanggal ini.' : 'Belum ada tenggat bulan ini.'));
-    for (const item of entries) {
+    for (const item of compact.matches ? entries.slice(0, limit) : entries) {
       const row = node('button', '', 'agenda-row');
       const date = item.date.slice(0, 10);
       const stamp = format(new Date(date + 'T12:00:00'), { day: 'numeric', month: 'short' });
@@ -80,22 +83,32 @@ function createCalendar(root, groups, edit) {
       row.onclick = () => edit(item.id);
       agenda.append(row);
     }
+    if (compact.matches && entries.length > limit) {
+      const more = node('button', 'Tampilkan lainnya (' + (entries.length - limit) + ')', 'agenda-more');
+      more.onclick = () => {
+        const first = limit;
+        limit += 5;
+        render();
+        agenda.querySelectorAll('.agenda-row')[first]?.focus({preventScroll:true});
+      };
+      agenda.append(more);
+    }
   }
   grid.addEventListener('click', event => {
     const button = event.target.closest('[data-date]');
     if (!button) return;
-    selected = selected === button.dataset.date ? '' : button.dataset.date;
+    limit = 5; selected = selected === button.dataset.date ? '' : button.dataset.date;
     render();
     grid.querySelector('[data-date="' + button.dataset.date + '"]').focus({ preventScroll: true });
   });
   function move(step) {
     month = new Date(month.getFullYear(), month.getMonth() + step, 1);
-    selected = '';
+    limit = 5; selected = '';
     render();
   }
   find('#prevMonth').onclick = () => move(-1);
   find('#nextMonth').onclick = () => move(1);
-  find('#today').onclick = () => { month = new Date(); selected = key(month); render(); };
-  window.addEventListener('reqord-reset', () => { month = new Date(); selected = ''; });
+  find('#today').onclick = () => { month = new Date(); limit = 5; selected = key(month); render(); };
+  window.addEventListener('reqord-reset', () => { month = new Date(); limit = 5; selected = ''; });
   return items => { orders = items; render(); };
 }

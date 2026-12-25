@@ -167,3 +167,19 @@ test('reset clears search, status and ordering in both order views', () => {
   assert.equal(fields['#statusFilter'].value,'all');
   assert.equal(fields['#sortFilter'].value,'newest');
 });
+
+test('reopening clears completion, edits preserve deadline time and filters exclude hidden rows', () => {
+  const setStatus = load('orders','setOrderStatus');
+  const item = {status:'done', completedAt:'old'};
+  setStatus(item,'working');
+  assert.equal(item.completedAt,'');
+  assert.equal(item.done,false);
+  setStatus(item,'done','new');
+  setStatus(item,'done','later');
+  assert.equal(item.completedAt,'new');
+  const deadline = load('orders','editedDeadline');
+  assert.equal(deadline('2027-01-02T13:00','2027-01-02'), '2027-01-02T13:00');
+  const ids = new Set(['a','b']);
+  load('orders','retainVisibleSelection')(ids,['b']);
+  assert.deepEqual([...ids],['b']);
+});

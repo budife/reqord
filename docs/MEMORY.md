@@ -1,5 +1,9 @@
 # AI Memory
 
+## Editor bersama dan filter
+
+Panel Daftar menyediakan editDialog untuk Kanban dan Kalender. Simpan subtugas bersama pekerjaan. Gunakan setOrderStatus untuk membersihkan waktu selesai ketika status dibuka kembali dan editedDeadline untuk menjaga jam tenggat. Seleksi massal dibatasi ke hasil filter.
+
 ## Audit tampilan dan integritas data · Codex
 
 orders.js berbagi aturan keterlambatan, validasi judul edit, reset filter, dan batas pengingat tujuh hari. app.js mencatat awal unduhan JSON di localStorage per profil dan mode, bukan hasil penulisan ke disk. Jumlah per lembar Excel ada di A1. Antarmuka memakai bahasa Indonesia dengan nama delapan status tetap. Uji Chrome mencakup reset, duplikat, tenggat, cadangan, dan lebar 320, 375, 768 dan 1366 piksel. Lihat test/order-views.test.js dan test/standalone.test.js.

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>REQORD Lokal</title>
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="css/navigation.css?v=129">
-  <script src="js/release-notes.js?v=129" defer></script>
-  <script src="js/storage.js?v=129" defer></script>
-  <script src="js/orders.js?v=129" defer></script>
-  <script src="js/calendar.js?v=129" defer></script>
-  <script src="js/launch.js?v=129" defer></script>
+  <link rel="stylesheet" href="css/navigation.css?v=130">
+  <script src="js/release-notes.js?v=130" defer></script>
+  <script src="js/storage.js?v=130" defer></script>
+  <script src="js/orders.js?v=130" defer></script>
+  <script src="js/calendar.js?v=130" defer></script>
+  <script src="js/launch.js?v=130" defer></script>
 </head>
 <body>
 
@@ -28,10 +28,10 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Pekerjaan" data-script="js/app.js?v=129">
-    <link rel="stylesheet" href="css/styles.css?v=129">
-    <link rel="stylesheet" href="css/workspace.css?v=129">
-    <link rel="stylesheet" href="css/interface.css?v=129">
+  <template id="view-index" data-title="reqord | Pekerjaan" data-script="js/app.js?v=130">
+    <link rel="stylesheet" href="css/styles.css?v=130">
+    <link rel="stylesheet" href="css/workspace.css?v=130">
+    <link rel="stylesheet" href="css/interface.css?v=130">
   <main class="calendar" hidden aria-label="Kalender tenggat">
     <header class="calendar-head">
       <div><h1>Kalender</h1><p id="monthStats"></p></div>
@@ -141,8 +141,13 @@
         <label class="edit-field" id="editRequestDateField">Tanggal masuk<input id="editRequestDateInput" type="datetime-local" aria-label="Tanggal masuk"></label>
         <label class="edit-field" id="editDeadlineField">Tenggat<input id="editDeadlineInput" type="date" aria-label="Tenggat"></label>
         <label class="edit-field field-note" id="editNoteField">Catatan<textarea id="editNoteInput" rows="2" placeholder="Contoh: Revisi karena menunggu masukan klien..."></textarea></label>
+        <section class="edit-tasks" aria-label="Subtugas">
+          <label for="taskDraft">Subtugas</label>
+          <div id="taskRows"></div>
+          <div class="task-line"><input type="text" id="taskDraft" placeholder="Tambah subtugas" autocomplete="off"><button type="button" id="appendTask">Tambah</button></div>
+        </section>
       </div>
-      <div class="edit-form-footer"><button type="button" class="modal-delete-link admin-only" id="deleteFromEditButton">Hapus pekerjaan</button><div class="delete-actions"><button type="button" class="secondary-button" id="cancelEditButton">Batal</button><button class="primary-button" id="saveEditButton" type="submit">Simpan perubahan</button></div></div>
+      <div class="edit-form-footer"><button type="button" class="modal-delete-link" id="deleteFromEditButton">Hapus pekerjaan</button><div class="delete-actions"><button type="button" class="secondary-button" id="cancelEditButton">Batal</button><button class="primary-button" id="saveEditButton" type="submit">Simpan perubahan</button></div></div>
     </form>
   </dialog>
   <dialog id="noteDialog" class="delete-dialog note-dialog">
@@ -162,19 +167,19 @@
     <div class="local-body">
       <input type="search" id="historySearch" aria-label="Cari aktivitas" placeholder="Cari judul, pemohon, atau aktivitas">
       <p id="historyCount" role="status"></p>
-      <div id="activityList"></div>
       <nav id="historyPages" aria-label="Halaman riwayat" hidden>
         <button id="previousHistory" type="button">Sebelumnya</button>
         <button id="moreHistory" type="button">Berikutnya</button>
       </nav>
+      <div id="activityList"></div>
     </div>
   </section>
   </template>
-  <template id="view-board" data-title="reqord | Kanban" data-script="js/board.js?v=129">
-    <link rel="stylesheet" href="css/styles.css?v=129">
-    <link rel="stylesheet" href="css/workspace.css?v=129">
-    <link rel="stylesheet" href="css/board.css?v=129">
-    <link rel="stylesheet" href="css/interface.css?v=129">
+  <template id="view-board" data-title="reqord | Kanban" data-script="js/board.js?v=130">
+    <link rel="stylesheet" href="css/styles.css?v=130">
+    <link rel="stylesheet" href="css/workspace.css?v=130">
+    <link rel="stylesheet" href="css/board.css?v=130">
+    <link rel="stylesheet" href="css/interface.css?v=130">
   <main class="app-shell board-shell">
 
     <div id="orderControls"></div>
@@ -197,55 +202,6 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <!-- Card Detail Modal -->
-  <dialog id="cardModal" class="delete-dialog edit-dialog">
-    <div class="delete-modal-head">
-      <span class="delete-warning edit-warning">✎</span>
-      <div><span class="eyebrow">DETAIL PEKERJAAN</span><h2 id="modalTitle">Ubah pekerjaan</h2></div>
-      <button class="modal-close" id="closeModalBtn" aria-label="Tutup">×</button>
-    </div>
-    <form id="cardForm">
-      <input type="hidden" id="modalId">
-      <div class="dialog-content edit-form-grid modal-fields">
-        <div class="edit-field field-title"><label for="modalTitleInput">Judul</label>
-          <input id="modalTitleInput" autocomplete="off" required>
-          <div class="board-suggestions" id="boardTitles" hidden></div>
-        </div>
-        <div class="edit-field field-title"><label for="modalRequestorInput">Pemohon</label>
-          <input id="modalRequestorInput" autocomplete="off" placeholder="Pisahkan beberapa nama dengan koma" required>
-          <div class="board-suggestions" id="boardNames" hidden></div>
-        </div>
-        <label class="edit-field">
-          Status
-          <select id="modalStatusSelect"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select>
-        </label>
-        <label class="edit-field">
-          Prioritas
-          <select id="modalPrioritySelect">
-            <option value="urgent">Mendesak</option><option value="high">Tinggi</option>
-            <option value="normal" selected>Normal</option>
-            <option value="low">Rendah</option>
-          </select>
-        </label>
-        <label class="edit-field">Tanggal masuk<input id="modalRequestDate" type="datetime-local"></label>
-        <label class="edit-field">Tenggat<input id="modalTargetDone" type="date"></label>
-        <label class="edit-field field-note">Catatan<textarea id="modalNote" rows="2" placeholder="Catatan tambahan..."></textarea></label>
-        <label class="edit-field field-note">Subitems
-          <div id="modalSubitemList" class="edit-subitem-list"></div>
-          <input id="modalSubitemInput" placeholder="Tambah subtugas lalu tekan Enter" autocomplete="off" aria-label="Tambah subtugas">
-        </label>
-      </div>
-      <div class="edit-form-footer">
-        <button class="modal-delete-link" id="deleteFromModalBtn" type="button">Hapus pekerjaan</button>
-        <div class="delete-actions">
-          <button class="secondary-button" id="cancelModalBtn" type="button">Batal</button>
-          <button class="primary-button" type="submit">Simpan perubahan</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Delete Confirmation Modal -->
   <dialog id="deleteModal" class="delete-dialog confirm-dialog">
     <div class="delete-modal-head">
       <span class="delete-warning" aria-hidden="true">!</span>
@@ -263,9 +219,9 @@
 
 
   </template>
-  <template id="view-public" data-title="reqord | Monitor" data-script="js/public.js?v=129">
-    <link rel="stylesheet" href="css/public.css?v=129">
-    <link rel="stylesheet" href="css/interface.css?v=129">
+  <template id="view-public" data-title="reqord | Monitor" data-script="js/public.js?v=130">
+    <link rel="stylesheet" href="css/public.css?v=130">
+    <link rel="stylesheet" href="css/interface.css?v=130">
   <main class="shell">
 
     <section class="intro">
@@ -324,9 +280,9 @@
     </footer>
   </main>
   </template>
-  <template id="view-summary" data-title="reqord | Ringkasan" data-script="js/summary.js?v=129">
-    <link rel="stylesheet" href="css/styles.css?v=129">
-    <link rel="stylesheet" href="css/interface.css?v=129">
+  <template id="view-summary" data-title="reqord | Ringkasan" data-script="js/summary.js?v=130">
+    <link rel="stylesheet" href="css/styles.css?v=130">
+    <link rel="stylesheet" href="css/interface.css?v=130">
   <main class="shell">
 
     <section class="intro">

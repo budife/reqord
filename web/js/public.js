@@ -29,6 +29,10 @@ const loadMoreButton = viewRoot.querySelector('#loadMoreButton');
 const filterToggle = viewRoot.querySelector('#filterToggle');
 const filterPanel = viewRoot.querySelector('#tableFilters');
 const filterCount = viewRoot.querySelector('#filterCount');
+function monitorDate(value, time = false) {
+  const [day, clock] = value.split(' ');
+  return day.split('-').reverse().join('/') + (time && clock ? ', ' + clock.replace(':', '.') : '');
+}
 function updateFilterToggle() {
   if (!filterCount) return;
   const active = [statusFilter, monthFilter].filter(value => value !== 'all').length;
@@ -102,7 +106,7 @@ function render() {
   const query = searchQuery.trim().toLowerCase();
   const visible = items.filter(item => (!query || `${item.title} ${item.requestor}`.toLowerCase().includes(query)) && (statusFilter === 'all' || item.status === statusFilter) && (monthFilter === 'all' || item.month === monthFilter));
   const shown = visible.slice(0, visibleLimit);
-  boardBody.innerHTML = shown.map(item => `<tr class="status-${item.status}"><td class="title-cell">${escapeHtml(item.title)}</td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td><span class="status-pill pill-${item.status} whitespace-nowrap">${escapeHtml(statusLabels[item.status] || item.status)}</span></td><td><span class="priority-pill priority-${item.priority}">${escapeHtml(priorityLabels[item.priority])}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.requestDate)}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.date) || 'Tanpa tenggat'}</span></td></tr>`).join('');
+  boardBody.innerHTML = shown.map(item => `<tr class="status-${item.status}"><td class="title-cell">${escapeHtml(item.title)}</td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td><span class="status-pill pill-${item.status} whitespace-nowrap">${escapeHtml(statusLabels[item.status] || item.status)}</span></td><td><span class="priority-pill priority-${item.priority}">${escapeHtml(priorityLabels[item.priority])}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(monitorDate(item.requestDate, true))}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(monitorDate(item.date)) || 'Tanpa tenggat'}</span></td></tr>`).join('');
   if (!shown.length) {
     boardBody.innerHTML = '<tr><td colspan="6" class="monitor-empty">' +
       (items.length ? 'Tidak ada hasil. Ubah pencarian atau filter.' : 'Belum ada pekerjaan untuk ditampilkan.') + '</td></tr>';

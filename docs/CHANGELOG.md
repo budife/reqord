@@ -4,6 +4,10 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Satukan editor Daftar, Kanban, dan Kalender beserta tim, catatan, dan subtugas.
+- Perbaiki seleksi hasil filter, jam tenggat, dan waktu selesai setelah pekerjaan dibuka kembali.
+- Ringkas kartu Daftar, batasi agenda mobile per lima pekerjaan, tampilkan jumlah dibatalkan, dan seragamkan tanggal Monitor.
+
 - Hitungan terlambat konsisten untuk tanggal lokal. Edit judul identik diblokir dan penggantian data mengatur ulang filter.
 - Pengaturan menampilkan waktu unduhan JSON dan pengingat mingguan. Setiap lembar Excel mencantumkan jumlah pekerjaan.
 - Navigasi, formulir, pesan kosong dan kontrol layar kecil diperbarui dalam bahasa Indonesia.

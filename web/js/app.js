@@ -133,7 +133,7 @@ function renderActiveFile() { const status = viewRoot.querySelector('#introStatu
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 function generateItemId() { return `${Date.now().toString(36)}-${(++_itemSeq).toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
 function repairItemIds(list) { const seen = new Set(); return (Array.isArray(list) ? list : []).map(item => { const id = String(item.id); if (seen.has(id)) return { ...item, id: generateItemId() }; seen.add(id); return item; }); }
-function normalizeItem(item) { return { ...item, id: String(item.id || generateItemId()), title: String(item.title || '').trim(), requestor: String(item.requestor || item.owner || '').trim(), team: String(item.team || '').trim(), subitems: Array.isArray(item.subitems) ? item.subitems.map((subitem, index) => ({ id: subitem.id || `${item.id}-${index}`, title: String(subitem.title || '').trim(), done: Boolean(subitem.done), order: subitem.order ?? index })).filter(subitem => subitem.title) : [], status: normalizeStatus(item.status), priority: normalizePriority(item.priority), requestDate: normalizeDateValue(item.requestDate), date: normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate)), done: Boolean(item.done) || normalizeStatus(item.status) === 'done', completedAt: item.completedAt || '', previewAt: String(item.previewAt || ''), updatedAt: item.updatedAt || '', month: (normalizeDateValue(item.requestDate) || normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate))).slice(0, 7), public: Boolean(item.public) }; }
+function normalizeItem(item) { return { ...item, id: String(item.id || generateItemId()), title: String(item.title || '').trim(), requestor: String(item.requestor || item.owner || '').trim(), team: String(item.team || '').trim(), subitems: Array.isArray(item.subitems) ? item.subitems.map((subitem, index) => ({ id: subitem.id || `${item.id}-${index}`, title: String(subitem.title || '').trim(), done: Boolean(subitem.done), order: subitem.order ?? index })).filter(subitem => subitem.title) : [], status: normalizeStatus(item.status), priority: normalizePriority(item.priority), requestDate: normalizeDateValue(item.requestDate), date: normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate)), done: normalizeStatus(item.status) === 'done', completedAt: normalizeStatus(item.status) === 'done' ? item.completedAt || '' : '', previewAt: String(item.previewAt || ''), updatedAt: item.updatedAt || '', month: (normalizeDateValue(item.requestDate) || normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate))).slice(0, 7), public: Boolean(item.public) }; }
 function normalizeStatus(value) {
   const text = String(value || '').toLowerCase();
   if (text === 'waiting_brief' || text === 'waiting_brief_working_files' || (text.includes('waiting') && (text.includes('brief') || text.includes('working files') || text.includes('full')))) return 'waiting_brief';
@@ -332,6 +332,7 @@ function ensureBulkBar() {
   (viewRoot === document ? document.body : viewRoot).appendChild(bar);
 }
 function syncSelectionUI() {
+  retainVisibleSelection(selectedIds, Array.from(viewRoot.querySelectorAll('.table-stack .row-check'), row => row.dataset.checkId));
   viewRoot.querySelectorAll('.row-check').forEach(check => { check.checked = selectedIds.has(check.dataset.checkId); });
   viewRoot.querySelectorAll('.group-check').forEach(check => {
     const ids = [...viewRoot.querySelectorAll(`#${check.dataset.groupStatus}Table .row-check`)].map(item => item.dataset.checkId);
@@ -414,7 +415,7 @@ addPrioritySelect.addEventListener('change', () => syncPriorityTone(addPriorityS
 editPrioritySelect.addEventListener('change', () => syncPriorityTone(editPrioritySelect));
 const addDialog = viewRoot.querySelector('#addDialog');
 function formField(selector) {
-  return viewRoot.querySelector(selector) || addDialog.querySelector(selector);
+  return viewRoot.querySelector(selector) || addDialog.querySelector(selector) || editDialog.querySelector(selector);
 }
 let addHost = viewRoot;
 viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
@@ -449,6 +450,7 @@ formField('#submitAddDialog').addEventListener('click', () => {
   const status = normalizeStatus(formField('#addStatus').value);
   if (!title || !requestor) { formField(!title ? '#titleInput' : '#requestorInput').reportValidity(); return; }
   const item = normalizeItem({ id: generateItemId(), createdAt: Date.now(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
+  setOrderStatus(item, status);
   items = [...items, item];
   addActivity('Pekerjaan ditambahkan', item);
   saveItems();
@@ -480,7 +482,7 @@ formField('#teamSuggestions').addEventListener('mousedown', event => event.preve
 formField('#teamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; formField('#teamInput').value = btn.dataset.team; closeRequestorSuggestions('teamSuggestions', 'teamInput'); });
 viewRoot.querySelector('#editTeamInput').addEventListener('input', () => renderTeamSuggestions('editTeamInput', 'editTeamSuggestions'));
 viewRoot.querySelector('#editTeamSuggestions').addEventListener('mousedown', event => event.preventDefault());
-viewRoot.querySelector('#editTeamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; viewRoot.querySelector('#editTeamInput').value = btn.dataset.team; closeRequestorSuggestions('editTeamSuggestions', 'editTeamInput'); });
+viewRoot.querySelector('#editTeamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; editTeamInput.value = btn.dataset.team; closeRequestorSuggestions('editTeamSuggestions', 'editTeamInput'); });
 formField('#titleSuggestions').addEventListener('mousedown', event => event.preventDefault());
 formField('#titleSuggestions').addEventListener('click', event => {
   const btn = event.target.closest('[data-title-id]');
@@ -538,10 +540,121 @@ editTitleInput.addEventListener('input', () => {
 editDialog.addEventListener('close', () => { editTitleWarning.hidden = true; });
 const editTeamInput = viewRoot.querySelector('#editTeamInput');
 const resetEditDeadline = bindDeadline(viewRoot.querySelector('#editRequestDateInput'), viewRoot.querySelector('#editDeadlineInput'));
-function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.setCustomValidity(''); editTitleInput.removeAttribute('aria-invalid'); editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }
-function closeEditDialog() { editTargetId = null; editDialog.close(); }
-viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); if (!item || !editTitleIsValid(editTitleInput, items, editTargetId)) return; const title = editTitleInput.value === item.title ? item.title : stripMailPrefixes(editTitleInput.value).trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Pekerjaan diubah', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Judul, pemohon, tim, prioritas, tanggal, tenggat, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Pekerjaan diperbarui' : 'Tidak ada perubahan'); });
-viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => openDeleteDialog(editTargetId));
+let editHost = viewRoot;
+const taskRows = viewRoot.querySelector('#taskRows');
+const taskDraft = viewRoot.querySelector('#taskDraft');
+function appendTask(task) {
+  const line = document.createElement('div');
+  line.className = 'task-line';
+  line.task = task;
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = !!task.done;
+  check.setAttribute('aria-label', 'Tandai subtugas selesai');
+  const text = document.createElement('input');
+  text.type = 'text';
+  text.value = task.title;
+  text.required = true;
+  text.setAttribute('aria-label', 'Judul subtugas');
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = 'Hapus';
+  remove.onclick = () => line.remove();
+  line.append(check, text, remove);
+  taskRows.append(line);
+}
+function addDraftTask() {
+  const title = taskDraft.value.trim();
+  if (title) appendTask({ id: generateItemId(), title, done: false });
+  taskDraft.value = '';
+}
+taskDraft.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    addDraftTask();
+  }
+});
+viewRoot.querySelector('#appendTask').addEventListener('click', () => {
+  addDraftTask();
+  taskDraft.focus();
+});
+viewRoot.openEdit = openEditDialog;
+function openEditDialog(id, host = viewRoot) {
+  if (host !== viewRoot) {
+    items = repairItemIds(loadItems());
+    activities = loadStoredActivities();
+  }
+  const item = findItem(id);
+  if (!item) return;
+  editTargetId = item.id;
+  editHost = host;
+  editTitleInput.setCustomValidity('');
+  editTitleInput.removeAttribute('aria-invalid');
+  editTitleInput.value = item.title;
+  editRequestorInput.value = item.requestor;
+  editTeamInput.value = item.team || '';
+  editDialog.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0,16);
+  editDialog.querySelector('#editStatus').value = normalizeStatus(item.status);
+  editDialog.querySelector('#editPriority').value = normalizePriority(item.priority);
+  syncPriorityTone(editPrioritySelect);
+  editDialog.querySelector('#editNoteInput').value = item.note || '';
+  editDialog.querySelector('#editDeadlineInput').value = item.date?.slice(0,10) || '';
+  resetEditDeadline();
+  taskDraft.value = '';
+  taskRows.replaceChildren();
+  item.subitems.forEach(appendTask);
+  if (host !== viewRoot) host.append(editDialog);
+  editDialog.showModal();
+  editTitleInput.focus();
+}
+function closeEditDialog() { editDialog.close(); }
+editDialog.addEventListener('close', () => {
+  if (editDialog.open) return;
+  if (editHost !== viewRoot) viewRoot.append(editDialog);
+  editHost = viewRoot;
+  editTargetId = null;
+});
+viewRoot.querySelector('#editForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const item = findItem(editTargetId);
+  if (!item || !editTitleIsValid(editTitleInput, items, editTargetId)) return;
+  const title = editTitleInput.value === item.title ? item.title : stripMailPrefixes(editTitleInput.value).trim();
+  const requestor = editRequestorInput.value.trim();
+  if (!title || !requestor) return;
+  const team = editTeamInput.value.trim();
+  const priority = normalizePriority(editDialog.querySelector('#editPriority').value);
+  const status = normalizeStatus(editDialog.querySelector('#editStatus').value);
+  const note = editDialog.querySelector('#editNoteInput').value.trim();
+  const request = editDialog.querySelector('#editRequestDateInput').value;
+  const requestDate = request === item.requestDate + 'T00:00' ? item.requestDate : request;
+  const date = editedDeadline(item.date, editDialog.querySelector('#editDeadlineInput').value, defaultDeadline(requestDate));
+  addDraftTask();
+  const subitems = Array.from(taskRows.children, (row, order) => ({
+    ...row.task, order, title: row.querySelector('input[type=text]').value.trim(),
+    done: row.querySelector('input[type=checkbox]').checked
+  }));
+  if (subitems.some(task => !task.title)) return;
+  const previous = item.status;
+  const changes = { title, requestor, team, priority, requestDate, date };
+  const changed = previous !== status || note !== (item.note || '') ||
+    Object.keys(changes).some(key => changes[key] !== item[key]) ||
+    JSON.stringify(item.subitems) !== JSON.stringify(subitems);
+  const host = editHost;
+  if (changed) {
+    Object.assign(item, changes, {note, subitems, month: (requestDate || date).slice(0,7)});
+    setOrderStatus(item, status);
+    saveItems();
+    addActivity('Pekerjaan diubah', item, previous === status ? 'Detail pekerjaan diperbarui' : groups[previous] + ' → ' + groups[status]);
+  }
+  closeEditDialog();
+  if (host === viewRoot) render();
+  else queueMicrotask(() => host.refresh());
+  showOrderToast(host, changed ? 'Pekerjaan diperbarui' : 'Tidak ada perubahan');
+});
+viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => {
+  if (editHost !== viewRoot) editHost.deleteOrder(editTargetId);
+  else openDeleteDialog(editTargetId);
+});
 viewRoot.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); viewRoot.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
 const profileDialog = viewRoot.querySelector('#profileDialog');
 viewRoot.querySelector('#makerButton').addEventListener('click', () => profileDialog.showModal());
@@ -652,9 +765,7 @@ function applyInlineChange(kind, id, value) {
   const item = findItem(id);
   if (!item) return;
   if (kind === 'status') {
-    item.status = normalizeStatus(value);
-    if (item.status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); }
-    else item.done = false;
+    setOrderStatus(item, normalizeStatus(value));
   } else item.priority = value;
   saveItems();
   addActivity(kind === 'priority' ? 'Prioritas diubah' : `Status menjadi ${item.status}`, item);
@@ -682,7 +793,7 @@ function openDeleteDialog(id) {
   deleteDialog.querySelector('h2').textContent = 'Hapus ' + item.title + '?';
   deleteTargetId = id; deleteConfirmInput.value = ''; confirmDeleteButton.disabled = true; deleteDialog.showModal(); setTimeout(() => deleteConfirmInput.focus(), 0); }
 function closeDeleteDialog() { deleteTargetId = null; deleteDialog.close(); }
-viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Pekerjaan mulai dikerjakan', item); render(); showToast('Mulai kerjakan'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Pekerjaan selesai', item); render(); showToast('Pekerjaan ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Pekerjaan dikembalikan untuk revisi', item); render(); showToast('Pekerjaan dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
+viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { setOrderStatus(item, 'working'); saveItems(); addActivity('Pekerjaan mulai dikerjakan', item); render(); showToast('Mulai kerjakan'); return; } if (button.dataset.rowAction === 'complete') { setOrderStatus(item, 'done'); saveItems(); addActivity('Pekerjaan selesai', item); render(); showToast('Pekerjaan ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { setOrderStatus(item, 'working'); saveItems(); addActivity('Pekerjaan dikembalikan untuk revisi', item); render(); showToast('Pekerjaan dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
 deleteConfirmInput.addEventListener('input', () => { confirmDeleteButton.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin'; });
 confirmDeleteButton.addEventListener('click', () => {
   if (confirmDeleteButton.disabled || deleteTargetId === null) return;
@@ -746,15 +857,14 @@ viewRoot.querySelector('.table-stack').addEventListener('change', event => {
   syncSelectionUI();
 });
 function applyBulkChange(kind, value) {
+  syncSelectionUI();
 
   if (!value) return;
   const chosen = [...selectedIds].map(id => findItem(id)).filter(Boolean);
   if (!chosen.length) return;
   chosen.forEach(item => {
     if (kind === 'status') {
-      item.status = normalizeStatus(value);
-      if (item.status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); }
-      else item.done = false;
+      setOrderStatus(item, normalizeStatus(value));
     } else item.priority = value;
     addActivity(kind === 'priority' ? 'Prioritas diubah' : `Status menjadi ${item.status}`, item);
   });
@@ -764,6 +874,7 @@ function applyBulkChange(kind, value) {
   showToast(`${chosen.length} pekerjaan diperbarui`);
 }
 async function deleteBulk() {
+  syncSelectionUI();
 
   const chosen = [...selectedIds].map(id => findItem(id)).filter(Boolean);
   if (!chosen.length) return;
@@ -788,7 +899,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('#bulkClear')) { selectedIds.clear(); syncSelectionUI(); return; }
   if (event.target.closest('#bulkDelete')) { deleteBulk(); }
 });
-viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="complete"]'); if (button) { const item = findItem(button.dataset.id); if (item && !item.completedAt) item.completedAt = new Date().toISOString(); } }, true);
+
 
 // Browsers report when a download starts, not when the file reaches disk.
 const backupStampKey = 'reqord-json-download-' + (reqordStore.disk ? 'disk' : 'browser');
@@ -803,7 +914,7 @@ function updateBackupReminder() {
   const stamp = Number.isFinite(lastDownload) && lastDownload > 0 ? new Date(lastDownload).toLocaleString('id-ID', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
   }) : '';
-  message.textContent = stamp ? 'Unduhan terakhir · ' + stamp : 'Belum pernah diunduh di browser ini.';
+  message.textContent = stamp ? 'Unduhan terakhir dimulai · ' + stamp : 'Belum pernah diunduh di browser ini.';
   if (due) message.textContent += ' Unduh cadangan sekarang.';
   message.classList.toggle('backup-due', due);
   const tab = document.querySelector('.view-tabs a[href="?view=data"]');

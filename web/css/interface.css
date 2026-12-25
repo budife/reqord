@@ -84,7 +84,7 @@ body .board-column .board-empty-state { color: var(--ui-secondary); }
 
 body .board-column .board-column-title { font: 500 var(--ui-text)/1.35 var(--ui-family); }
 body .board-column-title { min-width: 0; }
-body .board-column-count { flex: none; }
+body .board-column-count { flex:none; margin-inline:5px; padding:1px 6px; border-radius:8px; background:rgba(55,94,48,.09); }
 body .calendar .day-preview, body .calendar .weekday { font-size: var(--ui-meta); }
 body .calendar .month-picker strong { font-weight: 600; }
 body .calendar .agenda { max-height: max(360px, calc(100dvh - 220px)); overflow: auto; }
@@ -102,7 +102,7 @@ body dialog:is(.delete-dialog,.profile-dialog) {
   background: white;
   color: var(--ui-ink);
 }
-body dialog:is(#addDialog,#editDialog,#cardModal,#profileDialog) {
+body dialog:is(#addDialog,#editDialog,#profileDialog) {
   width: min(576px, calc(100% - 24px));
 }
 body dialog::backdrop { background: rgb(21 36 21 / 37%); }
@@ -130,7 +130,7 @@ body dialog[id] .modal-close { margin-left: auto; flex: none; width: 36px; heigh
 body dialog[id] :is(.delete-copy,.delete-confirm-label,.note-content,.note-content p) {
   font-size: var(--ui-text); line-height: 1.45;
 }
-body dialog:is(#addDialog,#editDialog,#cardModal) .dialog-content {
+body dialog:is(#addDialog,#editDialog) .dialog-content {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 14px;
@@ -212,7 +212,7 @@ body dialog[id] .delete-actions .secondary-button:hover { background: #edf4e6; }
   body .order-switch a { min-height: 36px; padding: 6px 8px; }
 }
 @media (max-width: 520px) {
-  body dialog:is(#addDialog,#editDialog,#cardModal) .dialog-content {
+  body dialog:is(#addDialog,#editDialog) .dialog-content {
     grid-template-columns: minmax(0,1fr);
     gap: 10px;
     padding-block: 12px;
@@ -315,7 +315,7 @@ body .toast button:focus-visible { --ui-focus: white; }
   .board-column .board-column-header { padding: 0 2px 0 8px; gap: 3px; height: 52px; }
   .board-column .board-add-card { width: 34px; height: 40px; }
   body .board-column .board-column-title { font-size: 13px; line-height: 1.2; }
-  .board-column:has(.board-empty-state) .board-column-count { display:none; }
+
 }
 @media (max-width: 600px) {
   body #settingsDialog { margin-block: 6px; }
@@ -337,7 +337,7 @@ body .toast button:focus-visible { --ui-focus: white; }
 @media (max-width: 600px) { .board-column:has(.board-empty-state) .board-column-title span { display: none; } }
 
 /* Keep suggestion rows on the same type scale as the rest of the form. */
-body dialog:is(#addDialog,#editDialog,#cardModal) :is(.requestor-suggestions,.title-suggestions,.board-suggestions)
+body dialog:is(#addDialog,#editDialog) :is(.requestor-suggestions,.title-suggestions,.board-suggestions)
 :is(button,.suggestion-name,.suggestion-empty,.exact-match-warning),
 body dialog#editDialog #editTitleSuggestions {
   font: 400 var(--ui-text)/1.4 var(--ui-family) !important;
@@ -408,4 +408,28 @@ body .summary-grid .summary-card:is(.overdue,.high) .summary-value { color: #a13
 @media (max-width: 359px) {
   body .order-empty .empty-actions { flex-direction: column; }
   body .order-empty .empty-actions > * { width: 100%; }
+}
+
+.edit-tasks { grid-column:1/-1; min-width:0; }
+.edit-tasks .task-line { display:flex; align-items:center; gap:8px; margin-top:6px; }
+#editDialog .task-line input[type=text] { flex:1; min-width:0; height:40px; padding:8px 10px; font:inherit; border:1px solid #b9ceaf; border-radius:9px; }
+#editDialog .task-line input[type=checkbox] { width:18px; height:18px; min-height:0; flex:none; accent-color:#426733; }
+.edit-tasks button,.agenda-more { padding:7px 10px; border:1px solid #dce6d6; border-radius:8px; background:white; color:inherit; min-height:40px; font:inherit; }
+body .app-shell .table-filters,body .app-shell .table-filters select { min-width:0; max-width:100%; text-overflow:ellipsis; }
+@media(min-width:1201px) {
+  body .table-filters #requestorFilter { width:clamp(125px,15vw,215px); }
+}
+#activityList article { padding-block:10px; }
+#historyPages { margin-block:8px; flex-wrap:wrap; }
+@media(max-width:930px) {
+  .shell .summary-grid .summary-card:first-child { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:8px; padding:5px; }
+  .agenda-more { width:100%; min-height:40px; }
+}
+@media(max-width:767px) {
+  body .app-shell>.table-stack .table-scroll tbody tr:has(.title-cell) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  body .app-shell>.table-stack .table-scroll tbody tr td { min-width:0; padding:0; }
+  body .app-shell>.table-stack .table-scroll tbody tr td:is(:first-child,:nth-child(2),:nth-child(7)) { grid-column:1/-1; }
+  body .app-shell>.table-stack .table-scroll tbody tr td:nth-child(n+3):nth-child(-n+6) { display:flex; flex-direction:column; gap:3px; }
+  body .table-stack td select { min-width:0; max-width:100%; text-overflow:ellipsis; }
+  body[data-view=public] .intro { margin-block:0; padding-block:8px; }
 }

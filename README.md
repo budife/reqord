@@ -42,6 +42,7 @@ Server lokal berjalan tanpa login. Semua pengguna yang dapat mengakses server di
 
 - Tombol `+ Tambah` di intro → modal (Title + Requestor + Priority).
 - Work order baru masuk ke panel `New Request` (status `new_request`).
+- Daftar, Kanban, dan Kalender memakai formulir edit yang sama. Perubahan tim, catatan, dan subtugas disimpan saat memilih Simpan perubahan.
 - Deadline otomatis tiga hari kalender setelah tanggal request pada List dan Kanban. Deadline yang diubah manual tetap dipertahankan.
 - Garis kiri kartu Kanban menunjukkan prioritas. Low biru muda, Normal hijau pastel, High jingga, dan Urgent merah lembut. Arahkan kursor ke kartu atau buka editor untuk membaca prioritas. Warna penanda nama tetap mengikuti pemohon.
 - Edit: tombol ✎ membuka modal Work order details (edit + catatan).

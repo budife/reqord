@@ -264,3 +264,19 @@ function backupDue(hasData, timestamp, now = Date.now()) {
 }
 
 const priorityLabels = { urgent: 'Mendesak', high: 'Tinggi', normal: 'Normal', low: 'Rendah' };
+
+function setOrderStatus(item, status, completedAt = new Date().toISOString()) {
+  item.done = status === 'done';
+  item.completedAt = item.done ? (item.status === 'done' && item.completedAt || completedAt) : '';
+  item.status = status;
+}
+
+function editedDeadline(previous, day, fallback) {
+  if (!day) return fallback;
+  return previous?.slice(0, 10) === day ? previous : day + 'T00:00';
+}
+
+function retainVisibleSelection(selection, displayedIds) {
+  const visible = new Set(displayedIds);
+  for (const id of selection) if (!visible.has(id)) selection.delete(id);
+}

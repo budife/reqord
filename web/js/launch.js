@@ -49,6 +49,7 @@
     script.async = false;
     script.panel = panel;
     if (page === 'board') {
+      panel.openEdit = id => panels.get('index').openEdit(id, panel);
       panel.openAdd = status => panels.get('index').openAdd(status, panel);
     }
     script.src = template.dataset.script;

@@ -82,7 +82,7 @@ body dialog[open] { max-width: calc(100% - 20px); max-height: 92dvh; overflow: a
 
 /* Summary */
 .shell .summary-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 12px 0;
   gap: 10px;
 }
