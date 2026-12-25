@@ -4,6 +4,10 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Perbaiki validasi pemohon dan subtugas, pilihan beberapa pemohon, serta perincian Dibatalkan pada Ringkasan.
+- Tambahkan navigasi status dan lipatan kolom Kanban, tombol detail Riwayat, serta footer formulir yang tetap terlihat saat menggulir.
+- Rapikan kartu mobile, navigasi layar kecil, tanggal Kalender dan indikator unduhan JSON.
+
 - Satukan editor Daftar, Kanban, dan Kalender beserta tim, catatan, dan subtugas.
 - Perbaiki seleksi hasil filter, jam tenggat, dan waktu selesai setelah pekerjaan dibuka kembali.
 - Ringkas kartu Daftar, batasi agenda mobile per lima pekerjaan, tampilkan jumlah dibatalkan, dan seragamkan tanggal Monitor.

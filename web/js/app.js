@@ -203,7 +203,7 @@ function initials(name) { return String(name).split(/\s+/).filter(Boolean).slice
 function renderRequestorSuggestions(inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); const suggestions = formField('#' + suggestionsId); if (!input || !suggestions) return; const rawQuery = input.value.trim().toLowerCase(); const query = rawQuery.split(',').pop().trim(); if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; } requestorMatches = requestors().map(name => ({ name, score: similarityScore(query, name.toLowerCase()) })).filter(item => !query || item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(item => item.name); requestorActiveIndex = -1; suggestions.innerHTML = requestorMatches.length ? `<div class="suggestion-heading">${query ? 'Pemohon yang cocok' : 'Pemohon sebelumnya'}<span>${requestorMatches.length}</span></div>${requestorMatches.map((name, index) => `<button type="button" role="option" aria-selected="false" data-index="${index}" data-requestor="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : `<div class="suggestion-empty">Belum ada pemohon yang cocok</div>`; suggestions.hidden = !requestorMatches.length; input.setAttribute('aria-expanded', String(requestorMatches.length > 0)); syncSuggestionSpacer(suggestionsId); }
 function closeRequestorSuggestions(suggestionsId = 'requestorSuggestions', inputId = 'requestorInput') { const suggestions = formField('#' + suggestionsId); const input = formField('#' + inputId); if (!suggestions || !input) return; suggestions.hidden = true; input.setAttribute('aria-expanded', 'false'); requestorActiveIndex = -1; syncSuggestionSpacer(suggestionsId); }
 function syncSuggestionSpacer(suggestionsId) { const suggestions = formField('#' + suggestionsId); if (!suggestions) return; const field = suggestions.closest('.edit-field'); const spacer = field ? field.nextElementSibling : null; if (!spacer || !spacer.classList.contains('suggestion-spacer')) return; const h = suggestions.hidden ? 0 : (suggestions.offsetHeight || 0) + 8; spacer.style.height = h + 'px'; }
-function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); parts[parts.length - 1] = name; const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
+function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); if (!parts.length || input.value.trimEnd().endsWith(',')) parts.push(name); else parts[parts.length - 1] = name; clearFieldError(input); const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
 function titleSimilarity(query, title) { const words = query.toLowerCase().split(/\s+/).filter(Boolean); const candidate = title.toLowerCase(); if (!words.length) return 0; return words.filter(word => candidate.includes(word)).length / words.length; }
 function validateNewTitle(title) {
   const key = titleKey(title);
@@ -417,6 +417,35 @@ const addDialog = viewRoot.querySelector('#addDialog');
 function formField(selector) {
   return viewRoot.querySelector(selector) || addDialog.querySelector(selector) || editDialog.querySelector(selector);
 }
+function clearFieldError(input) {
+  const error = input.fieldError;
+  if (!error) return;
+  error.remove();
+  input.fieldError = null;
+  input.removeAttribute('aria-errormessage');
+  input.removeAttribute('aria-invalid');
+}
+let fieldErrorId = 0;
+function fieldError(input, message) {
+  clearFieldError(input);
+  const error = document.createElement('small');
+  error.className = 'field-error';
+  error.id = 'field-error-' + ++fieldErrorId;
+  error.setAttribute('role', 'alert');
+  error.textContent = message;
+  input.fieldError = error;
+  input.setAttribute('aria-invalid','true');
+  input.setAttribute('aria-errormessage',error.id);
+  (input.closest('.task-line,.field-input-wrap') || input).after(error);
+  input.focus();
+}
+function bindFieldErrors(dialog) {
+  dialog.addEventListener('input', event => clearFieldError(event.target), true);
+  dialog.addEventListener('close', () => {
+    dialog.querySelectorAll('[aria-errormessage]').forEach(clearFieldError);
+  });
+}
+bindFieldErrors(addDialog);
 let addHost = viewRoot;
 viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
   if (host !== viewRoot) {
@@ -448,7 +477,8 @@ formField('#submitAddDialog').addEventListener('click', () => {
   const team = formField('#teamInput').value.trim();
   const priority = formField('#addPriority').value;
   const status = normalizeStatus(formField('#addStatus').value);
-  if (!title || !requestor) { formField(!title ? '#titleInput' : '#requestorInput').reportValidity(); return; }
+  if (!title) return fieldError(formField('#titleInput'), 'Masukkan judul pekerjaan.');
+  if (!requestor) return fieldError(formField('#requestorInput'), 'Masukkan nama pemohon.');
   const item = normalizeItem({ id: generateItemId(), createdAt: Date.now(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
   setOrderStatus(item, status);
   items = [...items, item];
@@ -522,6 +552,14 @@ document.addEventListener('click', event => {
 });
 let editTargetId = null;
 const editDialog = viewRoot.querySelector('#editDialog');
+bindFieldErrors(editDialog);
+editDialog.addEventListener('invalid', event => {
+  const input = event.target;
+  if (input.id !== 'editTitleInput' && input.id !== 'editRequestorInput') return;
+  event.preventDefault();
+  const message = input.id === 'editTitleInput' ? 'Masukkan judul pekerjaan.' : 'Masukkan nama pemohon.';
+  fieldError(input, input.validity.customError ? input.validationMessage : message);
+}, true);
 const noteDialog = viewRoot.querySelector('#noteDialog');
 let noteTargetId = null;
 function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; viewRoot.querySelector('#noteDialogTitle').textContent = item.title; viewRoot.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk pekerjaan ini.'; const editNoteButton = viewRoot.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = false; noteDialog.showModal(); }
@@ -555,11 +593,15 @@ function appendTask(task) {
   text.type = 'text';
   text.value = task.title;
   text.required = true;
+  text.addEventListener('invalid', event => {
+    event.preventDefault();
+    fieldError(text, 'Isi judul subtugas atau hapus baris ini.');
+  });
   text.setAttribute('aria-label', 'Judul subtugas');
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = 'Hapus';
-  remove.onclick = () => line.remove();
+  remove.onclick = () => { clearFieldError(text); line.remove(); };
   line.append(check, text, remove);
   taskRows.append(line);
 }
@@ -620,7 +662,8 @@ viewRoot.querySelector('#editForm').addEventListener('submit', event => {
   if (!item || !editTitleIsValid(editTitleInput, items, editTargetId)) return;
   const title = editTitleInput.value === item.title ? item.title : stripMailPrefixes(editTitleInput.value).trim();
   const requestor = editRequestorInput.value.trim();
-  if (!title || !requestor) return;
+  if (!title) return fieldError(editTitleInput, 'Masukkan judul pekerjaan.');
+  if (!requestor) return fieldError(editRequestorInput, 'Masukkan nama pemohon.');
   const team = editTeamInput.value.trim();
   const priority = normalizePriority(editDialog.querySelector('#editPriority').value);
   const status = normalizeStatus(editDialog.querySelector('#editStatus').value);
@@ -628,12 +671,13 @@ viewRoot.querySelector('#editForm').addEventListener('submit', event => {
   const request = editDialog.querySelector('#editRequestDateInput').value;
   const requestDate = request === item.requestDate + 'T00:00' ? item.requestDate : request;
   const date = editedDeadline(item.date, editDialog.querySelector('#editDeadlineInput').value, defaultDeadline(requestDate));
+  const blank = Array.from(taskRows.querySelectorAll('input[type=text]')).find(input => !input.value.trim());
+  if (blank) return fieldError(blank, 'Isi judul subtugas atau hapus baris ini.');
   addDraftTask();
   const subitems = Array.from(taskRows.children, (row, order) => ({
     ...row.task, order, title: row.querySelector('input[type=text]').value.trim(),
     done: row.querySelector('input[type=checkbox]').checked
   }));
-  if (subitems.some(task => !task.title)) return;
   const previous = item.status;
   const changes = { title, requestor, team, priority, requestDate, date };
   const changed = previous !== status || note !== (item.note || '') ||
@@ -698,6 +742,30 @@ function renderActivities() {
       escapeHtml(entry.title || 'Pekerjaan') + '</strong><small>' +
       escapeHtml(detail) + '</small></article>';
   }).join('');
+  list.querySelectorAll('article').forEach(article => {
+    const lines = article.querySelectorAll('strong,small');
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'history-detail';
+    more.textContent = 'Lihat detail';
+    more.setAttribute('aria-expanded','false');
+    more.onclick = () => {
+      const expanded = article.classList.toggle('expanded');
+      more.setAttribute('aria-expanded', String(expanded));
+      more.textContent = expanded ? 'Ringkas' : 'Lihat detail';
+    };
+    article.append(more);
+    const measure = () => {
+      if (!article.classList.contains('expanded')) {
+        more.hidden = !Array.from(lines).some(line => line.scrollHeight > line.clientHeight + 1);
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(measure);
+      lines.forEach(line => observer.observe(line));
+    }
+  });
   if (!shown.length) list.textContent = query ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas. Perubahan pekerjaan akan muncul di sini.';
   historyPages.hidden = lastPage === 0;
   previousHistory.disabled = historyPage === 0;
@@ -915,6 +983,7 @@ function updateBackupReminder() {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
   }) : '';
   message.textContent = stamp ? 'Unduhan terakhir dimulai · ' + stamp : 'Belum pernah diunduh di browser ini.';
+  message.classList.toggle('backup-recent', !!stamp && !due);
   if (due) message.textContent += ' Unduh cadangan sekarang.';
   message.classList.toggle('backup-due', due);
   const tab = document.querySelector('.view-tabs a[href="?view=data"]');

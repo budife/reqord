@@ -1,5 +1,9 @@
 # AI Memory
 
+## Navigasi Kanban dan validasi
+
+Ukur ulang tinggi lima kartu saat membuka kolom sebelum menggulir ke status tujuan. Status lipatan hanya berlaku selama halaman aktif. Ringkasan pemohon memasukkan pekerjaan dibatalkan. Validasi spasi pada pemohon dan subtugas memakai pesan di bawah kolom. Pengujian browser menggunakan profil sementara.
+
 ## Editor bersama dan filter
 
 Panel Daftar menyediakan editDialog untuk Kanban dan Kalender. Simpan subtugas bersama pekerjaan. Gunakan setOrderStatus untuk membersihkan waktu selesai ketika status dibuka kembali dan editedDeadline untuk menjaga jam tenggat. Seleksi massal dibatasi ke hasil filter.

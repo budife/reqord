@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>REQORD Lokal</title>
   <link rel="icon" href="web/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="web/css/navigation.css?v=130">
-  <script src="web/js/release-notes.js?v=130" defer></script>
-  <script src="web/js/storage.js?v=130" defer></script>
-  <script src="web/js/orders.js?v=130" defer></script>
-  <script src="web/js/calendar.js?v=130" defer></script>
-  <script src="web/js/launch.js?v=130" defer></script>
+  <link rel="stylesheet" href="web/css/navigation.css?v=131">
+  <script src="web/js/release-notes.js?v=131" defer></script>
+  <script src="web/js/storage.js?v=131" defer></script>
+  <script src="web/js/orders.js?v=131" defer></script>
+  <script src="web/js/calendar.js?v=131" defer></script>
+  <script src="web/js/launch.js?v=131" defer></script>
 </head>
 <body>
 
@@ -28,10 +28,10 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Pekerjaan" data-script="web/js/app.js?v=130">
-    <link rel="stylesheet" href="web/css/styles.css?v=130">
-    <link rel="stylesheet" href="web/css/workspace.css?v=130">
-    <link rel="stylesheet" href="web/css/interface.css?v=130">
+  <template id="view-index" data-title="reqord | Pekerjaan" data-script="web/js/app.js?v=131">
+    <link rel="stylesheet" href="web/css/styles.css?v=131">
+    <link rel="stylesheet" href="web/css/workspace.css?v=131">
+    <link rel="stylesheet" href="web/css/interface.css?v=131">
   <main class="calendar" hidden aria-label="Kalender tenggat">
     <header class="calendar-head">
       <div><h1>Kalender</h1><p id="monthStats"></p></div>
@@ -175,11 +175,11 @@
     </div>
   </section>
   </template>
-  <template id="view-board" data-title="reqord | Kanban" data-script="web/js/board.js?v=130">
-    <link rel="stylesheet" href="web/css/styles.css?v=130">
-    <link rel="stylesheet" href="web/css/workspace.css?v=130">
-    <link rel="stylesheet" href="web/css/board.css?v=130">
-    <link rel="stylesheet" href="web/css/interface.css?v=130">
+  <template id="view-board" data-title="reqord | Kanban" data-script="web/js/board.js?v=131">
+    <link rel="stylesheet" href="web/css/styles.css?v=131">
+    <link rel="stylesheet" href="web/css/workspace.css?v=131">
+    <link rel="stylesheet" href="web/css/board.css?v=131">
+    <link rel="stylesheet" href="web/css/interface.css?v=131">
   <main class="app-shell board-shell">
 
     <div id="orderControls"></div>
@@ -189,6 +189,7 @@
       <p>Coba kata kunci lain atau ubah filter.</p>
       <div class="empty-actions"><button type="button" id="resetOrders">Hapus pencarian dan filter</button></div>
     </section>
+    <select id="boardJump" aria-label="Lompat ke status"></select>
     <section class="board-kanban" id="boardKanban" role="region" aria-label="Papan Kanban">
       <!-- Columns rendered by JS -->
     </section>
@@ -219,16 +220,16 @@
 
 
   </template>
-  <template id="view-public" data-title="reqord | Monitor" data-script="web/js/public.js?v=130">
-    <link rel="stylesheet" href="web/css/public.css?v=130">
-    <link rel="stylesheet" href="web/css/interface.css?v=130">
+  <template id="view-public" data-title="reqord | Monitor" data-script="web/js/public.js?v=131">
+    <link rel="stylesheet" href="web/css/public.css?v=131">
+    <link rel="stylesheet" href="web/css/interface.css?v=131">
   <main class="shell">
 
     <section class="intro">
       <div>
         <div class="eyebrow">MONITOR</div>
         <h1>Status pekerjaan</h1>
-        <p>Pemohon, judul, dan status terbaru. Data ini hanya bisa dibaca.</p>
+        <p>Hanya baca.</p>
       </div>
       <div class="intro-actions">
         <span class="live"><i class="sync-dot"></i><span id="liveState">Menghubungkan...</span></span>
@@ -280,9 +281,9 @@
     </footer>
   </main>
   </template>
-  <template id="view-summary" data-title="reqord | Ringkasan" data-script="web/js/summary.js?v=130">
-    <link rel="stylesheet" href="web/css/styles.css?v=130">
-    <link rel="stylesheet" href="web/css/interface.css?v=130">
+  <template id="view-summary" data-title="reqord | Ringkasan" data-script="web/js/summary.js?v=131">
+    <link rel="stylesheet" href="web/css/styles.css?v=131">
+    <link rel="stylesheet" href="web/css/interface.css?v=131">
   <main class="shell">
 
     <section class="intro">
@@ -331,7 +332,7 @@
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Pemohon</th><th>Total</th><th>Selesai</th><th>Diproses</th><th>Menunggu</th></tr>
+            <tr><th>Pemohon</th><th>Total</th><th>Selesai</th><th>Diproses</th><th>Menunggu</th><th>Dibatalkan</th></tr>
           </thead>
           <tbody id="requestorTable"></tbody>
         </table>

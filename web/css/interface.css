@@ -433,3 +433,83 @@ body .app-shell .table-filters,body .app-shell .table-filters select { min-width
   body .table-stack td select { min-width:0; max-width:100%; text-overflow:ellipsis; }
   body[data-view=public] .intro { margin-block:0; padding-block:8px; }
 }
+
+/* Shared view controls and feedback */
+body[data-view] main > .intro { padding-block: 16px 10px; }
+body[data-view] main > .toolbar :is(select,.filter-toggle,.search-wrap) { min-height:var(--ui-control); }
+body[data-view=public] main > .intro { display:flex; flex-flow:row nowrap; align-items:center; justify-content:space-between; gap:8px; }
+body[data-view=public] main > .intro .eyebrow { display:none; }
+body[data-view=public] main > .intro :is(p,.intro-actions,.live) { margin:0; padding:0; width:auto; }
+body[data-view=public] main > .intro p { font-size:var(--ui-meta); }
+body #editDialog .edit-form-footer, body #addDialog > .delete-actions {
+  position:sticky; bottom:0; z-index:4; background:white; border-top:1px solid var(--ui-line);
+}
+body :is(#editDialog,#addDialog) { scroll-padding-bottom:105px; }
+body dialog .field-error { display:block; grid-column:1/-1; color:#a13036; font-size:var(--ui-label); margin-top:3px; }
+body dialog input[aria-errormessage] { border-color:#be4348 !important; }
+#backupReminder.backup-recent { color:#306532; }
+#backupReminder:is(.backup-due,.backup-recent)::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; margin-right:5px; }
+body .calendar .calendar-day[aria-current=date] { box-shadow:inset 0 0 0 2px #507642; font-weight:700; }
+body .calendar .calendar-day[aria-pressed=true] { background:#345c30; color:white; }
+body .calendar .calendar-day[aria-current=date][aria-pressed=true] { box-shadow:inset 0 0 0 2px #9ac88c; }
+body .shell .summary-grid { align-items:stretch; }
+body .shell .summary-card { display:flex; flex-direction:column; justify-content:center; align-items:center; }
+.shell .summary-table .cancelled-cell { color:#80534b; }
+#activityList article:not(.expanded) :is(strong,small) { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#activityList article.expanded small { display:block; }
+#activityList .history-detail { min-height:32px; padding:2px 0; border:0; font-size:var(--ui-label); color:#395f2d; background:transparent; text-decoration:underline; }
+#activityList .history-detail[hidden], .board-column .board-column-content[hidden], #boardJump { display:none; }
+body .board-column-title .column-toggle {
+  display:flex; align-items:center; gap:6px; text-align:left; min-height:38px; padding:0;
+  color:inherit; font:inherit; background:transparent; border:none; cursor:pointer;
+}
+.column-toggle::before { content:""; width:6px; height:6px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); flex:none; margin:0 2px 3px; }
+.column-toggle[aria-expanded=false]::before { transform:rotate(-45deg); margin-bottom:0; }
+body .board-column .board-column-count { margin-inline:0; }
+body .board-column-header { gap:5px; padding-left:9px; }
+body .board-column { scroll-margin-top:168px; }
+@media(max-width:930px) {
+  .shell .summary-grid .summary-card:first-child { flex-direction:row; }
+  body #boardJump:not([hidden]) { display:block; width:100%; min-height:40px; border-radius:8px; padding:6px 10px; margin:4px 0 6px; font:inherit; background:white; border:1px solid var(--ui-line); color:inherit; }
+  body .board-column:has(.board-empty-state) { grid-column:1/-1; }
+}
+@media(min-width:768px) and (max-width:980px) {
+  body .app-shell>.table-stack .table-scroll :is(th,td) { padding-inline:4px !important; overflow-wrap:anywhere; }
+  body .table-stack td .custom-trigger { max-width:100%; min-width:0; }
+  body .shell .summary-table :is(th,td) { padding-inline:5px; }
+}
+@media(max-width:767px) {
+  body[data-view] main > .intro { padding-block:8px; }
+  body .shell .summary-table tbody td:nth-child(6)::before { content:'Dibatalkan'; }
+  body[data-view=public] .shell>.table-scroll tbody tr:has(.title-cell) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px;
+  }
+  body[data-view=public] .shell>.table-scroll tbody tr:has(.title-cell) td { padding:0; min-width:0; width:100%; }
+  body[data-view=public] .shell>.table-scroll tbody td:is(:first-child,:nth-child(2)) { grid-column:1/-1; }
+  body[data-view=public] .shell>.table-scroll tbody td:nth-child(n+3) { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+  body[data-view=public] .shell>.table-scroll tbody td::before { font:500 var(--ui-meta)/1.35 var(--ui-family); color:var(--ui-secondary); }
+  body .app-shell>.table-stack .table-scroll tbody tr:has(.title-cell) { gap:5px 8px; padding:10px; }
+  body .app-shell>.table-stack .table-scroll tbody tr td:nth-child(n+3):nth-child(-n+6) { gap:2px; border-bottom:0; }
+  body .app-shell>.table-stack .table-scroll tbody tr td::before { text-transform:none; font-size:var(--ui-meta); }
+  body .app-shell>.table-stack .table-scroll tbody tr td.title-cell { padding-bottom:6px; }
+  body .app-shell>.table-stack .table-heading p { display:none; }
+}
+@media(max-width:359px) and (min-width:320px) {
+  .workspace-header .view-tabs a[aria-label] span { display:block; font-size:10px; letter-spacing:-.25px; }
+  .workspace-header .view-tabs a svg { width:17px; height:17px; }
+}
+@media(max-height:440px) {
+  body #editDialog .edit-form-footer, body #addDialog > .delete-actions { position:static; }
+}
+
+@media(max-width:767px) {
+  body .shell .summary-table #requestorTable tr:has(.cancelled-cell) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  }
+  body .shell .summary-table #requestorTable tr:has(.cancelled-cell) td {
+    display:flex; justify-content:space-between; align-items:center; width:100%;
+    padding:4px; gap:4px; border:0; min-width:0;
+  }
+  body .shell .summary-table #requestorTable td:nth-child(-n+2) { grid-column:1/-1; }
+  body .shell .summary-table #requestorTable tr:has(.cancelled-cell) td::before { text-transform:none; font-size:var(--ui-meta); }
+}

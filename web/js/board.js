@@ -159,6 +159,31 @@
 
   const filterOrders = bindOrderFilters(viewRoot, renderBoard, escapeHtml, true);
 
+  const collapsed = new Set();
+  const jump = viewRoot.querySelector('#boardJump');
+  function toggleColumn(column, closed) {
+    const status = column.dataset.status;
+    if (closed) collapsed.add(status);
+    else collapsed.delete(status);
+    column.querySelector('.column-toggle').setAttribute('aria-expanded', String(!closed));
+    const list = column.querySelector('.board-column-content');
+    list.hidden = closed;
+    if (!closed) measureColumn(list);
+  }
+  jump.addEventListener('change', () => {
+    if (!jump.value) return;
+    const column = boardKanban.querySelector('[data-status="' + jump.value + '"]');
+    toggleColumn(column, false);
+    column.querySelector('.column-toggle').focus({preventScroll:true});
+    column.scrollIntoView({block:'start', behavior:'instant'});
+    jump.value = '';
+  });
+  boardKanban.addEventListener('click', event => {
+    const button = event.target.closest('.column-toggle');
+    if (button) toggleColumn(button.closest('.board-column'), button.getAttribute('aria-expanded') === 'true');
+  });
+  window.addEventListener('reqord-reset', () => collapsed.clear());
+
   function renderBoard() {
     syncRequestorColors(items);
     const filtered = filterOrders(items);
@@ -175,19 +200,23 @@
       if (byStatus[status]) byStatus[status].push(item);
     });
 
+    jump.hidden = noResults;
+    jump.innerHTML = '<option value="">Lompat ke status</option>' + groupOrder.map(status =>
+      '<option value="' + status + '">' + groups[status] + ' (' + byStatus[status].length + ')</option>'
+    ).join('');
     // Render columns
     boardKanban.innerHTML = groupOrder.map(status => {
       const statusItems = byStatus[status] || [];
       return `
         <article class="board-column" data-status="${status}" aria-label="${groups[status]}">
           <header class="board-column-header">
-            <h2 class="board-column-title">${status === 'waiting_brief' ? 'Waiting Brief<span> / Working Files</span>' : groups[status]}</h2>
+            <h2 class="board-column-title"><button type="button" class="column-toggle" aria-expanded="${!collapsed.has(status)}">${status === 'waiting_brief' ? 'Waiting Brief<span> / Working Files</span>' : groups[status]}</button></h2>
             <span class="board-column-count">${statusItems.length}</span>
             <button class="board-add-card" data-status="${status}" type="button" aria-label="Tambah ke ${groups[status]}" title="Tambah ke ${groups[status]}">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </header>
-          <div class="board-column-content" role="list">
+          <div class="board-column-content" role="list" ${collapsed.has(status) ? "hidden" : ""}>
             ${statusItems.length ? statusItems.map(renderCard).join('') : '<span class="board-empty-state">Belum ada pekerjaan</span>'}
           </div>
         </article>
@@ -204,12 +233,14 @@
   // Measure actual rows so wrapped titles and subitems count as one card each.
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
     const lists = new Set(entries.map(entry => entry.target.parentElement));
-    for (const list of lists) {
-      if (!list?.isConnected || list.children.length <= 5) continue;
-      const fifth = list.children[4];
-      list.style.maxHeight = (fifth.offsetTop + fifth.offsetHeight) + 'px';
-    }
+    for (const list of lists) measureColumn(list);
   }) : null;
+
+  function measureColumn(list) {
+    if (!list?.isConnected || list.hidden || list.children.length <= 5) return;
+    const fifth = list.children[4];
+    if (fifth.offsetHeight) list.style.maxHeight = (fifth.offsetTop + fifth.offsetHeight) + 'px';
+  }
 
   function limitCardLists() {
     sizes?.disconnect();
@@ -394,6 +425,7 @@
   }
 
   function openNewCardModal(status) {
+    toggleColumn(boardKanban.querySelector('.board-column[data-status="' + status + '"]'), false);
     viewRoot.openAdd(status);
   }
 

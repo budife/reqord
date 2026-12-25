@@ -151,13 +151,14 @@ function renderCharts() {
 function renderRequestorTable() {
   syncRequestorColors(items);
   const filtered = filterItemsByRange(items, currentTimeRange);
-  const byRequestor = {};
+  const byRequestor = Object.create(null);
   filtered.forEach(item => {
     const requestors = item.requestor ? item.requestor.split(',').map(r => r.trim()).filter(Boolean) : ['Unknown'];
     requestors.forEach(r => {
-      if (!byRequestor[r]) byRequestor[r] = { total: 0, done: 0, working: 0, pending: 0 };
+      if (!byRequestor[r]) byRequestor[r] = { total: 0, done: 0, working: 0, pending: 0, cancelled: 0 };
       byRequestor[r].total++;
-      if (item.status === 'done') byRequestor[r].done++;
+      if (item.status === 'cancelled') byRequestor[r].cancelled++;
+      else if (item.status === 'done') byRequestor[r].done++;
       else if (['working','draft_preview','revision','preview'].includes(item.status)) byRequestor[r].working++;
       else if (['new_request','waiting_brief'].includes(item.status)) byRequestor[r].pending++;
     });
@@ -175,9 +176,10 @@ function renderRequestorTable() {
         <td class="done-cell">${stats.done}</td>
         <td class="working-cell">${stats.working}</td>
         <td class="pending-cell">${stats.pending}</td>
+        <td class="cancelled-cell">${stats.cancelled}</td>
       </tr>
     `;}).join('');
-  viewRoot.querySelector('#' + 'requestorTable').innerHTML = rows || '<tr><td colspan="5" style="text-align:center">Belum ada data</td></tr>';
+  viewRoot.querySelector('#' + 'requestorTable').innerHTML = rows || '<tr><td colspan="6" style="text-align:center">Belum ada data</td></tr>';
 }
 
 const STORAGE_KEY = 'reqord-request-work-orders';

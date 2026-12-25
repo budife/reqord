@@ -42,6 +42,11 @@ function start(name) {
 // The shared List form logs activity asynchronously. Kanban must read the new log.
 {
   const form = start('app');
+  form.run("chooseRequestor('Dian')");
+  assert.equal(form.element('#requestorInput').value, 'Dian');
+  form.element('#requestorInput').value = 'Dian, ';
+  form.run("chooseRequestor('Rani')");
+  assert.equal(form.element('#requestorInput').value, 'Dian, Rani');
   const jobs = [];
   form.ctx.queueMicrotask = fn => jobs.push(fn);
   let log;
@@ -131,6 +136,13 @@ assert.equal(board.match(/class="board-add-card"/g).length, 8);
 assert.doesNotMatch(board, /data-status="(?:on_hold|daily)"/);
 assert.ok(board.includes('Hari ini') && board.includes('Besok'));
 assert.ok(!board.includes('Tanggal masuk:'));
+assert.equal(board.match(/class="column-toggle"/g).length, 8);
+storage[key] = JSON.stringify(['new_request','done','working','cancelled'].map((status,id) => ({
+  id: String(id + 1), title:'Job '+id, requestor:'Rani', status, requestDate:day(0), date:day(1)
+})));
+const summary = start('summary').element('#requestorTable').innerHTML;
+assert.match(summary, /class="cancelled-cell">1</);
+assert.deepEqual([...summary.matchAll(/<td[^>]*>(\d+)<\/td>/g)].map(match => Number(match[1])), [4,1,1,1,1]);
 console.log('Local runtime checks passed');
 const XLSX = require('../web/vendor/xlsx.full.min.js');
 const sample = [{Title: 'Local test', Requestor: 'Tester', Status: 'Working', Team: 'Studio'}];
