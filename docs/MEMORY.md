@@ -1,5 +1,9 @@
 # AI Memory
 
+## 2026-12-26 · Codex · GitHub Pages
+
+Build menghasilkan index.html statis di root dan Reqord.html portabel. Hanya serve.js menandai storage.js dengan data-storage SQLite. GitHub Pages memakai IndexedDB. launch.js mengalihkan tautan lama ke root dan mempertahankan parameter tampilan. Simulasi Chrome lulus uji tambah, reload dan ekspor XLSX.
+
 ## 2026-12-26 · Codex · Pemeriksaan sebelum push
 
 Chrome mereproduksi hilangnya aktivitas tambah setelah edit pertama di Kanban. web/js/app.js menunggu antrean aktivitas sebelum refresh Kanban. test/local-runtime.test.js menguji urutannya. scripts/build-standalone.js dan test/standalone.test.js menyeragamkan akhir baris untuk Windows dan Unix. Reqord.html dibuat ulang. Chrome mempertahankan kedua aktivitas dan 14 tes lulus.

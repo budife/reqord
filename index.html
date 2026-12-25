@@ -1,10 +1,396 @@
-<!doctype html>
-<html lang="id">
+<!DOCTYPE html>
+<html lang="id" data-assets="web/">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=web/index.html">
-  <title>REQORD | REQORD</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>REQORD Lokal</title>
+  <link rel="icon" href="web/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="web/css/navigation.css">
+  <script src="web/js/release-notes.js" defer></script>
+  <script src="web/js/storage.js?v=2" defer></script>
+  <script src="web/js/orders.js" defer></script>
+  <script src="web/js/calendar.js" defer></script>
+  <script src="web/js/launch.js?v=2" defer></script>
 </head>
-<body><a href="web/index.html">Buka REQORD</a></body>
+<body>
+
+  <header class="workspace-header">
+    <a class="reqord-home" href="?view=index" aria-label="reqord"><img src="web/favicon.svg?v=2" width="36" height="36" alt=""><span>reqord</span></a>
+    <nav class="view-tabs" aria-label="Menu utama">
+      <a href="?view=summary"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h3v10zM11 20V4h3v16zM18 20v-7h3v7z"/></svg><span>Dashboard</span></a>
+      <a href="?view=index"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 9v11"/></svg><span>Work Orders</span></a>
+      <a href="?view=calendar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/></svg><span>Calendar</span></a>
+      <a href="?view=public"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Monitor</span></a>
+      <a href="?view=history"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Riwayat</span></a>
+      <a href="?view=data" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 1 3-1 2 4-3 3 2 3-2 4-3-1-2 1-1 3h-4l-1-3-3-1-3 1-2-4 2-3-2-3 2-4 3 1 3-1z"/></svg><span>Settings</span></a>
+    </nav>
+    <span class="local-indicator">Lokal</span>
+  </header>
+  <p id="storageWarning" role="alert" hidden></p>
+  <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
+  <template id="view-index" data-title="reqord | Work Orders" data-script="web/js/app.js?v=120">
+    <link rel="stylesheet" href="web/css/styles.css?v=137">
+    <link rel="stylesheet" href="web/css/workspace.css">
+    <link rel="stylesheet" href="web/css/interface.css">
+  <main class="calendar" hidden aria-label="Kalender deadline">
+    <header class="calendar-head">
+      <div><h1>Calendar</h1><p id="monthStats"></p></div>
+      <div class="month-picker">
+        <button type="button" id="today">Hari ini</button>
+        <button type="button" id="prevMonth" aria-label="Bulan sebelumnya">‹</button>
+        <strong id="monthTitle" aria-live="polite"></strong>
+        <button type="button" id="nextMonth" aria-label="Bulan berikutnya">›</button>
+      </div>
+    </header>
+    <div class="calendar-layout">
+      <section class="month-grid" aria-label="Tanggal deadline"></section>
+      <section class="agenda"><h2 id="agendaTitle"></h2><div id="agendaItems"></div></section>
+    </div>
+  </main>
+  <main class="app-shell">
+
+     <section class="intro"><div><h1>Work Orders</h1><nav class="order-switch" aria-label="Tampilan Work Orders">
+      <a href="?view=index"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 9v11"/></svg><span>List</span></a>
+      <a href="?view=board"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v13H4zM10 5h4v8h-4zM16 5h4v15h-4z"/></svg><span>Kanban</span></a>
+      </nav></div><div class="intro-actions"><div class="intro-status" id="introStatus"><i class="sync-dot" aria-hidden="true"></i><span class="result-count" id="resultCount">0 of 0</span><span class="intro-status-sep" aria-hidden="true"></span><span class="save-state" id="saveState">Siap</span></div><button class="auth-only" id="addWorkOrderButton" type="button">+ Tambah</button></div></section>
+
+    <section class="toolbar"><div class="search-wrap"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><input id="searchInput" type="search" aria-label="Cari judul atau requestor" placeholder="Cari judul atau requestor"></div><button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="tableFilters" aria-label="Buka filter"><span class="filter-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></span><span class="filter-toggle-label">Filter</span><span class="filter-count" id="filterCount" hidden>0</span></button><div class="table-filters" id="tableFilters"><select id="statusFilter" aria-label="Filter status"><option value="all">Semua status</option><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select><select id="priorityFilter" aria-label="Filter priority"><option value="all">Semua prioritas</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select><select id="sortFilter" aria-label="Sort work orders"><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="target">Target done</option><option value="priority">Priority</option></select><select id="monthFilter" aria-label="Filter month"><option value="all">Semua bulan</option></select><select id="requestorFilter" aria-label="Filter requestor"><option value="all">Semua requestor</option></select></div><input id="jsonFileInput" type="file" accept=".json" hidden><input id="excelFileInput" type="file" accept=".xlsx,.xls" hidden></section>
+
+    <section class="order-empty" id="orderEmpty" hidden>
+      <svg viewBox="0 0 160 110" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="80" cy="98" rx="59" ry="5" fill="#e6eddd"/>
+        <g stroke="#548044" stroke-width="2">
+          <rect x="38" y="20" width="64" height="74" rx="8" fill="#dceec9" transform="rotate(-12 70 57)"/>
+          <rect x="54" y="18" width="66" height="78" rx="8" fill="white"/>
+          <rect x="72" y="12" width="30" height="13" rx="5" fill="#c9e49f"/>
+          <path d="M66 42l3 3 6-7m-9 22 3 3 6-7" stroke-width="3"/>
+          <path d="M83 42h24M83 60h18M83 78h12" stroke="#a7bd98" stroke-width="4"/>
+          <circle cx="70" cy="78" r="4"/>
+          <path d="M23 40v10m-5-5h10m108-23v12m-6-6h12"/>
+        </g>
+        <circle cx="118" cy="82" r="17" fill="#356337"/>
+        <path d="M111 82h14m-7-7v14" stroke="white" stroke-width="3"/>
+      </svg>
+      <h2 id="emptyTitle" role="status"></h2>
+      <p id="emptyHint"></p>
+      <div class="empty-actions">
+        <button type="button" id="firstOrder">+ Tambah work order</button>
+        <a href="?view=data">Impor data</a>
+        <button type="button" id="resetOrders">Hapus pencarian dan filter</button>
+      </div>
+    </section>
+    <section class="table-stack">
+      <article class="table-panel glass" data-status="new_request"><div class="table-heading"><div><span class="table-marker marker-new_request"></span><h2>New Request</h2><span class="table-count" id="new_requestCount">0</span><p>Baru masuk, belum dibahas</p></div><span class="table-state">New Request</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="new_requestTable"></tbody></table></div><div class="table-empty" id="new_requestEmpty">Belum ada New Request.</div></article>
+      <article class="table-panel glass" data-status="waiting_brief"><div class="table-heading"><div><span class="table-marker marker-waiting_brief"></span><h2>Waiting Brief / Working Files</h2><span class="table-count" id="waiting_briefCount">0</span><p>Menunggu brief atau aset/working files dari requestor</p></div><span class="table-state">Waiting Brief / Working Files</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="waiting_briefTable"></tbody></table></div><div class="table-empty" id="waiting_briefEmpty">Belum ada Waiting Brief.</div></article>
+      <article class="table-panel glass" data-status="working"><div class="table-heading"><div><span class="table-marker marker-working"></span><h2>Working</h2><span class="table-count" id="workingCount">0</span><p>Sedang dikerjakan</p></div><span class="table-state">Working</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="workingTable"></tbody></table></div><div class="table-empty" id="workingEmpty">Belum ada Working.</div></article>
+      <article class="table-panel glass" data-status="draft_preview"><div class="table-heading"><div><span class="table-marker marker-draft_preview"></span><h2>1st Draft</h2><span class="table-count" id="draft_previewCount">0</span><p>Draft awal dikirim untuk dicek</p></div><span class="table-state">1st Draft</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="draft_previewTable"></tbody></table></div><div class="table-empty" id="draft_previewEmpty">Belum ada 1st Draft.</div></article>
+      <article class="table-panel glass" data-status="revision"><div class="table-heading"><div><span class="table-marker marker-revision"></span><h2>In Revision</h2><span class="table-count" id="revisionCount">0</span><p>Revisi berdasarkan feedback</p></div><span class="table-state">In Revision</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="revisionTable"></tbody></table></div><div class="table-empty" id="revisionEmpty">Belum ada In Revision.</div></article>
+      <article class="table-panel glass" data-status="preview"><div class="table-heading"><div><span class="table-marker marker-preview"></span><h2>Preview</h2><span class="table-count" id="previewCount">0</span><p>Final preview / approval sebelum selesai</p></div><span class="table-state">Preview</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="previewTable"></tbody></table></div><div class="table-empty" id="previewEmpty">Belum ada Preview.</div></article>
+      <article class="table-panel glass" data-status="done"><div class="table-heading"><div><span class="table-marker marker-done"></span><h2>Done</h2><span class="table-count" id="doneCount">0</span><p>Selesai</p></div><span class="table-state">Done</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="doneTable"></tbody></table></div><div class="table-empty" id="doneEmpty">Belum ada Done.</div></article>
+      <article class="table-panel glass" data-status="on_hold"><div class="table-heading"><div><span class="table-marker marker-on_hold"></span><h2>On Hold</h2><span class="table-count" id="on_holdCount">0</span><p>Ditunda sementara</p></div><span class="table-state">On Hold</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="on_holdTable"></tbody></table></div><div class="table-empty" id="on_holdEmpty">Belum ada On Hold.</div></article>
+      <article class="table-panel glass" data-status="cancelled"><div class="table-heading"><div><span class="table-marker marker-cancelled"></span><h2>Cancelled</h2><span class="table-count" id="cancelledCount">0</span><p>Dibatalkan</p></div><span class="table-state">Cancelled</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="cancelledTable"></tbody></table></div><div class="table-empty" id="cancelledEmpty">Belum ada Cancelled.</div></article>
+      <article class="table-panel glass" data-status="daily"><div class="table-heading"><div><span class="table-marker marker-daily"></span><h2>Daily</h2><span class="table-count" id="dailyCount">0</span><p>Pekerjaan rutin / berulang</p></div><span class="table-state">Daily</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="dailyTable"></tbody></table></div><div class="table-empty" id="dailyEmpty">Belum ada Daily.</div></article>
+               </section>
+           <dialog id="addDialog" class="delete-dialog add-dialog">
+      <div class="delete-modal-head"><span class="delete-warning">+</span><div><span class="eyebrow">NEW WORK ORDER</span><h2>Tambah work order</h2></div><button type="button" class="modal-close" id="closeAddDialog" aria-label="Tutup">×</button></div>
+      <div class="dialog-content add-form-grid">
+        <label class="edit-field field-title" id="titleField" for="titleInput">Title<div class="field-input-wrap"><input id="titleInput" type="text" required placeholder="Judul work order" autocomplete="off"><div id="titleSuggestions" class="title-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="requestorField" for="requestorInput">Requestor<div class="field-input-wrap"><input id="requestorInput" type="text" required placeholder="Nama requestor, pisahkan koma untuk banyak" autocomplete="off"><div id="requestorSuggestions" class="requestor-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="teamField" for="teamInput">Team<div class="field-input-wrap"><input id="teamInput" type="text" placeholder="Nama team (opsional), bebas diisi" autocomplete="off"><div id="teamSuggestions" class="requestor-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="statusField">Status<select id="addStatus"><option value="new_request" selected>New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
+        <label class="edit-field" id="priorityField">Priority<select id="addPriority" data-tone="normal"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select></label>
+      </div>
+      <div class="delete-actions"><button class="secondary-button" id="cancelAddDialog" type="button">Batal</button><button class="primary-button" id="submitAddDialog" type="button" data-default-text="Tambah">Tambah</button></div>
+    </dialog>
+    <footer><span><i class="sync-dot"></i> Tersimpan otomatis secara lokal</span><span class="mono">reqord · WORK ORDERS</span><span class="app-version">reqord v0.7.0</span><span class="maker-credit">crafted by <button class="maker-trigger" id="makerButton" type="button" aria-label="Meet the maker">budife.psd</button></span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <section hidden id="settingsDialog" class="workspace-page" aria-labelledby="dataTitle">
+    <header><h2 id="dataTitle">Data &amp; backup</h2></header>
+    <div class="local-body">
+      <div class="local-info"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0M3 6v12c0 5 18 5 18 0V6M3 12c0 5 18 5 18 0"/></svg><div><strong id="dataMetaCount"></strong><small id="dataMetaSync"></small></div></div>
+      <h3>Ekspor</h3>
+      <div class="transfer-row" id="folderBackup" hidden><span>Backup ke folder<small id="folderStatus" role="status">Ingat folder untuk backup otomatis.</small></span><button id="chooseFolder">Pilih folder</button><button id="forgetFolder" hidden>Lupakan</button></div>
+      <div class="transfer-row"><span>Backup lengkap<small>Pekerjaan dan riwayat</small></span><button id="dataExportJSONBtn">Unduh JSON</button></div>
+      <div class="transfer-row"><span>Tabel Excel<small>Kolom utama</small></span><button id="dataExportExcelBtn">Unduh XLSX</button></div>
+      <h3>Impor dan pemulihan</h3>
+      <p>Impor mengganti data setelah konfirmasi. Simpan JSON dahulu.</p>
+      <div class="transfer-row"><span>Dari file<small>Gunakan file tepercaya</small></span><button id="dataImportBtn" aria-label="Impor JSON">JSON</button><button id="importExcelBtn" aria-label="Impor Excel">Excel</button></div>
+      <div class="transfer-row"><span>Backup otomatis<small id="restoreBackupInfo"></small></span><button id="settingsRestoreBackup">Pulihkan</button></div>
+    </div>
+  </section>
+  <dialog id="deleteDialog" class="delete-dialog">
+    <div class="delete-modal-head"><span class="delete-warning">!</span><div><span class="eyebrow">PERMANENT ACTION</span><h2>Hapus work order?</h2></div><button type="button" class="modal-close" id="closeDeleteButton" aria-label="Tutup konfirmasi delete">×</button></div>
+    <p class="delete-copy">Work order ini akan dihapus permanen.</p>
+    <p class="delete-confirm-label">Ketik <strong>saya sudah pikirin</strong> untuk melanjutkan.</p>
+    <input id="deleteConfirmInput" type="text" class="delete-confirm-input" autocomplete="off" placeholder="saya sudah pikirin" aria-label="Konfirmasi delete">
+    <div class="delete-actions"><button type="button" class="secondary-button" id="cancelDeleteButton">Batal</button><button type="button" class="delete-confirm-button" id="confirmDeleteButton" disabled>Hapus permanen</button></div>
+  </dialog>
+  <dialog id="confirmDialog" class="delete-dialog confirm-dialog">
+    <div class="delete-modal-head"><span class="delete-warning" aria-hidden="true">?</span><div><span class="eyebrow" id="confirmDialogEyebrow">CONFIRM</span><h2 id="confirmDialogTitle">Yakin?</h2></div><button type="button" class="modal-close" id="closeConfirmButton" aria-label="Tutup konfirmasi">×</button></div>
+    <p class="delete-copy" id="confirmDialogMessage"></p>
+    <div class="delete-actions"><button type="button" class="secondary-button" id="cancelConfirmButton">Batal</button><button type="button" class="delete-confirm-button" id="acceptConfirmButton">Ya, lanjutkan</button></div>
+  </dialog>
+  <dialog id="editDialog" class="delete-dialog edit-dialog">
+    <div class="delete-modal-head"><span class="delete-warning edit-warning">✎</span><div><span class="eyebrow">WORK ORDER DETAILS</span><h2>Edit work order</h2></div><button type="button" class="modal-close" id="closeEditButton" aria-label="Tutup work order details">×</button></div>
+    <form id="editForm">
+      <div class="dialog-content edit-form-grid">
+        <label class="edit-field field-title" id="editTitleField">Title<div class="field-input-wrap"><input id="editTitleInput" type="text" required><div id="editTitleSuggestions" class="requestor-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="editRequestorField" for="editRequestorInput">Requestor<div class="field-input-wrap"><input id="editRequestorInput" type="text" required placeholder="Nama requestor, pisahkan koma untuk banyak" autocomplete="off"><div id="editRequestorSuggestions" class="requestor-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="editTeamField" for="editTeamInput">Team<div class="field-input-wrap"><input id="editTeamInput" type="text" placeholder="Nama team (opsional), bebas diisi" autocomplete="off"><div id="editTeamSuggestions" class="requestor-suggestions" hidden></div></div></label>
+        <label class="edit-field" id="editStatusField">Status<select id="editStatus"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
+        <label class="edit-field" id="editPriorityField">Priority<select id="editPriority" data-tone="normal"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select></label>
+        <label class="edit-field" id="editRequestDateField">Request date<input id="editRequestDateInput" type="datetime-local" aria-label="Request date"></label>
+        <label class="edit-field" id="editDeadlineField">Deadline<input id="editDeadlineInput" type="date" aria-label="Deadline"></label>
+        <label class="edit-field field-note" id="editNoteField">Catatan<textarea id="editNoteInput" rows="2" placeholder="Contoh: Revisi karena menunggu feedback client..."></textarea></label>
+      </div>
+      <div class="edit-form-footer"><button type="button" class="modal-delete-link admin-only" id="deleteFromEditButton">Hapus work order</button><div class="delete-actions"><button type="button" class="secondary-button" id="cancelEditButton">Batal</button><button class="primary-button" id="saveEditButton" type="submit">Simpan perubahan</button></div></div>
+    </form>
+  </dialog>
+  <dialog id="noteDialog" class="delete-dialog note-dialog">
+    <div class="delete-modal-head"><span class="delete-warning note-warning">✎</span><div><span class="eyebrow">WORK ORDER NOTE</span><h2 id="noteDialogTitle">Catatan</h2></div><button type="button" class="modal-close" id="closeNoteButton" aria-label="Tutup catatan">×</button></div>
+    <div class="note-content"><p id="noteDialogBody">Belum ada catatan untuk work order ini.</p></div>
+    <div class="delete-actions"><button type="button" class="secondary-button admin-only" id="editNoteButton">Edit catatan</button></div>
+  </dialog>
+  <dialog id="profileDialog" class="profile-dialog">
+    <div class="profile-modal-head"><div><span class="eyebrow">BUDIFE.PSD</span><h2>Meet the maker</h2></div><button type="button" class="modal-close" id="closeProfileButton" aria-label="Tutup maker panel">×</button></div>
+    <nav class="maker-tabs" aria-label="Maker menu"><button type="button" class="maker-tab active" data-maker-tab="profile">Profile</button><button type="button" class="maker-tab" data-maker-tab="recent">Recent changes</button></nav>
+    <section class="maker-content" data-maker-content="profile"><div class="profile-identity"><span class="profile-avatar profile-avatar-large">BI</span><div><h3>Budi Indra Ilham</h3><a href="https://www.linkedin.com/in/budife/" target="_blank" rel="noreferrer">linkedin.com/in/budife/ ↗</a></div></div><div class="profile-workspace"><span class="workspace-dot"></span><div><small>WORKSPACE</small><strong>reqord / Work order manager</strong></div></div><p class="maker-bio">Building thoughtful tools for turning everyday work into a clearer system.</p></section>
+    <section class="maker-content" data-maker-content="recent" hidden><div class="maker-changelog"><span class="eyebrow">WHAT'S NEW</span><h3>Recent changes</h3><div class="changelog-meta"><strong>v0.7.0</strong><span>Updated · 8 Des 2026</span></div><div class="changelog-group"><label class="recent-date-label" for="recentDateSelect">Tanggal update</label><select id="recentDateSelect" class="recent-date-select" aria-label="Pilih tanggal update"></select><div id="recentReleaseDetail" class="recent-release-detail"><p>Memuat update terbaru…</p></div></div><small>Riwayat lengkap tersedia di <code>CHANGELOG.md</code> pada repository GitHub.</small></div></section>
+    <div class="profile-footer"><span><i class="sync-dot"></i> reqord v0.7.0</span><span>Made thoughtfully</span></div>
+  </dialog>
+  <section hidden id="activityPanel" class="workspace-page" aria-labelledby="activityTitle">
+    <header><h2 id="activityTitle">Riwayat aktivitas</h2></header>
+    <div class="local-body">
+      <input type="search" id="historySearch" aria-label="Cari aktivitas" placeholder="Cari judul, requestor, atau aktivitas">
+      <p id="historyCount" role="status"></p>
+      <div id="activityList"></div>
+      <nav id="historyPages" aria-label="Halaman riwayat" hidden>
+        <button id="previousHistory" type="button">Sebelumnya</button>
+        <button id="moreHistory" type="button">Berikutnya</button>
+      </nav>
+    </div>
+  </section>
+  </template>
+  <template id="view-board" data-title="reqord | Kanban" data-script="web/js/board.js">
+    <link rel="stylesheet" href="web/css/styles.css">
+    <link rel="stylesheet" href="web/css/workspace.css">
+    <link rel="stylesheet" href="web/css/board.css">
+    <link rel="stylesheet" href="web/css/interface.css">
+  <main class="app-shell board-shell">
+
+    <div id="orderControls"></div>
+
+    <section class="order-empty no-match" id="boardNoResults" hidden>
+      <h2 role="status">Tidak ada hasil</h2>
+      <p>Coba kata kunci lain atau ubah filter.</p>
+      <div class="empty-actions"><button type="button" id="resetOrders">Hapus pencarian dan filter</button></div>
+    </section>
+    <section class="board-kanban" id="boardKanban" role="region" aria-label="Kanban board">
+      <!-- Columns rendered by JS -->
+    </section>
+
+    <footer>
+      <span><i class="sync-dot"></i> Geser kartu untuk mengubah status · Klik untuk mengedit</span>
+      <span class="mono">reqord · KANBAN</span>
+      <span class="app-version">reqord v0.7.0</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- Card Detail Modal -->
+  <dialog id="cardModal" class="delete-dialog edit-dialog">
+    <div class="delete-modal-head">
+      <span class="delete-warning edit-warning">✎</span>
+      <div><span class="eyebrow">WORK ORDER DETAILS</span><h2 id="modalTitle">Edit work order</h2></div>
+      <button class="modal-close" id="closeModalBtn" aria-label="Tutup">×</button>
+    </div>
+    <form id="cardForm">
+      <input type="hidden" id="modalId">
+      <div class="dialog-content edit-form-grid modal-fields">
+        <div class="edit-field field-title"><label for="modalTitleInput">Title</label>
+          <input id="modalTitleInput" autocomplete="off" required>
+          <div class="board-suggestions" id="boardTitles" hidden></div>
+        </div>
+        <div class="edit-field field-title"><label for="modalRequestorInput">Requestor</label>
+          <input id="modalRequestorInput" autocomplete="off" placeholder="Pisahkan beberapa nama dengan koma" required>
+          <div class="board-suggestions" id="boardNames" hidden></div>
+        </div>
+        <label class="edit-field">
+          Status
+          <select id="modalStatusSelect"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select>
+        </label>
+        <label class="edit-field">
+          Priority
+          <select id="modalPrioritySelect">
+            <option value="urgent">Urgent</option><option value="high">High</option>
+            <option value="normal" selected>Normal</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <label class="edit-field">Request date<input id="modalRequestDate" type="datetime-local"></label>
+        <label class="edit-field">Deadline<input id="modalTargetDone" type="date"></label>
+        <label class="edit-field field-note">Catatan<textarea id="modalNote" rows="2" placeholder="Catatan tambahan..."></textarea></label>
+        <label class="edit-field field-note">Subitems
+          <div id="modalSubitemList" class="edit-subitem-list"></div>
+          <input id="modalSubitemInput" placeholder="Tambah subitem lalu tekan Enter" autocomplete="off" aria-label="Tambah subitem">
+        </label>
+      </div>
+      <div class="edit-form-footer">
+        <button class="modal-delete-link" id="deleteFromModalBtn" type="button">Hapus work order</button>
+        <div class="delete-actions">
+          <button class="secondary-button" id="cancelModalBtn" type="button">Batal</button>
+          <button class="primary-button" type="submit">Simpan perubahan</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="deleteModal" class="delete-dialog confirm-dialog">
+    <div class="delete-modal-head">
+      <span class="delete-warning" aria-hidden="true">!</span>
+      <div><span class="eyebrow">PERMANENT ACTION</span><h2>Hapus work order?</h2></div>
+      <button class="modal-close" id="closeDeleteModalBtn" aria-label="Tutup">×</button>
+    </div>
+    <p class="delete-copy">Work order ini akan dihapus permanen.</p>
+    <p class="delete-confirm-label">Ketik <strong>saya sudah pikirin</strong> untuk melanjutkan.</p>
+    <input id="deleteConfirmInput" class="delete-confirm-input" autocomplete="off" placeholder="saya sudah pikirin" aria-label="Konfirmasi delete">
+    <div class="delete-actions">
+      <button class="secondary-button" id="cancelDeleteModalBtn">Batal</button>
+      <button class="delete-confirm-button" id="confirmDeleteModalBtn" disabled>Hapus permanen</button>
+    </div>
+  </dialog>
+
+
+  </template>
+  <template id="view-public" data-title="reqord | Monitor" data-script="web/js/public.js?v=119">
+    <link rel="stylesheet" href="web/css/public.css?v=23">
+    <link rel="stylesheet" href="web/css/interface.css">
+  <main class="shell">
+
+    <section class="intro">
+      <div>
+        <div class="eyebrow">MONITOR</div>
+        <h1>Status work order</h1>
+        <p>Requestor, judul, dan status terbaru. Data ini hanya bisa dibaca.</p>
+      </div>
+      <div class="intro-actions">
+        <span class="live"><i class="sync-dot"></i><span id="liveState">Menghubungkan...</span></span>
+
+
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-wrap"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><input id="searchInput" type="search" placeholder="Cari requestor atau judul..."></div>
+      <button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="tableFilters" aria-label="Buka filter"><span class="filter-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></span><span class="filter-toggle-label">Filter</span><span class="filter-count" id="filterCount" hidden>0</span></button>
+      <div class="table-filters" id="tableFilters">
+      <select id="statusFilter" aria-label="Filter status">
+        <option value="all">Semua status</option>
+        <option value="new_request">New Request</option>
+        <option value="waiting_brief">Waiting Brief / Working Files</option>
+        <option value="working">Working</option>
+        <option value="draft_preview">1st Draft</option>
+        <option value="revision">In Revision</option>
+        <option value="preview">Preview</option>
+        <option value="done">Done</option>
+        <option value="on_hold">On Hold</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="daily">Daily</option>
+      </select>
+      <select id="monthFilter" aria-label="Filter bulan"><option value="all">Semua bulan</option></select>
+      </div>
+      <span class="result-count" id="resultCount">0 work orders</span>
+    </section>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Requestor</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Request Date</th>
+            <th>Deadline</th>
+          </tr>
+        </thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <button type="button" id="loadMoreButton" class="load-more-button" hidden>Show more</button>
+
+    <footer>
+      <span><i class="sync-dot"></i> Tampilan baca saja</span>
+      <span class="mono">reqord · MONITOR</span>
+    </footer>
+  </main>
+  </template>
+  <template id="view-summary" data-title="reqord | Dashboard" data-script="web/js/summary.js?v=119">
+    <link rel="stylesheet" href="web/css/styles.css?v=134">
+    <link rel="stylesheet" href="web/css/interface.css">
+  <main class="shell">
+
+    <section class="intro">
+      <div>
+        <div class="eyebrow">RINGKASAN PEKERJAAN</div>
+        <h1>Dashboard</h1>
+        <p>Status, prioritas, dan perkembangan pekerjaan.</p>
+      </div>
+      <div class="intro-actions">
+        <span class="live"><i class="sync-dot"></i><span id="liveState">Menghubungkan...</span></span>
+        <select id="timeRangeFilter" aria-label="Filter rentang waktu">
+          <option value="1">1 bulan terakhir</option>
+          <option value="3">3 bulan terakhir</option>
+          <option value="6" selected>6 bulan terakhir</option>
+          <option value="9">9 bulan terakhir</option>
+          <option value="12">12 bulan terakhir</option>
+          <option value="24">24 bulan terakhir</option>
+          <option value="all">Semua waktu</option>
+        </select>
+
+
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summaryGrid">
+      <!-- Cards injected by JS -->
+    </section>
+
+    <details class="dashboard-section" open><summary>Grafik pekerjaan</summary><section class="summary-charts">
+      <div class="chart-card">
+        <h3>Per Status</h3>
+        <div class="chart-bars" id="statusBars"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Per Prioritas</h3>
+        <div class="chart-bars" id="priorityBars"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Per Bulan (6 terakhir)</h3>
+        <div class="chart-bars" id="monthBars"></div>
+      </div>
+    </section>
+
+    </details><details class="dashboard-section" open><summary>Top Requestor</summary><section class="summary-table">
+      <h3>Top Requestor</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Requestor</th><th>Total</th><th>Done</th><th>Working</th><th>Pending</th></tr>
+          </thead>
+          <tbody id="requestorTable"></tbody>
+        </table>
+      </div>
+    </section></details>
+
+    <footer>
+      <span><i class="sync-dot"></i> Data dari reqord</span>
+      <span class="mono">reqord · DASHBOARD</span>
+    </footer>
+  </main>
+  </template>
+</body>
 </html>

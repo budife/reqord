@@ -10,6 +10,7 @@ function check(url, expected) {
           if (expected === 404) assert.equal(body, undefined);
           else {
             assert.ok(body.length);
+            if (url === '/') assert.match(body.toString(), /data-storage="sqlite"/);
             assert.equal(this.headers['Cache-Control'], 'no-store');
             assert.equal(this.headers['X-Content-Type-Options'], 'nosniff');
             assert.equal(this.headers['Referrer-Policy'], 'no-referrer');

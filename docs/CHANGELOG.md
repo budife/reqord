@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- GitHub Pages membuka aplikasi langsung di /reqord/ dengan IndexedDB tanpa memerlukan server lokal.
+
 - Riwayat pembuatan kartu Kanban tetap tersimpan jika kartu langsung diedit. Hasil build HTML konsisten lintas sistem operasi.
 
 - Kanban memakai formulir tambah yang sama dengan List. Status mengikuti kolom. Tampilan kecil memakai dua kolom untuk status kosong, detail Dashboard yang dapat dibuka dan Settings ringkas.

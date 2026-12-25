@@ -93,3 +93,21 @@ test('reload reuses a saved folder and asks for permission only on a click', asy
   await button.click();
   assert.equal(stored, null);
 });
+
+test('Pages runs at the project root with browser storage and relative assets', () => {
+  const html = fs.readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(html, bundle.staticPage());
+  assert.doesNotMatch(html, /http-equiv="refresh"|data-storage="sqlite"/i);
+  assert.match(html, /data-assets="web\/"/);
+  for (const [, asset] of html.matchAll(/(?:src|href|data-script)="([^"?]+)/g)) {
+    if (asset.startsWith('https://')) continue;
+    assert.ok(asset.startsWith('web/') && fs.existsSync(asset), asset);
+  }
+  const storage = fs.readFileSync('web/js/storage.js', 'utf8');
+  for (const mode of [undefined, 'sqlite']) {
+    const disk = require('node:vm').runInNewContext(storage + '\nreqordStore.disk', {
+      document: { currentScript: { dataset: { storage: mode } } }
+    });
+    assert.equal(disk, mode === 'sqlite');
+  }
+});

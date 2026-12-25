@@ -1,7 +1,7 @@
 // One transaction per batch keeps edits, activity and rolling backups together.
 // Views read a shared in-memory snapshot, populated before the first panel loads.
 const reqordStore = (() => {
-  const disk = location.protocol !== 'file:';
+  const disk = document.currentScript?.dataset.storage === 'sqlite';
   const table = 'workspace';
   const orders = 'reqord-request-work-orders';
   const activities = 'reqord-activities';

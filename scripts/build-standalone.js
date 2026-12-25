@@ -18,5 +18,15 @@ function bundle() {
     });
 }
 
-if (require.main === module) fs.writeFileSync(path.join(root, 'Reqord.html'), bundle());
+function staticPage() {
+  return read('index.html').toString()
+    .replace('<html lang="id">', '<html lang="id" data-assets="web/">')
+    .replace(/((?:src|href|data-script)=")(?=js\/|css\/|favicon\.svg)/g, '$1web/');
+}
+
+if (require.main === module) {
+  fs.writeFileSync(path.join(root, 'Reqord.html'), bundle());
+  fs.writeFileSync(path.join(root, 'index.html'), staticPage());
+}
+bundle.staticPage = staticPage;
 module.exports = bundle;

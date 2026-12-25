@@ -33,6 +33,10 @@ function serve(req, res) {
         "img-src 'self' data:", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"
       ].join('; ')
     });
+    // Only the local server provides the SQLite endpoint.
+    if (file === 'index.html') {
+      data = data.toString().replace('<script src="js/storage.js', '<script data-storage="sqlite" src="js/storage.js');
+    }
     res.end(data);
   });
 }

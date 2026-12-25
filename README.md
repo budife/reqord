@@ -6,11 +6,13 @@ reqord adalah aplikasi work order tracker **manual** — pengguna menambah work 
 
 ## Jalankan lokal (v0.7.0)
 
+Buka [Reqord di GitHub Pages](https://budife.github.io/reqord/) tanpa server lokal. Data tersimpan di IndexedDB untuk profil dan alamat situs tersebut. Gunakan ekspor dan impor JSON untuk memindahkan data antara situs dan file offline.
+
 Klik dua kali **Reqord.html** di folder utama. File ini sudah berisi seluruh aplikasi termasuk Excel. Tidak perlu instalasi, internet atau server.
 
 Data aktif dan lima backup internal tersimpan di IndexedDB profil browser. Di Chrome atau Edge yang mendukungnya, buka Settings > Backup ke folder > Pilih folder. Setelah ada data, setiap sesi membuat satu JSON berisi pekerjaan dan aktivitas yang diperbarui selama tab terbuka. Jika pekerjaan dan riwayat sama-sama kosong, salinan terakhir dipertahankan. Folder diingat di IndexedDB. Jika izin masih berlaku, backup lanjut otomatis setelah refresh. Jika diminta, tekan Izinkan. Hentikan atau Lupakan menghapus pilihan folder tanpa menghapus file. Jika browser tidak bisa menyimpan pilihan, backup hanya aktif untuk sesi tersebut. Untuk berpindah profil atau perangkat, impor JSON lewat Settings. Jika sebelumnya memakai SQLite, ekspor JSON dari aplikasi lama terlebih dahulu. Menyalin HTML saja tidak membawa data.
 
-Untuk pengembang, jalankan node scripts/build-standalone.js setelah mengubah sumber web/.
+Untuk pengembang, jalankan node scripts/build-standalone.js setelah mengubah sumber web/ untuk memperbarui index.html dan Reqord.html.
 
 ### Mode server opsional untuk akses SQLite lama
 

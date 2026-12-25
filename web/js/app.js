@@ -779,7 +779,7 @@ document.addEventListener('click', event => {
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="complete"]'); if (button) { const item = findItem(button.dataset.id); if (item && !item.completedAt) item.completedAt = new Date().toISOString(); } }, true);
 
 // Keep the directory permission under browser control. Only request it on a click.
-if (window.location?.protocol === 'file:' && window.showDirectoryPicker) {
+if (!reqordStore.disk && window.showDirectoryPicker) {
   const row = viewRoot.querySelector('#folderBackup');
   const label = row.querySelector('#folderStatus');
   const button = row.querySelector('button');
@@ -998,7 +998,7 @@ function loadExcel() {
   if (!excelReady) {
     excelReady = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'vendor/xlsx.full.min.js';
+      script.src = (document.documentElement.dataset.assets || '') + 'vendor/xlsx.full.min.js';
       script.onload = () => resolve(window.XLSX);
       script.onerror = () => {
         excelReady = null;

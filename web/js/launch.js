@@ -1,5 +1,9 @@
 // Keep all views at one file path. Browsers may isolate storage per file.
 (async () => {
+  if (location.hostname === 'budife.github.io' && /^\/reqord\/web\/(?:index\.html)?$/.test(location.pathname)) {
+    location.replace('/reqord/' + location.search);
+    return;
+  }
   const currentView = () => {
     const name = history.state?.view || new URLSearchParams(location.search).get('view');
     return ['calendar', 'board', 'public', 'summary', 'history', 'data'].includes(name) ? name : 'index';
