@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Kanban menampilkan kartu terbaru di atas. Saran memakai ukuran dan bobot seragam. Judul dengan kemiripan 99% atau lebih ditandai merah.
+
 - Navigasi tab mempertahankan alamat utama tanpa parameter view. Tautan lama tetap diterima.
 
 - GitHub Pages membuka aplikasi langsung di /reqord/ dengan IndexedDB tanpa memerlukan server lokal.

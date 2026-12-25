@@ -212,31 +212,34 @@ function renderTitleSuggestions() {
   const suggestions = formField('#titleSuggestions');
   if (!input || !suggestions) return;
   const query = input.value.trim();
-  if (query.length < 3) {
+  if (!query || (query.length < 3 && !items.some(item => titleKey(item.title) === titleKey(query)))) {
     suggestions.hidden = true;
     syncSuggestionSpacer('titleSuggestions');
     resetAddSubmitButton();
     return;
   }
-  const exactMatch = items.find(item => item.title.trim().toLowerCase() === query.toLowerCase()) || null;
-  const filteredItems = items.filter(item => item.title.trim().toLowerCase() !== query.toLowerCase());
-  const matches = filteredItems.map(item => ({ item, score: titleSimilarity(query, item.title) })).filter(match => match.score >= .5).sort((a, b) => b.score - a.score).slice(0, 5);
+  const exactMatch = items.find(item => titleKey(item.title) === titleKey(query)) || null;
+  const filteredItems = items.filter(item => titleKey(item.title) !== titleKey(query));
+  const matches = filteredItems.map(item => ({
+    item, near: nearTitle(query, item.title), score: titleSimilarity(query, item.title)
+  })).filter(match => match.near || match.score >= .5)
+    .sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score).slice(0, 5);
   const submitBtn = formField('#submitAddDialog');
   if (exactMatch) {
-    submitBtn.textContent = 'Tetap Tambah';
+    submitBtn.textContent = 'Tambah';
     submitBtn.dataset.hasExactMatch = 'true';
     submitBtn.dataset.exactMatchId = exactMatch.id;
     submitBtn.disabled = true;
-    submitBtn.title = `Sudah ada work order "${exactMatch.title}" di ${groups[exactMatch.status]} (oleh ${exactMatch.requestor || 'Tidak ada requestor'}). Ganti judul atau pilih "Tetap Tambah" untuk konfirmasi duplikat (tidak disimpan).`;
+    submitBtn.title = `Sudah ada work order "${exactMatch.title}" di ${groups[exactMatch.status]} (oleh ${exactMatch.requestor || 'Tidak ada requestor'}). Ganti judul untuk melanjutkan.`;
   } else {
     resetAddSubmitButton();
   }
   let html = '';
   if (exactMatch) {
-    html += `<div class="exact-match-warning"><span class="exact-match-warning-icon">⚠️</span><div class="exact-match-warning-text">Work order dengan judul ini sudah ada di <strong>${escapeHtml(groups[exactMatch.status] || 'Daily task')}</strong> (oleh <strong>${escapeHtml(exactMatch.requestor || 'Tidak ada requestor')}</strong>). Ganti judul untuk melanjutkan.</div></div>`;
+    html += `<div class="exact-match-warning title-match" role="status">Judul identik · ${escapeHtml(exactMatch.title)} · ${escapeHtml(groups[exactMatch.status])} · ${escapeHtml(exactMatch.requestor)}</div>`;
   }
   html += `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
-  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item }) => `<button type="button" role="option" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
+  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
   suggestions.innerHTML = html;
   suggestions.hidden = false;
   syncSuggestionSpacer('titleSuggestions');
@@ -458,7 +461,7 @@ formField('#submitAddDialog').addEventListener('click', () => {
   const priority = formField('#addPriority').value;
   const status = normalizeStatus(formField('#addStatus').value);
   if (!title || !requestor) { formField(!title ? '#titleInput' : '#requestorInput').reportValidity(); return; }
-  const item = normalizeItem({ id: generateItemId(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
+  const item = normalizeItem({ id: generateItemId(), createdAt: Date.now(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
   items = [...items, item];
   addActivity('Work order ditambahkan', item);
   saveItems();
@@ -533,6 +536,14 @@ let noteTargetId = null;
 function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; viewRoot.querySelector('#noteDialogTitle').textContent = item.title; viewRoot.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk work order ini.'; const editNoteButton = viewRoot.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = false; noteDialog.showModal(); }
 viewRoot.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); viewRoot.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => viewRoot.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = viewRoot.querySelector('#editTitleInput');
 const editRequestorInput = viewRoot.querySelector('#editRequestorInput');
+const editTitleWarning = viewRoot.querySelector('#editTitleSuggestions');
+editTitleInput.addEventListener('input', () => {
+  const match = items.find(item => item.id !== editTargetId && nearTitle(editTitleInput.value, item.title));
+  editTitleWarning.hidden = !match;
+  editTitleWarning.textContent = match ? 'Judul serupa · ' + match.title : '';
+  editTitleWarning.classList.toggle('title-match', !!match);
+});
+editDialog.addEventListener('close', () => { editTitleWarning.hidden = true; });
 const editTeamInput = viewRoot.querySelector('#editTeamInput');
 const resetEditDeadline = bindDeadline(viewRoot.querySelector('#editRequestDateInput'), viewRoot.querySelector('#editDeadlineInput'));
 function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }

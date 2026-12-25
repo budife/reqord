@@ -1,5 +1,9 @@
 # AI Memory
 
+## Kanban dan saran judul
+
+Kartu baru menyimpan createdAt dalam milidetik. Kanban memakai tanggal permintaan untuk data lama dan urutan penambahan saat waktu sama. orders.js membandingkan judul lengkap dengan jarak edit maksimal 1 persen setelah normalisasi. Uji Chrome memeriksa urutan setelah refresh dan warna serta tipografi saran.
+
 ## Navigasi tanpa parameter
 
 launch.js menyimpan tab di history.state dan membersihkan parameter view dari tautan web lama. Alamat utama yang dibagikan membuka Work Orders.

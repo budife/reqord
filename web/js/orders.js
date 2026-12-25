@@ -5,7 +5,7 @@ const bindOrderFilters = (() => {
   const names = item => item.requestor.split(',').map(name => name.trim()).filter(Boolean);
   const month = item => (item.requestDate || item.date || item.month || '').slice(0, 7);
 
-  return function bind(root, change, escapeHtml) {
+  return function bind(root, change, escapeHtml, byCreation = false) {
     const field = id => root.querySelector('#' + id);
     const toggle = field('filterToggle');
     const panel = field('tableFilters');
@@ -52,10 +52,14 @@ const bindOrderFilters = (() => {
         (requestorFilter === 'all' || names(item).includes(requestorFilter))
       );
 
+      // New cards are appended. Reverse ties before the stable newest-first sort.
+      if (byCreation && sortFilter === 'newest') visible.reverse();
       visible.sort((a, b) => {
         if (sortFilter === 'priority') return orderPriorities.indexOf(a.priority) - orderPriorities.indexOf(b.priority);
         if (sortFilter === 'target') return (a.date || '').localeCompare(b.date || '');
-        const result = (a.requestDate || '').localeCompare(b.requestDate || '');
+        const result = byCreation
+          ? creationTime(a) - creationTime(b)
+          : (a.requestDate || '').localeCompare(b.requestDate || '');
         return sortFilter === 'oldest' ? result : -result;
       });
       field('resultCount').textContent = visible.length + ' dari ' + items.length;
@@ -182,4 +186,37 @@ function rotateBackup(json, force = false) {
     while (all.length > BACKUP_LIMIT) reqordStore.removeItem(all.shift());
     return true;
   } catch { return false; }
+}
+
+function creationTime(item) {
+  return Number(item.createdAt) || Date.parse(item.createdAt || item.requestDate) || 0;
+}
+
+function titleKey(text) {
+  return text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// Full-title similarity >= 99%. Only compute edit distances inside that band.
+function nearTitle(left, right) {
+  const a = titleKey(left), b = titleKey(right);
+  if (a === b) return !!a;
+  if (!a || !b || Math.max(a.length, b.length) < 100) return false;
+  const x = Array.from(a), y = Array.from(b);
+  const limit = Math.floor(Math.max(x.length, y.length) / 100);
+  if (Math.abs(x.length - y.length) > limit) return false;
+  const row = Array.from({length: y.length + 1}, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const start = Math.max(1, i - limit);
+    let diagonal = row[start - 1];
+    row[start - 1] = start === 1 ? i : limit + 1;
+    let best = limit + 1;
+    for (let j = start; j <= Math.min(y.length, i + limit); j++) {
+      const above = row[j];
+      row[j] = Math.min(above + 1, row[j - 1] + 1, diagonal + Number(x[i - 1] !== y[j - 1]));
+      diagonal = above;
+      best = Math.min(best, row[j]);
+    }
+    if (best > limit) return false;
+  }
+  return row[y.length] <= limit;
 }

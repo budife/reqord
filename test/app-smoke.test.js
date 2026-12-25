@@ -257,7 +257,7 @@ assert.match(source, /class="title-meta"/);
 assert.match(styles, /\.title-meta\{display:flex;flex-wrap:wrap/);
 assert.match(styles, /width:32%!important/);
 assert.match(source, /function getTeamPalette/);
-assert.match(markup, /app\.js\?v=120/);
+assert.match(markup, /app\.js\?v=\d+/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);

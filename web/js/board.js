@@ -173,7 +173,7 @@
     } catch { activities = []; }
   }
 
-  const filterOrders = bindOrderFilters(viewRoot, renderBoard, escapeHtml);
+  const filterOrders = bindOrderFilters(viewRoot, renderBoard, escapeHtml, true);
 
   function renderBoard() {
     syncRequestorColors(items);
@@ -418,8 +418,11 @@
         : items.filter(item => String(item.id) !== currentModalId).map(item => item.title);
       const matches = [...new Set(values)].filter(value => {
         const key = value.toLowerCase();
+        if (!isName) return key && (key.includes(query) || nearTitle(query, key));
         return key && key !== query && !used.includes(key) && key.includes(query);
-      }).slice(0, 5);
+      });
+      if (!isName) matches.sort((a,b) => Number(nearTitle(query,b)) - Number(nearTitle(query,a)));
+      matches.length = Math.min(matches.length, 5);
       box.replaceChildren();
       box.hidden = !matches.length || (!isName && !query);
       if (box.hidden) return;
@@ -427,6 +430,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = value;
+        if (!isName && nearTitle(query, value)) button.classList.add('title-match');
         button.addEventListener('mousedown', event => event.preventDefault());
         if (isName) button.style.borderLeft = '4px solid ' + getRequestorColor(value);
         button.onclick = () => {

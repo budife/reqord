@@ -335,3 +335,26 @@ body .toast button:focus-visible { --ui-focus: white; }
   body[data-view=board] .board-kanban { gap: 4px; padding-block: 2px; }
 }
 @media (max-width: 600px) { .board-column:has(.board-empty-state) .board-column-title span { display: none; } }
+
+/* Keep suggestion rows on the same type scale as the rest of the form. */
+body dialog:is(#addDialog,#editDialog,#cardModal) :is(.requestor-suggestions,.title-suggestions,.board-suggestions)
+:is(button,.suggestion-name,.suggestion-empty,.exact-match-warning),
+body dialog#editDialog #editTitleSuggestions {
+  font: 400 var(--ui-text)/1.4 var(--ui-family) !important;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+body dialog:is(#addDialog,#editDialog) :is(.suggestion-heading,.suggestion-heading span) {
+  font: 500 var(--ui-meta)/1.4 var(--ui-family) !important;
+  letter-spacing: normal;
+  text-transform: none;
+}
+body dialog[id] :is(#titleSuggestions,#boardTitles) .title-match,
+body dialog#editDialog #editTitleSuggestions.title-match {
+  background: #fff0f0 !important;
+  border-left: 3px solid #d44646 !important;
+  color: #a11c28 !important;
+  padding: 6px 10px !important;
+}
+body dialog[id] #titleSuggestions .title-match .suggestion-name { color: inherit !important; }

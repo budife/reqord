@@ -86,3 +86,28 @@ test('four priority levels preserve urgent in imports and order it first', () =>
   assert.equal(orderPriority('penting'), 'high');
   assert.equal(orderPriority(''), 'normal');
 });
+
+test('Kanban orders by creation time and resolves ties by insertion order', () => {
+  const bind = load('orders', 'bindOrderFilters');
+  const controls = {};
+  const root = {querySelector: id => controls[id] ||= {
+    addEventListener(type, fn) { this[type] = fn; }
+  }};
+  const filter = bind(root, () => {}, String, true);
+  const items = [1, 2, 3].map(id => ({
+    id, requestor: 'Budi', requestDate: '2026-12-25T10:00', createdAt: id === 1 ? 1 : 2
+  }));
+  assert.deepEqual(filter(items).map(item => item.id), [3, 2, 1]);
+  controls['#sortFilter'].change({target: {value: 'oldest'}});
+  assert.deepEqual(filter(items).map(item => item.id), [1, 2, 3]);
+});
+
+test('red suggestions require at least 99 percent full title similarity', () => {
+  const near = load('orders', 'nearTitle');
+  assert.ok(near(' Poster   Juni ', 'poster juni'));
+  assert.ok(!near('Poster', 'Poster Juni'));
+  assert.ok(near('x'.repeat(100), 'x'.repeat(99) + 'y'));
+  assert.ok(near('x'.repeat(99), 'x'.repeat(100)));
+  assert.ok(!near('x'.repeat(99), 'x'.repeat(98) + 'y'));
+  assert.ok(!near('x'.repeat(100), 'x'.repeat(98) + 'yy'));
+});
