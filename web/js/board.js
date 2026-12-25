@@ -10,7 +10,10 @@
   const STORAGE_KEY = 'reqord-request-work-orders';
   const LEGACY_STORAGE_KEY = 'synaps-project-work-orders';
   const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', on_hold: 'On Hold', cancelled: 'Cancelled', daily: 'Daily' };
-  const groupOrder = Object.keys(groups);
+  const groupOrder = Object.keys(groups).filter(kanbanStatus);
+  for (const option of viewRoot.querySelectorAll('#statusFilter option, #modalStatusSelect option')) {
+    if (!kanbanStatus(option.value)) option.remove();
+  }
 
 
 
@@ -177,8 +180,9 @@
 
   function renderBoard() {
     syncRequestorColors(items);
-    const filtered = filterOrders(items);
-    const noResults = items.length > 0 && !filtered.length;
+    const cards = items.filter(item => kanbanStatus(item.status));
+    const filtered = filterOrders(cards);
+    const noResults = cards.length > 0 && !filtered.length;
     viewRoot.querySelector('#boardNoResults').hidden = !noResults;
     boardKanban.hidden = noResults;
 

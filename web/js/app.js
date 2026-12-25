@@ -428,6 +428,9 @@ viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
     host.append(addDialog);
   }
   addHost = host;
+  for (const option of formField('#addStatus').options) {
+    option.hidden = option.disabled = host !== viewRoot && !kanbanStatus(option.value);
+  }
   formField('#addStatus').value = status;
   syncPriorityTone(addPrioritySelect);
   validateNewTitle(formField('#titleInput').value);

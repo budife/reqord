@@ -124,7 +124,8 @@ storage[key] = JSON.stringify([-1, 0, 1, 4].map((offset, i) => ({
 })));
 const board = start('board').element('#boardKanban').innerHTML;
 for (const tone of ['late','today','tomorrow','later']) assert.ok(board.includes('data-due="' + tone + '"'));
-assert.equal(board.match(/class="board-add-card"/g).length, 10);
+assert.equal(board.match(/class="board-add-card"/g).length, 8);
+assert.doesNotMatch(board, /data-status="(?:on_hold|daily)"/);
 assert.ok(board.includes('Hari ini') && board.includes('Besok'));
 assert.ok(!board.includes('Tanggal masuk:'));
 console.log('Local runtime checks passed');

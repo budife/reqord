@@ -1,3 +1,8 @@
+// These statuses remain available in List and are preserved on disk.
+function kanbanStatus(status) {
+  return status !== 'on_hold' && status !== 'daily';
+}
+
 // List and Kanban share selections, including when their panels are detached.
 const bindOrderFilters = (() => {
   const defaults = { searchInput: '', priorityFilter: 'all', statusFilter: 'all', monthFilter: 'all', requestorFilter: 'all', sortFilter: 'newest' };
@@ -5,7 +10,7 @@ const bindOrderFilters = (() => {
   const names = item => item.requestor.split(',').map(name => name.trim()).filter(Boolean);
   const month = item => (item.requestDate || item.date || item.month || '').slice(0, 7);
 
-  return function bind(root, change, escapeHtml, byCreation = false) {
+  return function bind(root, change, escapeHtml, kanban = false) {
     const field = id => root.querySelector('#' + id);
     const toggle = field('filterToggle');
     const panel = field('tableFilters');
@@ -34,6 +39,7 @@ const bindOrderFilters = (() => {
     }
 
     return function filter(items) {
+      if (kanban && !kanbanStatus(state.statusFilter)) state.statusFilter = 'all';
       options('monthFilter', 'Semua bulan', items.map(month).filter(Boolean));
       options('requestorFilter', 'Semua requestor', items.flatMap(names));
       for (const [key, value] of Object.entries(state)) {
@@ -53,11 +59,11 @@ const bindOrderFilters = (() => {
       );
 
       // New cards are appended. Reverse ties before the stable newest-first sort.
-      if (byCreation && sortFilter === 'newest') visible.reverse();
+      if (kanban && sortFilter === 'newest') visible.reverse();
       visible.sort((a, b) => {
         if (sortFilter === 'priority') return orderPriorities.indexOf(a.priority) - orderPriorities.indexOf(b.priority);
         if (sortFilter === 'target') return (a.date || '').localeCompare(b.date || '');
-        const result = byCreation
+        const result = kanban
           ? creationTime(a) - creationTime(b)
           : (a.requestDate || '').localeCompare(b.requestDate || '');
         return sortFilter === 'oldest' ? result : -result;

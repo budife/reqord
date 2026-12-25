@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Kanban menampilkan delapan status dalam dua baris di desktop. On Hold dan Daily tetap dapat diakses dari List.
+
 - Tambah diblokir untuk judul identik. Judul mirip hanya memunculkan peringatan merah. Awalan email RE, FW dan Fwd dihapus otomatis dari awal judul.
 
 - Kanban menampilkan kartu terbaru di atas. Saran memakai ukuran dan bobot seragam. Judul dengan kemiripan 99% atau lebih ditandai merah.
