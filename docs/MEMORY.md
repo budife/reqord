@@ -2,7 +2,7 @@
 
 ## Judul email dan duplikat
 
-orders.js membersihkan awalan RE, FW dan Fwd bertumpuk di kolom judul List dan Kanban. app.js menampilkan peringatan tanpa menonaktifkan Tambah. Chrome menguji dua judul identik, ID terpisah, edit dan reload.
+orders.js membersihkan awalan RE, FW dan Fwd bertumpuk di kolom judul List dan Kanban. Koreksi aturan tambah di app.js. Judul identik setelah normalisasi awalan email, kapitalisasi dan spasi diblokir di formulir dan saat submit. Saran judul mirip hanya memberi peringatan merah. Chrome menguji List dan Kanban.
 
 ## Kanban dan saran judul
 

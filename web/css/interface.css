@@ -358,3 +358,12 @@ body dialog#editDialog #editTitleSuggestions.title-match {
   padding: 6px 10px !important;
 }
 body dialog[id] #titleSuggestions .title-match .suggestion-name { color: inherit !important; }
+
+#addDialog #titleNotice:not([hidden]) {
+  display: block;
+  color: #a11c28;
+  font: 400 var(--ui-label)/1.4 var(--ui-family);
+  margin-top: 4px;
+}
+#addDialog #titleInput[aria-invalid="true"] { border-color: #d44646; }
+#addDialog #submitAddDialog:disabled { opacity: .55; cursor: not-allowed; }

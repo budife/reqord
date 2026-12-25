@@ -28,10 +28,10 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Work Orders" data-script="js/app.js?v=122">
+  <template id="view-index" data-title="reqord | Work Orders" data-script="js/app.js?v=123">
     <link rel="stylesheet" href="css/styles.css?v=137">
     <link rel="stylesheet" href="css/workspace.css">
-    <link rel="stylesheet" href="css/interface.css?v=4">
+    <link rel="stylesheet" href="css/interface.css?v=5">
   <main class="calendar" hidden aria-label="Kalender deadline">
     <header class="calendar-head">
       <div><h1>Calendar</h1><p id="monthStats"></p></div>
@@ -94,7 +94,7 @@
            <dialog id="addDialog" class="delete-dialog add-dialog">
       <div class="delete-modal-head"><span class="delete-warning">+</span><div><span class="eyebrow">NEW WORK ORDER</span><h2>Tambah work order</h2></div><button type="button" class="modal-close" id="closeAddDialog" aria-label="Tutup">×</button></div>
       <div class="dialog-content add-form-grid">
-        <label class="edit-field field-title" id="titleField" for="titleInput">Title<div class="field-input-wrap"><input id="titleInput" type="text" required placeholder="Judul work order" autocomplete="off"><div id="titleSuggestions" class="title-suggestions" hidden></div></div></label>
+        <label class="edit-field field-title" id="titleField" for="titleInput">Title<div class="field-input-wrap"><input id="titleInput" aria-describedby="titleNotice" type="text" required placeholder="Judul work order" autocomplete="off"><div id="titleSuggestions" class="title-suggestions" hidden></div></div><span id="titleNotice" role="status" hidden></span></label>
         <label class="edit-field" id="requestorField" for="requestorInput">Requestor<div class="field-input-wrap"><input id="requestorInput" type="text" required placeholder="Nama requestor, pisahkan koma untuk banyak" autocomplete="off"><div id="requestorSuggestions" class="requestor-suggestions" hidden></div></div></label>
         <label class="edit-field" id="teamField" for="teamInput">Team<div class="field-input-wrap"><input id="teamInput" type="text" placeholder="Nama team (opsional), bebas diisi" autocomplete="off"><div id="teamSuggestions" class="requestor-suggestions" hidden></div></div></label>
         <label class="edit-field" id="statusField">Status<select id="addStatus"><option value="new_request" selected>New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
@@ -176,7 +176,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/workspace.css">
     <link rel="stylesheet" href="css/board.css">
-    <link rel="stylesheet" href="css/interface.css?v=4">
+    <link rel="stylesheet" href="css/interface.css?v=5">
   <main class="app-shell board-shell">
 
     <div id="orderControls"></div>
@@ -267,7 +267,7 @@
   </template>
   <template id="view-public" data-title="reqord | Monitor" data-script="js/public.js?v=119">
     <link rel="stylesheet" href="css/public.css?v=23">
-    <link rel="stylesheet" href="css/interface.css?v=4">
+    <link rel="stylesheet" href="css/interface.css?v=5">
   <main class="shell">
 
     <section class="intro">
@@ -330,7 +330,7 @@
   </template>
   <template id="view-summary" data-title="reqord | Dashboard" data-script="js/summary.js?v=119">
     <link rel="stylesheet" href="css/styles.css?v=134">
-    <link rel="stylesheet" href="css/interface.css?v=4">
+    <link rel="stylesheet" href="css/interface.css?v=5">
   <main class="shell">
 
     <section class="intro">

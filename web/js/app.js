@@ -207,28 +207,37 @@ function closeRequestorSuggestions(suggestionsId = 'requestorSuggestions', input
 function syncSuggestionSpacer(suggestionsId) { const suggestions = formField('#' + suggestionsId); if (!suggestions) return; const field = suggestions.closest('.edit-field'); const spacer = field ? field.nextElementSibling : null; if (!spacer || !spacer.classList.contains('suggestion-spacer')) return; const h = suggestions.hidden ? 0 : (suggestions.offsetHeight || 0) + 8; spacer.style.height = h + 'px'; }
 function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); parts[parts.length - 1] = name; const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
 function titleSimilarity(query, title) { const words = query.toLowerCase().split(/\s+/).filter(Boolean); const candidate = title.toLowerCase(); if (!words.length) return 0; return words.filter(word => candidate.includes(word)).length / words.length; }
+function validateNewTitle(title) {
+  const key = titleKey(title);
+  const duplicate = key && items.find(item => titleKey(item.title) === key);
+  const notice = formField('#titleNotice');
+  formField('#submitAddDialog').disabled = !!duplicate;
+  formField('#titleInput').setAttribute('aria-invalid', String(!!duplicate));
+  notice.hidden = !duplicate;
+  notice.textContent = duplicate ? 'Judul sudah ada di ' + groups[duplicate.status] + '. Gunakan judul lain.' : '';
+  return !duplicate;
+}
 function renderTitleSuggestions() {
   const input = formField('#titleInput');
   const suggestions = formField('#titleSuggestions');
   if (!input || !suggestions) return;
   const query = input.value.trim();
-  if (!query || (query.length < 3 && !items.some(item => titleKey(item.title) === titleKey(query)))) {
+  if (!validateNewTitle(query) || query.length < 3) {
     suggestions.hidden = true;
     syncSuggestionSpacer('titleSuggestions');
     return;
   }
-  const exactMatch = items.find(item => titleKey(item.title) === titleKey(query)) || null;
-  const filteredItems = items.filter(item => titleKey(item.title) !== titleKey(query));
-  const matches = filteredItems.map(item => ({
+  const matches = items.map(item => ({
     item, near: nearTitle(query, item.title), score: titleSimilarity(query, item.title)
   })).filter(match => match.near || match.score >= .5)
     .sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score).slice(0, 5);
-  let html = '';
-  if (exactMatch) {
-    html += `<div class="exact-match-warning title-match" role="status">Judul identik · ${escapeHtml(exactMatch.title)} · ${escapeHtml(groups[exactMatch.status])} · ${escapeHtml(exactMatch.requestor)}</div>`;
+  if (matches.length) {
+    const notice = formField('#titleNotice');
+    notice.hidden = false;
+    notice.textContent = 'Ada judul mirip. Tetap bisa ditambahkan.';
   }
-  html += `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
-  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : exactMatch ? '' : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
+  let html = `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
+  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
   suggestions.innerHTML = html;
   suggestions.hidden = false;
   syncSuggestionSpacer('titleSuggestions');
@@ -421,6 +430,7 @@ viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
   addHost = host;
   formField('#addStatus').value = status;
   syncPriorityTone(addPrioritySelect);
+  validateNewTitle(formField('#titleInput').value);
   addDialog.showModal();
   formField('#titleInput').focus();
 };
@@ -435,6 +445,7 @@ addDialog.addEventListener('close', closeTitleSuggestions);
 formField('#submitAddDialog').addEventListener('click', () => {
 
   const title = stripMailPrefixes(formField('#titleInput').value).trim();
+  if (!validateNewTitle(title)) { formField('#titleInput').focus(); return; }
   const requestor = formField('#requestorInput').value.trim();
   const team = formField('#teamInput').value.trim();
   const priority = formField('#addPriority').value;
@@ -478,6 +489,7 @@ formField('#titleSuggestions').addEventListener('click', event => {
   const btn = event.target.closest('[data-title-id]');
   if (!btn) return;
   formField('#titleInput').value = stripMailPrefixes(btn.dataset.title || '');
+  validateNewTitle(formField('#titleInput').value);
   closeTitleSuggestions();
 });
 
