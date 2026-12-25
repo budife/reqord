@@ -215,7 +215,6 @@ function renderTitleSuggestions() {
   if (!query || (query.length < 3 && !items.some(item => titleKey(item.title) === titleKey(query)))) {
     suggestions.hidden = true;
     syncSuggestionSpacer('titleSuggestions');
-    resetAddSubmitButton();
     return;
   }
   const exactMatch = items.find(item => titleKey(item.title) === titleKey(query)) || null;
@@ -224,22 +223,12 @@ function renderTitleSuggestions() {
     item, near: nearTitle(query, item.title), score: titleSimilarity(query, item.title)
   })).filter(match => match.near || match.score >= .5)
     .sort((a, b) => Number(b.near) - Number(a.near) || b.score - a.score).slice(0, 5);
-  const submitBtn = formField('#submitAddDialog');
-  if (exactMatch) {
-    submitBtn.textContent = 'Tambah';
-    submitBtn.dataset.hasExactMatch = 'true';
-    submitBtn.dataset.exactMatchId = exactMatch.id;
-    submitBtn.disabled = true;
-    submitBtn.title = `Sudah ada work order "${exactMatch.title}" di ${groups[exactMatch.status]} (oleh ${exactMatch.requestor || 'Tidak ada requestor'}). Ganti judul untuk melanjutkan.`;
-  } else {
-    resetAddSubmitButton();
-  }
   let html = '';
   if (exactMatch) {
     html += `<div class="exact-match-warning title-match" role="status">Judul identik · ${escapeHtml(exactMatch.title)} · ${escapeHtml(groups[exactMatch.status])} · ${escapeHtml(exactMatch.requestor)}</div>`;
   }
   html += `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
-  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
+  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : exactMatch ? '' : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
   suggestions.innerHTML = html;
   suggestions.hidden = false;
   syncSuggestionSpacer('titleSuggestions');
@@ -247,18 +236,8 @@ function renderTitleSuggestions() {
 function closeTitleSuggestions() {
   const s = formField('#titleSuggestions');
   if (s) { s.hidden = true; syncSuggestionSpacer('titleSuggestions'); }
-  resetAddSubmitButton();
 }
-function resetAddSubmitButton() {
-  const btn = formField('#submitAddDialog');
-  if (btn) {
-    btn.textContent = btn.dataset.defaultText || 'Tambah';
-    btn.dataset.hasExactMatch = 'false';
-    delete btn.dataset.exactMatchId;
-    btn.disabled = false;
-    btn.title = '';
-  }
-}
+
 function updateEmptyState(total, shown) {
   const empty = viewRoot.querySelector('#orderEmpty');
   empty.hidden = shown > 0;
@@ -452,10 +431,10 @@ addDialog.addEventListener('close', () => {
 viewRoot.querySelector('#addWorkOrderButton').addEventListener('click', () => viewRoot.openAdd());
 viewRoot.querySelector('#closeAddDialog').addEventListener('click', () => addDialog.close());
 viewRoot.querySelector('#cancelAddDialog').addEventListener('click', () => addDialog.close());
-viewRoot.querySelector('#addDialog').addEventListener('close', resetAddSubmitButton);
+addDialog.addEventListener('close', closeTitleSuggestions);
 formField('#submitAddDialog').addEventListener('click', () => {
 
-  const title = formField('#titleInput').value.trim();
+  const title = stripMailPrefixes(formField('#titleInput').value).trim();
   const requestor = formField('#requestorInput').value.trim();
   const team = formField('#teamInput').value.trim();
   const priority = formField('#addPriority').value;
@@ -481,6 +460,7 @@ formField('#submitAddDialog').addEventListener('click', () => {
   } else showToast('Work order ditambahkan');
 });
 formField('#requestorInput').addEventListener('input', () => renderRequestorSuggestions('requestorInput', 'requestorSuggestions'));
+bindMailTitle(formField('#titleInput'));
 formField('#titleInput').addEventListener('input', renderTitleSuggestions);
 formField('#requestorSuggestions').addEventListener('mousedown', event => event.preventDefault());
 formField('#requestorSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-requestor]'); if (btn) chooseRequestor(btn.dataset.requestor, 'requestorInput', 'requestorSuggestions'); });
@@ -497,7 +477,7 @@ formField('#titleSuggestions').addEventListener('mousedown', event => event.prev
 formField('#titleSuggestions').addEventListener('click', event => {
   const btn = event.target.closest('[data-title-id]');
   if (!btn) return;
-  formField('#titleInput').value = btn.dataset.title || '';
+  formField('#titleInput').value = stripMailPrefixes(btn.dataset.title || '');
   closeTitleSuggestions();
 });
 
@@ -536,6 +516,7 @@ let noteTargetId = null;
 function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; viewRoot.querySelector('#noteDialogTitle').textContent = item.title; viewRoot.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk work order ini.'; const editNoteButton = viewRoot.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = false; noteDialog.showModal(); }
 viewRoot.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); viewRoot.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => viewRoot.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = viewRoot.querySelector('#editTitleInput');
 const editRequestorInput = viewRoot.querySelector('#editRequestorInput');
+bindMailTitle(editTitleInput);
 const editTitleWarning = viewRoot.querySelector('#editTitleSuggestions');
 editTitleInput.addEventListener('input', () => {
   const match = items.find(item => item.id !== editTargetId && nearTitle(editTitleInput.value, item.title));
@@ -548,7 +529,7 @@ const editTeamInput = viewRoot.querySelector('#editTeamInput');
 const resetEditDeadline = bindDeadline(viewRoot.querySelector('#editRequestDateInput'), viewRoot.querySelector('#editDeadlineInput'));
 function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }
 function closeEditDialog() { editTargetId = null; editDialog.close(); }
-viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
+viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value === item?.title ? item.title : stripMailPrefixes(editTitleInput.value).trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
 viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => openDeleteDialog(editTargetId));
 viewRoot.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); viewRoot.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
 const profileDialog = viewRoot.querySelector('#profileDialog');

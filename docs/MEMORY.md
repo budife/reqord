@@ -1,5 +1,9 @@
 # AI Memory
 
+## Judul email dan duplikat
+
+orders.js membersihkan awalan RE, FW dan Fwd bertumpuk di kolom judul List dan Kanban. app.js menampilkan peringatan tanpa menonaktifkan Tambah. Chrome menguji dua judul identik, ID terpisah, edit dan reload.
+
 ## Kanban dan saran judul
 
 Kartu baru menyimpan createdAt dalam milidetik. Kanban memakai tanggal permintaan untuk data lama dan urutan penambahan saat waktu sama. orders.js membandingkan judul lengkap dengan jarak edit maksimal 1 persen setelah normalisasi. Uji Chrome memeriksa urutan setelah refresh dan warna serta tipografi saran.

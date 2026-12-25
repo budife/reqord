@@ -111,3 +111,11 @@ test('red suggestions require at least 99 percent full title similarity', () => 
   assert.ok(!near('x'.repeat(99), 'x'.repeat(98) + 'y'));
   assert.ok(!near('x'.repeat(100), 'x'.repeat(98) + 'yy'));
 });
+
+test('email subject cleanup strips only leading reply and forward prefixes', () => {
+  const clean = load('orders', 'stripMailPrefixes');
+  assert.equal(clean(' RE: fw: FwD :  Poster Mei'), 'Poster Mei');
+  assert.equal(clean('Poster RE: Mei'), 'Poster RE: Mei');
+  assert.equal(clean('Refresh: Poster'), 'Refresh: Poster');
+  assert.equal(clean('FW: RE:'), '');
+});

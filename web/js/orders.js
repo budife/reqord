@@ -192,8 +192,24 @@ function creationTime(item) {
   return Number(item.createdAt) || Date.parse(item.createdAt || item.requestDate) || 0;
 }
 
+function stripMailPrefixes(text) {
+  return text.replace(/^\s*(?:(?:re|fwd?)\s*:\s*)+/i, '');
+}
+
+function bindMailTitle(input) {
+  input.addEventListener('input', event => {
+    if (event?.isComposing) return;
+    const clean = stripMailPrefixes(input.value);
+    if (clean === input.value) return;
+    const removed = input.value.length - clean.length;
+    const caret = Math.max(0, input.selectionStart - removed);
+    input.value = clean;
+    input.setSelectionRange?.(caret, caret);
+  });
+}
+
 function titleKey(text) {
-  return text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+  return stripMailPrefixes(text).normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 // Full-title similarity >= 99%. Only compute edit distances inside that band.

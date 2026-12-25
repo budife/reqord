@@ -434,7 +434,7 @@
         button.addEventListener('mousedown', event => event.preventDefault());
         if (isName) button.style.borderLeft = '4px solid ' + getRequestorColor(value);
         button.onclick = () => {
-          input.value = [...tokens.map(token => token.trim()).filter(Boolean), value].join(', ');
+          input.value = isName ? [...tokens.map(token => token.trim()).filter(Boolean), value].join(', ') : stripMailPrefixes(value);
           input.focus();
           box.hidden = true;
         };
@@ -448,6 +448,7 @@
     });
     cardModal.addEventListener('close', () => { box.hidden = true; });
   }
+  bindMailTitle(modalTitleInput);
   bindSuggestions(modalTitleInput, '#boardTitles', false);
   bindSuggestions(modalRequestorInput, '#boardNames', true);
 
@@ -528,7 +529,7 @@
     const requestor = modalRequestorInput.value.trim();
     if (!title || !requestor) {
       showToast('Title dan Requestor wajib diisi');
-      modalRequestorInput.focus();
+      (title ? modalRequestorInput : modalTitleInput).focus();
       return;
     }
 

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/navigation.css">
   <script src="js/release-notes.js" defer></script>
   <script src="js/storage.js?v=2" defer></script>
-  <script src="js/orders.js?v=4" defer></script>
+  <script src="js/orders.js?v=5" defer></script>
   <script src="js/calendar.js" defer></script>
   <script src="js/launch.js?v=3" defer></script>
 </head>
@@ -28,7 +28,7 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Work Orders" data-script="js/app.js?v=121">
+  <template id="view-index" data-title="reqord | Work Orders" data-script="js/app.js?v=122">
     <link rel="stylesheet" href="css/styles.css?v=137">
     <link rel="stylesheet" href="css/workspace.css">
     <link rel="stylesheet" href="css/interface.css?v=4">
@@ -100,7 +100,7 @@
         <label class="edit-field" id="statusField">Status<select id="addStatus"><option value="new_request" selected>New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
         <label class="edit-field" id="priorityField">Priority<select id="addPriority" data-tone="normal"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select></label>
       </div>
-      <div class="delete-actions"><button class="secondary-button" id="cancelAddDialog" type="button">Batal</button><button class="primary-button" id="submitAddDialog" type="button" data-default-text="Tambah">Tambah</button></div>
+      <div class="delete-actions"><button class="secondary-button" id="cancelAddDialog" type="button">Batal</button><button class="primary-button" id="submitAddDialog" type="button">Tambah</button></div>
     </dialog>
     <footer><span><i class="sync-dot"></i> Tersimpan otomatis secara lokal</span><span class="mono">reqord · WORK ORDERS</span><span class="app-version">reqord v0.7.0</span><span class="maker-credit">crafted by <button class="maker-trigger" id="makerButton" type="button" aria-label="Meet the maker">budife.psd</button></span></footer>
   </main>
@@ -172,7 +172,7 @@
     </div>
   </section>
   </template>
-  <template id="view-board" data-title="reqord | Kanban" data-script="js/board.js?v=4">
+  <template id="view-board" data-title="reqord | Kanban" data-script="js/board.js?v=5">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/workspace.css">
     <link rel="stylesheet" href="css/board.css">
