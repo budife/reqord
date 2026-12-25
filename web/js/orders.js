@@ -5,7 +5,7 @@ const bindOrderFilters = (() => {
   const names = item => item.requestor.split(',').map(name => name.trim()).filter(Boolean);
   const month = item => (item.requestDate || item.date || item.month || '').slice(0, 7);
 
-  return function bind(root, change, escapeHtml, kanban = false) {
+  function bind(root, change, escapeHtml, kanban = false) {
     const field = id => root.querySelector('#' + id);
     const toggle = field('filterToggle');
     const panel = field('tableFilters');
@@ -21,7 +21,7 @@ const bindOrderFilters = (() => {
       });
     }
     field('resetOrders')?.addEventListener('click', () => {
-      Object.assign(state, defaults);
+      bind.reset();
       change();
       field('searchInput').focus();
     });
@@ -35,7 +35,7 @@ const bindOrderFilters = (() => {
 
     return function filter(items) {
       options('monthFilter', 'Semua bulan', items.map(month).filter(Boolean));
-      options('requestorFilter', 'Semua requestor', items.flatMap(names));
+      options('requestorFilter', 'Semua pemohon', items.flatMap(names));
       for (const [key, value] of Object.entries(state)) {
         if (field(key).value !== value) field(key).value = value;
       }
@@ -65,7 +65,9 @@ const bindOrderFilters = (() => {
       field('resultCount').textContent = visible.length + ' dari ' + items.length;
       return visible;
     };
-  };
+  }
+  bind.reset = () => Object.assign(state, defaults);
+  return bind;
 })();
 
 // Keep the same requestor palette in List and Kanban.
@@ -144,7 +146,7 @@ function showOrderToast(root, message, undo) {
   if (undo) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Undo';
+    button.textContent = 'Urungkan';
     button.addEventListener('click', () => {
       close();
       undo();
@@ -236,3 +238,29 @@ function nearTitle(left, right) {
   }
   return row[y.length] <= limit;
 }
+
+function localDayKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+}
+
+function isOverdue(item, today = localDayKey()) {
+  const day = String(item.date || '').slice(0, 10);
+  return item.status !== 'done' && item.status !== 'cancelled' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && day < today;
+}
+
+function editTitleIsValid(input, items, id) {
+  const key = titleKey(input.value);
+  const duplicate = items.some(item => String(item.id) !== String(id) && titleKey(item.title) === key);
+  const error = !key ? 'Masukkan judul pekerjaan.' : duplicate ? 'Judul sudah digunakan. Pilih judul lain.' : '';
+  input.setCustomValidity(error);
+  input.setAttribute('aria-invalid', String(!!error));
+  if (error) input.reportValidity();
+  return !error;
+}
+
+function backupDue(hasData, timestamp, now = Date.now()) {
+  return !!hasData && (!timestamp || now - timestamp >= 7 * 86400000);
+}
+
+const priorityLabels = { urgent: 'Mendesak', high: 'Tinggi', normal: 'Normal', low: 'Rendah' };

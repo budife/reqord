@@ -90,16 +90,17 @@ function renderSummaryCards() {
   const working = filtered.filter(i => ['working','draft_preview','revision','preview'].includes(i.status)).length;
   const pending = filtered.filter(i => ['new_request','waiting_brief'].includes(i.status)).length;
   const high = filtered.filter(i => i.priority === 'high' || i.priority === 'urgent').length;
-  const overdue = filtered.filter(i => i.date && new Date(i.date) < new Date() && i.status !== 'done').length;
+  const today = localDayKey();
+  const overdue = filtered.filter(item => isOverdue(item, today)).length;
 
   const grid = viewRoot.querySelector('#' + 'summaryGrid');
   grid.innerHTML = `
     <div class="summary-card"><span class="summary-value">${total}</span><span class="summary-label">Total</span></div>
     <div class="summary-card done"><span class="summary-value">${done}</span><span class="summary-label">Selesai</span></div>
     <div class="summary-card working"><span class="summary-value">${working}</span><span class="summary-label">Sedang Proses</span></div>
-    <div class="summary-card pending"><span class="summary-value">${pending}</span><span class="summary-label">Pending</span></div>
-    <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">High + Urgent</span></div>
-    <div class="summary-card overdue"><span class="summary-value">${overdue}</span><span class="summary-label">Overdue</span></div>
+    <div class="summary-card pending"><span class="summary-value">${pending}</span><span class="summary-label">Menunggu</span></div>
+    <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">Prioritas tinggi</span></div>
+    <div class="summary-card overdue"><span class="summary-value">${overdue}</span><span class="summary-label">Terlambat</span></div>
   `;
 }
 
@@ -124,7 +125,7 @@ function renderCharts() {
   renderBars('statusBars', statusData, Math.max(...statusData.map(d => d.value), 1));
 
   const priorityData = priorityOrder.map(p => ({
-    label: p.charAt(0).toUpperCase() + p.slice(1),
+    label: priorityLabels[p],
     value: filtered.filter(i => i.priority === p).length
   }));
   renderBars('priorityBars', priorityData, Math.max(...priorityData.map(d => d.value), 1));
@@ -195,6 +196,7 @@ function loadItems() {
 {
   const filterEl = viewRoot.querySelector('#' + 'timeRangeFilter');
   if (filterEl) {
+    window.addEventListener('reqord-reset', () => { filterEl.value = currentTimeRange = '6'; });
     filterEl.value = currentTimeRange;
     filterEl.addEventListener('change', e => {
       currentTimeRange = e.target.value;

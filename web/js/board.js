@@ -66,7 +66,7 @@
   }
 
   function displayDate(value, includeTime = false) {
-    if (!value) return 'No date';
+    if (!value) return 'Tanpa tanggal';
     const date = new Date(value.includes('T') ? value : `${value}T00:00:00`);
     if (Number.isNaN(date.getTime())) return value;
     return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(includeTime ? { year: 'numeric' } : {}) }) + (includeTime && value.includes('T') ? `, ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : '');
@@ -241,10 +241,10 @@
     const next = new Date(now + 'T12:00:00');
     next.setDate(next.getDate() + 1);
     const inactive = item.status === 'done' || item.status === 'cancelled';
-    const tone = inactive ? 'later' : day < now ? 'late' : day === now ? 'today' :
+    const tone = inactive ? 'later' : isOverdue(item, now) ? 'late' : day === now ? 'today' :
       day === localDate(next) ? 'tomorrow' : 'later';
     const label = tone === 'today' ? 'Hari ini' : tone === 'tomorrow' ? 'Besok' : displayDate(day);
-    const detail = (tone === 'late' ? 'Terlambat · ' : 'Deadline · ') + displayDate(day, true);
+    const detail = (tone === 'late' ? 'Terlambat · ' : 'Tenggat · ') + displayDate(day, true);
     return `<time class="board-card-date" data-due="${tone}" datetime="${escapeHtml(day)}" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
         <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>
@@ -253,7 +253,7 @@
 
   function renderCard(item) {
     const names = item.requestor.split(',').map(name => name.trim()).filter(Boolean);
-    const priority = item.priority[0].toUpperCase() + item.priority.slice(1);
+    const priority = priorityLabels[item.priority];
     const badges = names.map(name =>
       `<span class="board-requestor" style="--name-color:${getRequestorColor(name)}">${escapeHtml(name)}</span>`
     ).join('');
@@ -433,6 +433,7 @@
         if (isName) button.style.borderLeft = '4px solid ' + getRequestorColor(value);
         button.onclick = () => {
           input.value = isName ? [...tokens.map(token => token.trim()).filter(Boolean), value].join(', ') : stripMailPrefixes(value);
+          if (!isName) clearTitleError();
           input.focus();
           box.hidden = true;
         };
@@ -447,6 +448,11 @@
     cardModal.addEventListener('close', () => { box.hidden = true; });
   }
   bindMailTitle(modalTitleInput);
+  function clearTitleError() {
+    modalTitleInput.setCustomValidity('');
+    modalTitleInput.removeAttribute('aria-invalid');
+  }
+  modalTitleInput.addEventListener('input', clearTitleError);
   bindSuggestions(modalTitleInput, '#boardTitles', false);
   bindSuggestions(modalRequestorInput, '#boardNames', true);
 
@@ -457,8 +463,8 @@
 
   function setModalMode(editing) {
     deleteFromModalBtn.hidden = !editing;
-    viewRoot.querySelector('#modalTitle').textContent = editing ? 'Edit work order' : 'Tambah work order';
-    cardModal.querySelector('.eyebrow').textContent = editing ? 'WORK ORDER DETAILS' : 'NEW WORK ORDER';
+    viewRoot.querySelector('#modalTitle').textContent = editing ? 'Ubah pekerjaan' : 'Tambah pekerjaan';
+    cardModal.querySelector('.eyebrow').textContent = editing ? 'DETAIL PEKERJAAN' : 'PEKERJAAN BARU';
     cardModal.querySelector('.delete-warning').textContent = editing ? '✎' : '+';
     cardForm.querySelector('[type=submit]').textContent = editing ? 'Simpan perubahan' : 'Tambah';
   }
@@ -472,6 +478,7 @@
     currentModalId = id;
     modalSubitemInput.value = '';
     modalId.value = id;
+    clearTitleError();
     modalTitleInput.value = item.title;
     modalRequestorInput.value = item.requestor;
     modalStatusSelect.value = item.status;
@@ -523,10 +530,11 @@
   });
 
   function saveCard() {
+    if (!editTitleIsValid(modalTitleInput, items, currentModalId)) return;
     const title = modalTitleInput.value.trim();
     const requestor = modalRequestorInput.value.trim();
     if (!title || !requestor) {
-      showToast('Title dan Requestor wajib diisi');
+      showToast('Judul dan pemohon wajib diisi');
       (title ? modalRequestorInput : modalTitleInput).focus();
       return;
     }
@@ -572,12 +580,12 @@
         item.type = 'project';
 
         persistDraft();
-        addActivity('Work order diupdate', item);
+        addActivity('Pekerjaan diperbarui', item);
       }
     }
     renderBoard();
     cardModal.close();
-    showToast('Work order diupdate');
+    showToast('Pekerjaan diperbarui');
   }
 
 
@@ -610,15 +618,15 @@
         const item = items[idx];
         items.splice(idx, 1);
         persistDraft();
-        addActivity('Work order dihapus', item);
+        addActivity('Pekerjaan dihapus', item);
         renderBoard();
-        showToast('Work order dihapus', () => {
+        showToast('Pekerjaan dihapus', () => {
           if (findItem(item.id)) return;
           items.splice(idx, 0, item);
           persistDraft();
-          addActivity('Work order dipulihkan', item);
+          addActivity('Pekerjaan dipulihkan', item);
           renderBoard();
-          showToast('Work order dipulihkan');
+          showToast('Pekerjaan dipulihkan');
         });
       }
       deleteTargetId = null;

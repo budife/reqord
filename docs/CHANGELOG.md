@@ -4,6 +4,10 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Hitungan terlambat konsisten untuk tanggal lokal. Edit judul identik diblokir dan penggantian data mengatur ulang filter.
+- Pengaturan menampilkan waktu unduhan JSON dan pengingat mingguan. Setiap lembar Excel mencantumkan jumlah pekerjaan.
+- Navigasi, formulir, pesan kosong dan kontrol layar kecil diperbarui dalam bahasa Indonesia.
+
 - Settings menyediakan Hapus semua dengan konfirmasi ketik HAPUS dan cadangan internal sebelum penghapusan.
 
 - Satu file XLSX berisi delapan sheet sesuai status pekerjaan.

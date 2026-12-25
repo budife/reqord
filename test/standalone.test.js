@@ -65,6 +65,8 @@ test('Excel report preserves text, colors, filters and frozen header', () => {
   assert.equal(sheet['!autofilter'].ref, 'A1:J3');
   const zip = XLSX.CFB.read(bytes, {type:'array'});
   book.SheetNames.forEach((name, i) => {
+    const count = XLSX.utils.sheet_to_json(book.Sheets[name]).length;
+    assert.equal(book.Sheets[name].A1.v, 'Judul (' + count + ' pekerjaan)');
     assert.ok(book.Sheets[name]['!autofilter']);
     assert.equal(book.Sheets[name].A1.s.fgColor.rgb, '30573D');
     assert.match(new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet' + (i+1) + '.xml').content), /state="frozen"/);

@@ -141,7 +141,7 @@ const reqordStore = (() => {
       writing = false;
       failed = true;
       warn((conflict ? 'Ada perubahan di tab lain.' : 'Gagal menyimpan data lokal.') +
-        ' Perubahan di tab ini belum tersimpan. Ekspor JSON melalui Settings sebelum memuat ulang.');
+        ' Perubahan di tab ini belum tersimpan. Ekspor JSON melalui Pengaturan sebelum memuat ulang.');
       status();
     }
     function complete() {

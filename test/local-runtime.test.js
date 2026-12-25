@@ -54,7 +54,7 @@ function start(name) {
   form.element('#requestorInput').value = 'Tester';
   form.element('#submitAddDialog').click();
   while (jobs.length) jobs.shift()();
-  assert.equal(log[0]?.action, 'Work order ditambahkan');
+  assert.equal(log[0]?.action, 'Pekerjaan ditambahkan');
   assert.equal(JSON.parse(storage[key])[0].status, 'working');
   storage.removeItem(key);
   storage.removeItem('reqord-activities');
@@ -98,7 +98,7 @@ field('#activityPanel').hidden = true;
 field('#settingsDialog').hidden = false;
 app.ctx.document.refresh();
 assert.ok(field('#dataMetaCount').textContent.includes('aktivitas'));
-assert.equal(field('#dataMetaCount').textContent, '1 work order · 1 aktivitas');
+assert.equal(field('#dataMetaCount').textContent, '1 pekerjaan · 1 aktivitas');
 assert.equal(field('#settingsDialog').hidden, false);
 for (const name of ['app','board','public','summary']) {
   storage[key] = JSON.stringify([{id:'a',title:'Local',requestor:'Test',requestDate:'2026-12-10T11:00',status:'waiting_brief'}]);

@@ -49,7 +49,7 @@ function escapeHtml(value) {
 
 
 function renderRequestorPills(requestor) {
-  if (!requestor) return '<span class="requestor-pill" title="Unknown" style="background:#9ca3af">Unknown</span>';
+  if (!requestor) return '<span class="requestor-pill" title="Tidak diketahui" style="background:#9ca3af">Tidak diketahui</span>';
   return requestor.split(',').map(r => r.trim()).filter(Boolean).map(r => {
     const color = getRequestorColor(r);
     return `<span class="requestor-pill" title="${escapeHtml(r)}" style="background:${color}">${escapeHtml(r)}</span>`;
@@ -88,22 +88,30 @@ function setLive(text) {
 
 function refreshMonthFilter() {
   const months = [...new Set(items.map(item => item.month).filter(Boolean))].sort();
-  const current = monthSelect.value;
+  const current = monthFilter;
   monthSelect.innerHTML = '<option value="all">Semua bulan</option>' + months.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
   if (months.includes(current)) monthSelect.value = current;
 }
 
 function render() {
   syncRequestorColors(items);
+  if (monthFilter !== 'all' && !items.some(item => item.month === monthFilter)) {
+    monthFilter = 'all';
+    updateFilterToggle();
+  }
   const query = searchQuery.trim().toLowerCase();
   const visible = items.filter(item => (!query || `${item.title} ${item.requestor}`.toLowerCase().includes(query)) && (statusFilter === 'all' || item.status === statusFilter) && (monthFilter === 'all' || item.month === monthFilter));
   const shown = visible.slice(0, visibleLimit);
-  boardBody.innerHTML = shown.map(item => `<tr class="status-${item.status}"><td class="title-cell">${escapeHtml(item.title)}</td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td><span class="status-pill pill-${item.status} whitespace-nowrap">${escapeHtml(statusLabels[item.status] || item.status)}</span></td><td><span class="priority-pill priority-${item.priority}">${escapeHtml(item.priority)}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.requestDate)}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.date) || 'No deadline'}</span></td></tr>`).join('');
-  resultCount.textContent = `${visible.length} work orders`;
+  boardBody.innerHTML = shown.map(item => `<tr class="status-${item.status}"><td class="title-cell">${escapeHtml(item.title)}</td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td><span class="status-pill pill-${item.status} whitespace-nowrap">${escapeHtml(statusLabels[item.status] || item.status)}</span></td><td><span class="priority-pill priority-${item.priority}">${escapeHtml(priorityLabels[item.priority])}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.requestDate)}</span></td><td class="date-cell"><span class="date-secondary">${escapeHtml(item.date) || 'Tanpa tenggat'}</span></td></tr>`).join('');
+  if (!shown.length) {
+    boardBody.innerHTML = '<tr><td colspan="6" class="monitor-empty">' +
+      (items.length ? 'Tidak ada hasil. Ubah pencarian atau filter.' : 'Belum ada pekerjaan untuk ditampilkan.') + '</td></tr>';
+  }
+  resultCount.textContent = `${visible.length} pekerjaan`;
   if (loadMoreButton) {
     const remaining = visible.length - shown.length;
     loadMoreButton.hidden = remaining <= 0;
-    loadMoreButton.textContent = `Show more (${remaining} lagi)`;
+    loadMoreButton.textContent = `Tampilkan ${remaining} lainnya`;
   }
   refreshMonthFilter();
 }
@@ -130,5 +138,12 @@ if (loadMoreButton) loadMoreButton.addEventListener('click', () => { visibleLimi
 loadItems();
 window.addEventListener('reqord-sync', loadItems);
 
+window.addEventListener('reqord-reset', () => {
+  searchInput.value = searchQuery = '';
+  statusSelect.value = statusFilter = 'all';
+  monthSelect.value = monthFilter = 'all';
+  visibleLimit = PAGE_SIZE;
+  updateFilterToggle();
+});
 viewRoot.refresh = loadItems;
 })();

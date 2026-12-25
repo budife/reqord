@@ -37,9 +37,9 @@ function createCalendar(root, groups, edit) {
     const days = new Date(year, number + 1, 0).getDate();
     const prefix = key(start).slice(0, 7);
     const { due, byDay } = deadlinesForMonth(orders, prefix);
-    const late = item => item.date.slice(0, 10) < now && !['done', 'cancelled'].includes(item.status);
+    const late = item => isOverdue(item, now);
     find('#monthTitle').textContent = format(start, { month: 'long', year: 'numeric' });
-    find('#monthStats').textContent = due.length + ' deadline bulan ini · ' + due.filter(late).length + ' terlambat';
+    find('#monthStats').textContent = due.length + ' tenggat bulan ini · ' + due.filter(late).length + ' terlambat';
     grid.replaceChildren();
     for (const name of ['Sen','Sel','Rab','Kam','Jum','Sab','Min']) grid.append(node('span', name, 'weekday'));
     for (let i = 0; i < offset; i++) grid.append(node('span', '', 'outside'));
@@ -51,7 +51,7 @@ function createCalendar(root, groups, edit) {
       button.type = 'button';
       button.dataset.date = day;
       button.setAttribute('aria-pressed', String(day === selected));
-      button.setAttribute('aria-label', format(date, { dateStyle: 'full' }) + ', ' + rows.length + ' deadline');
+      button.setAttribute('aria-label', format(date, { dateStyle: 'full' }) + ', ' + rows.length + ' tenggat');
       if (day === now) button.setAttribute('aria-current', 'date');
       if (rows.length) {
         button.append(node('span', rows.length, rows.some(late) ? 'day-count late' : 'day-count'));
@@ -63,14 +63,14 @@ function createCalendar(root, groups, edit) {
     const entries = selected ? byDay.get(selected) || [] : due;
     find('#agendaTitle').textContent = selected
       ? format(new Date(selected + 'T12:00:00'), { weekday: 'long', day: 'numeric', month: 'long' })
-      : 'Deadline bulan ini';
+      : 'Tenggat bulan ini';
     agenda.replaceChildren();
     if (selected) {
       const all = node('button', 'Lihat satu bulan', 'all-days');
       all.onclick = () => { selected = ''; render(); find('#today').focus(); };
       agenda.append(all);
     }
-    if (!entries.length) agenda.append(node('p', selected ? 'Tidak ada deadline pada tanggal ini.' : 'Belum ada deadline bulan ini.'));
+    if (!entries.length) agenda.append(node('p', selected ? 'Tidak ada tenggat pada tanggal ini.' : 'Belum ada tenggat bulan ini.'));
     for (const item of entries) {
       const row = node('button', '', 'agenda-row');
       const date = item.date.slice(0, 10);
@@ -96,5 +96,6 @@ function createCalendar(root, groups, edit) {
   find('#prevMonth').onclick = () => move(-1);
   find('#nextMonth').onclick = () => move(1);
   find('#today').onclick = () => { month = new Date(); selected = key(month); render(); };
+  window.addEventListener('reqord-reset', () => { month = new Date(); selected = ''; });
   return items => { orders = items; render(); };
 }

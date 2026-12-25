@@ -1,5 +1,9 @@
 # AI Memory
 
+## Audit tampilan dan integritas data · Codex
+
+orders.js berbagi aturan keterlambatan, validasi judul edit, reset filter, dan batas pengingat tujuh hari. app.js mencatat awal unduhan JSON di localStorage per profil dan mode, bukan hasil penulisan ke disk. Jumlah per lembar Excel ada di A1. Antarmuka memakai bahasa Indonesia dengan nama delapan status tetap. Uji Chrome mencakup reset, duplikat, tenggat, cadangan, dan lebar 320, 375, 768 dan 1366 piksel. Lihat test/order-views.test.js dan test/standalone.test.js.
+
 ## Hapus semua
 
 Settings menampilkan jumlah pekerjaan dan aktivitas sebelum reset. app.js meminta HAPUS dan konfirmasi, membatalkan jika data berubah serta menyimpan cadangan internal dalam transaksi yang sama. Uji Chrome dengan data sementara mencakup batal, input salah, hapus, refresh dan impor ulang JSON.

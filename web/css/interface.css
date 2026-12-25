@@ -367,3 +367,45 @@ body dialog[id] #titleSuggestions .title-match .suggestion-name { color: inherit
 }
 #addDialog #titleInput[aria-invalid="true"] { border-color: #d44646; }
 #addDialog #submitAddDialog:disabled { opacity: .55; cursor: not-allowed; }
+
+#backupReminder.backup-due { color: #924409; }
+body dialog input[aria-invalid="true"] { border-color: #b52631; }
+body .shell .table-scroll td.monitor-empty { text-align: center; padding: 24px 12px; color: var(--ui-secondary); }
+body .shell .table-scroll td.monitor-empty::before { display: none; }
+@media (max-width: 600px) {
+  body #settingsDialog .transfer-row { align-items: center; gap: 8px; }
+  body #settingsDialog .transfer-row button { min-height: 42px; width: 114px; padding-inline: 6px; }
+  body .order-empty .empty-actions > * { min-height: 42px; padding-inline: 10px; }
+  body .board-column .board-add-card { min-width: 40px; min-height: 42px; }
+  body .order-switch a { min-height: 40px; }
+  body .shell .table-scroll tr:has(.monitor-empty) { display: block; }
+  body .shell .table-scroll td.monitor-empty { display: block; width: auto; }
+}
+
+/* Keep empty views compact without clipping longer lists. */
+body .summary-grid .summary-card.done .summary-value { color: #286337; }
+body .summary-grid .summary-card.working .summary-value { color: #285590; }
+body .summary-grid .summary-card.pending .summary-value { color: #785413; }
+body .summary-grid .summary-card:is(.overdue,.high) .summary-value { color: #a13036; }
+@media (max-width: 900px) {
+  body .app-shell > .intro { padding-block: 10px 4px; }
+  body .app-shell .order-empty { padding-block: 16px; }
+  body .app-shell > footer { margin-top: 6px; padding-block: 8px; }
+  body .board-column:has(.board-empty-state) .board-empty-state { padding-block: 4px 8px; }
+}
+@media (max-width: 600px) {
+  body .app-shell > footer { flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  body .app-shell > footer > span:first-child { flex-basis: 100%; text-align: center; }
+  body .calendar { padding-block: 10px; }
+  body .calendar .calendar-layout { gap: 10px; margin-top: 8px; }
+  body .calendar .agenda { padding: 12px; }
+  body .calendar .calendar-day { min-height: 44px; }
+  body .shell .intro-actions { gap: 8px; }
+  body .order-empty .empty-actions { gap: 8px; }
+  body .order-empty .empty-actions > * { white-space: nowrap; }
+  body .app-shell > .intro .intro-actions #addWorkOrderButton { min-height: 42px; }
+}
+@media (max-width: 359px) {
+  body .order-empty .empty-actions { flex-direction: column; }
+  body .order-empty .empty-actions > * { width: 100%; }
+}

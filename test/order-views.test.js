@@ -119,3 +119,51 @@ test('email subject cleanup strips only leading reply and forward prefixes', () 
   assert.equal(clean('Refresh: Poster'), 'Refresh: Poster');
   assert.equal(clean('FW: RE:'), '');
 });
+
+test('only active work before the local calendar day is overdue', () => {
+  const late = load('orders','isOverdue');
+  const today = '2026-12-26';
+  for (const [status, date, expected] of [
+    ['working','2026-12-25T23:59',true], ['working','2026-12-26T00:00',false],
+    ['done','2026-12-25',false], ['cancelled','2026-12-25',false],
+    ['new_request','',false], ['working','2026-12-27',false]
+  ]) assert.equal(late({status, date}, today), expected);
+});
+
+test('editing ignores the current order but blocks a different normalized duplicate', () => {
+  const valid = load('orders','editTitleIsValid');
+  const field = {value:'Poster',setCustomValidity(error){this.error=error;},setAttribute(){},reportValidity(){}};
+  const items = [{id:1,title:'Poster'},{id:'2',title:'Laporan QA'}];
+  assert.ok(valid(field,items,'1'));
+  field.value = 'RE: FW: laporan  qa';
+  assert.ok(!valid(field,items,'1'));
+  assert.match(field.error,/sudah digunakan/);
+  field.value += ' revisi';
+  assert.ok(valid(field,items,'1'));
+});
+
+test('JSON reminder waits seven days and stays off for an empty workspace', () => {
+  const due = load('orders','backupDue');
+  const week = 7 * 86400000;
+  assert.equal(due(false,0),false);
+  assert.equal(due(true,0),true);
+  assert.equal(due(true,100,week+99),false);
+  assert.equal(due(true,100,week+100),true);
+});
+
+test('reset clears search, status and ordering in both order views', () => {
+  const bind = load('orders', 'bindOrderFilters');
+  const fields = {};
+  const root = {querySelector:id=>fields[id] ||= {addEventListener(type, fn){this[type]=fn;}}};
+  const filter = bind(root,()=>{},String);
+  const orders = [{title:'Baru',requestor:'QA',status:'working'}];
+  fields['#searchInput'].input({target:{value:'old'}});
+  fields['#statusFilter'].change({target:{value:'done'}});
+  fields['#sortFilter'].change({target:{value:'oldest'}});
+  assert.equal(filter(orders).length,0);
+  bind.reset();
+  assert.equal(filter(orders).length,1);
+  assert.equal(fields['#searchInput'].value,'');
+  assert.equal(fields['#statusFilter'].value,'all');
+  assert.equal(fields['#sortFilter'].value,'newest');
+});

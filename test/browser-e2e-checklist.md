@@ -24,3 +24,6 @@ Set REQORD_DATA_DIR to a fresh temporary directory before starting node serve.js
 - Pastikan hanya ada tiga tombol transfer. Ekspor JSON, impor kembali, lalu bandingkan riwayat, subtask dan catatan. Periksa filter, warna prioritas dan header beku di Excel.
 
 - Di profil uji dengan data contoh, unduh JSON lalu pilih Hapus semua. Cek input salah, pembatalan dan input HAPUS. Setelah konfirmasi dan refresh, cek kedua jumlah nol lalu impor ulang JSON.
+
+- Verifikasi tenggat kemarin, hari ini, Done, dan Cancelled di Daftar, Kanban, Kalender dan Ringkasan. Coba judul identik saat mengedit di kedua formulir.
+- Pasang filter yang tidak cocok, hapus semua data contoh atau impor JSON lalu cek pekerjaan terlihat. Periksa waktu unduhan di Pengaturan setelah refresh dan jumlah pekerjaan di A1 setiap lembar Excel.

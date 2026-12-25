@@ -248,11 +248,11 @@ th:nth-child(3),td:nth-child(3){min-width:210px}
   .table-scroll td.title-cell::before{display:none}
   .table-scroll td.title-cell{white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word}
   .table-scroll td.requestor-cell{min-width:0;overflow-wrap:anywhere;word-break:break-word}
-  .table-scroll td.requestor-cell::before{content:'Requestor'}
+  .table-scroll td.requestor-cell::before{content:'Pemohon'}
   .table-scroll td:nth-child(3)::before{content:'Status'}
-  .table-scroll td:nth-child(4)::before{content:'Priority'}
-  .table-scroll td:nth-child(5)::before{content:'Request Date'}
-  .table-scroll td:nth-child(6)::before{content:'Deadline'}
+  .table-scroll td:nth-child(4)::before{content:'Prioritas'}
+  .table-scroll td:nth-child(5)::before{content:'Tanggal masuk'}
+  .table-scroll td:nth-child(6)::before{content:'Tenggat'}
   .table-scroll td .requestor-pill-list{justify-content:flex-start}
   .table-scroll td .requestor-pill-list .requestor-pill{justify-self:start}
 }

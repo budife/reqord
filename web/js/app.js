@@ -91,7 +91,7 @@ function autoCompletePreviews() {
   if (!moved) { if (stamped) { persistDraft(); updateSaveStatus(); } return 0; }
   saveItems();
   render();
-  showToast(`${moved} work order pindah ke Done (lewat 3 hari di Preview)`);
+  showToast(`${moved} pekerjaan pindah ke Done (lewat 3 hari di Preview)`);
   return moved;
 }
 
@@ -122,13 +122,13 @@ function scheduleActivitySave() {
   queueMicrotask(() => {
     activitySaveQueued = false;
     try { reqordStore.setItem(ACTIVITIES_KEY, JSON.stringify(activities)); }
-    catch { showToast('Riwayat gagal disimpan. Ekspor JSON untuk backup.'); }
+    catch { showToast('Riwayat gagal disimpan. Ekspor JSON untuk cadangan.'); }
     renderActivities();
   });
 }
 function addActivity(action, item = {}, details = '') { activities.unshift({ date: nowDateTime(), action, title: item.title || '', requestor: item.requestor || '', details, user: 'Lokal' }); scheduleActivitySave(); }
 function removeActionCells() { viewRoot.querySelectorAll('.table-scroll tbody tr .row-actions').forEach(actions => actions.remove()); }
-function makeRowsEditable() { viewRoot.querySelectorAll('.table-scroll tbody tr').forEach(row => { const control = row.querySelector('[data-id]'); if (!control) return; const id = control.dataset.id; const item = findItem(id); const title = row.querySelector('.title-cell'); const requestor = row.querySelector('td:nth-child(2)'); if (title) { title.removeAttribute('contenteditable'); title.removeAttribute('data-action'); title.removeAttribute('data-id');  } if (requestor) { requestor.removeAttribute('contenteditable'); requestor.removeAttribute('data-action'); requestor.removeAttribute('data-id'); } const actions = row.querySelector('.row-actions'); const status = item.status; if (actions && !actions.querySelector('[data-row-action="edit"]')) actions.insertAdjacentHTML('afterbegin', `<button class="action-button edit-action" data-row-action="edit" data-id="${id}" title="Edit work order" aria-label="Edit work order">✎</button>`); if (actions && status === 'done') { if (!actions.querySelector('[data-row-action="revision"]')) actions.insertAdjacentHTML('beforeend', `<button class="action-button revision-action" data-row-action="revision" data-id="${id}" title="Kembalikan untuk revisi" aria-label="Kembalikan untuk revisi">↻</button>`); if (!actions.querySelector('[data-row-action="delete"]')) actions.insertAdjacentHTML('beforeend', `<button class="action-button delete-action" data-row-action="delete" data-id="${id}" title="Hapus" aria-label="Hapus">⌫</button>`); } if (status === 'new_request') actions.querySelector('[data-row-action="complete"]')?.remove();  }); }
+function makeRowsEditable() { viewRoot.querySelectorAll('.table-scroll tbody tr').forEach(row => { const control = row.querySelector('[data-id]'); if (!control) return; const id = control.dataset.id; const item = findItem(id); const title = row.querySelector('.title-cell'); const requestor = row.querySelector('td:nth-child(2)'); if (title) { title.removeAttribute('contenteditable'); title.removeAttribute('data-action'); title.removeAttribute('data-id');  } if (requestor) { requestor.removeAttribute('contenteditable'); requestor.removeAttribute('data-action'); requestor.removeAttribute('data-id'); } const actions = row.querySelector('.row-actions'); const status = item.status; if (actions && !actions.querySelector('[data-row-action="edit"]')) actions.insertAdjacentHTML('afterbegin', `<button class="action-button edit-action" data-row-action="edit" data-id="${id}" title="Ubah pekerjaan" aria-label="Ubah pekerjaan">✎</button>`); if (actions && status === 'done') { if (!actions.querySelector('[data-row-action="revision"]')) actions.insertAdjacentHTML('beforeend', `<button class="action-button revision-action" data-row-action="revision" data-id="${id}" title="Kembalikan untuk revisi" aria-label="Kembalikan untuk revisi">↻</button>`); if (!actions.querySelector('[data-row-action="delete"]')) actions.insertAdjacentHTML('beforeend', `<button class="action-button delete-action" data-row-action="delete" data-id="${id}" title="Hapus" aria-label="Hapus">⌫</button>`); } if (status === 'new_request') actions.querySelector('[data-row-action="complete"]')?.remove();  }); }
 function renderActiveFile() { const status = viewRoot.querySelector('#introStatus'); if (!status) return; const fileIsDirty = Boolean(openedFileName && hasUnsavedChanges); status.classList.toggle('is-dirty', fileIsDirty); status.title = openedFileName || 'Data tersimpan'; }
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 function generateItemId() { return `${Date.now().toString(36)}-${(++_itemSeq).toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
@@ -156,13 +156,13 @@ function defaultDeadline(requestDate) {
 function nowDateTime() { const date = new Date(); return `${localDate(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; }
 function today() { return localDate(new Date()); }
 function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-function displayDate(value, includeTime = false) { if (!value) return 'No date'; const date = new Date(value.includes('T') ? value : `${value}T00:00:00`); if (Number.isNaN(date.getTime())) return value; return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(includeTime ? { year: 'numeric' } : {}) }) + (includeTime && value.includes('T') ? `, ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''); }
+function displayDate(value, includeTime = false) { if (!value) return 'Tanpa tanggal'; const date = new Date(value.includes('T') ? value : `${value}T00:00:00`); if (Number.isNaN(date.getTime())) return value; return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(includeTime ? { year: 'numeric' } : {}) }) + (includeTime && value.includes('T') ? `, ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''); }
 function formatShortDate(value) { if (!value) return ''; const text = String(value); const date = new Date(`${text.slice(0, 10)}T00:00:00`); if (Number.isNaN(date.getTime())) return text; return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`; }
 function formatRequestDate(value) { if (!value) return '<span class="date-empty">—</span>'; const text = String(value); const date = new Date(text.includes('T') ? text.slice(0, 16) : `${text.slice(0, 10)}T00:00:00`); if (Number.isNaN(date.getTime())) return escapeHtml(text); const time = text.includes('T') ? `, ${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}` : ''; return `${formatShortDate(text)}${time}`; }
-function targetDoneLabel(value) { if (!value) return '<span class="target-empty">No deadline</span>'; const text = String(value); const target = new Date(`${text.slice(0, 10)}T00:00:00`); const current = new Date(`${today()}T00:00:00`); if (Number.isNaN(target.getTime())) return escapeHtml(text); const days = Math.ceil((target - current) / 86400000); const badge = days < 0 ? `<span class="deadline-badge is-late">Terlambat ${Math.abs(days)} hari</span>` : days === 0 ? '<span class="deadline-badge is-today">Hari ini</span>' : days === 1 ? '<span class="deadline-badge is-soon">Besok</span>' : `<span class="deadline-plain">${days} hari lagi</span>`; return `${badge}<span class="deadline-date">${formatShortDate(text)}</span>`; }
+function targetDoneLabel(value, status) { if (value && ['done', 'cancelled'].includes(status)) return '<span class="deadline-date">' + escapeHtml(formatShortDate(value)) + '</span>'; if (!value) return '<span class="target-empty">Tanpa tenggat</span>'; const text = String(value); const target = new Date(`${text.slice(0, 10)}T00:00:00`); const current = new Date(`${today()}T00:00:00`); if (Number.isNaN(target.getTime())) return escapeHtml(text); const days = Math.round((target - current) / 86400000); const badge = days < 0 ? `<span class="deadline-badge is-late">Terlambat ${Math.abs(days)} hari</span>` : days === 0 ? '<span class="deadline-badge is-today">Hari ini</span>' : days === 1 ? '<span class="deadline-badge is-soon">Besok</span>' : `<span class="deadline-plain">${days} hari lagi</span>`; return `${badge}<span class="deadline-date">${formatShortDate(text)}</span>`; }
 function urgencyClass() { return ''; }
 function renderRequestorPills(requestor) {
-  if (!requestor) return '<span class="requestor-pill" title="Unknown" style="background:#9ca3af">Unknown</span>';
+  if (!requestor) return '<span class="requestor-pill" title="Tidak diketahui" style="background:#9ca3af">Tidak diketahui</span>';
   return requestor.split(',').map(r => r.trim()).filter(Boolean).map(r => {
     const color = getRequestorColor(r);
     return `<span class="requestor-pill" title="${escapeHtml(r)}" style="background:${color}">${escapeHtml(r)}</span>`;
@@ -189,7 +189,7 @@ function renderTeamSuggestions(inputId = 'teamInput', suggestionsId = 'teamSugge
   const query = input.value.trim().toLowerCase();
   if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; }
   const matches = teams().filter(name => !query || name.toLowerCase().includes(query)).slice(0, 6);
-  suggestions.innerHTML = matches.length ? `<div class="suggestion-heading">${query ? 'Matching teams' : 'Recent teams'}<span>${matches.length}</span></div>${matches.map(name => `<button type="button" role="option" data-team="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : '';
+  suggestions.innerHTML = matches.length ? `<div class="suggestion-heading">${query ? 'Tim yang cocok' : 'Tim sebelumnya'}<span>${matches.length}</span></div>${matches.map(name => `<button type="button" role="option" data-team="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : '';
   suggestions.hidden = !matches.length;
   syncSuggestionSpacer(suggestionsId);
 }
@@ -200,7 +200,7 @@ function similarityScore(query, name) { if (!query) return 1; if (name === query
 let requestorMatches = [];
 let requestorActiveIndex = -1;
 function initials(name) { return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
-function renderRequestorSuggestions(inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); const suggestions = formField('#' + suggestionsId); if (!input || !suggestions) return; const rawQuery = input.value.trim().toLowerCase(); const query = rawQuery.split(',').pop().trim(); if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; } requestorMatches = requestors().map(name => ({ name, score: similarityScore(query, name.toLowerCase()) })).filter(item => !query || item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(item => item.name); requestorActiveIndex = -1; suggestions.innerHTML = requestorMatches.length ? `<div class="suggestion-heading">${query ? 'Matching requestors' : 'Recent requestors'}<span>${requestorMatches.length}</span></div>${requestorMatches.map((name, index) => `<button type="button" role="option" aria-selected="false" data-index="${index}" data-requestor="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : `<div class="suggestion-empty">Belum ada requestor yang cocok</div>`; suggestions.hidden = !requestorMatches.length; input.setAttribute('aria-expanded', String(requestorMatches.length > 0)); syncSuggestionSpacer(suggestionsId); }
+function renderRequestorSuggestions(inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); const suggestions = formField('#' + suggestionsId); if (!input || !suggestions) return; const rawQuery = input.value.trim().toLowerCase(); const query = rawQuery.split(',').pop().trim(); if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; } requestorMatches = requestors().map(name => ({ name, score: similarityScore(query, name.toLowerCase()) })).filter(item => !query || item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(item => item.name); requestorActiveIndex = -1; suggestions.innerHTML = requestorMatches.length ? `<div class="suggestion-heading">${query ? 'Pemohon yang cocok' : 'Pemohon sebelumnya'}<span>${requestorMatches.length}</span></div>${requestorMatches.map((name, index) => `<button type="button" role="option" aria-selected="false" data-index="${index}" data-requestor="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : `<div class="suggestion-empty">Belum ada pemohon yang cocok</div>`; suggestions.hidden = !requestorMatches.length; input.setAttribute('aria-expanded', String(requestorMatches.length > 0)); syncSuggestionSpacer(suggestionsId); }
 function closeRequestorSuggestions(suggestionsId = 'requestorSuggestions', inputId = 'requestorInput') { const suggestions = formField('#' + suggestionsId); const input = formField('#' + inputId); if (!suggestions || !input) return; suggestions.hidden = true; input.setAttribute('aria-expanded', 'false'); requestorActiveIndex = -1; syncSuggestionSpacer(suggestionsId); }
 function syncSuggestionSpacer(suggestionsId) { const suggestions = formField('#' + suggestionsId); if (!suggestions) return; const field = suggestions.closest('.edit-field'); const spacer = field ? field.nextElementSibling : null; if (!spacer || !spacer.classList.contains('suggestion-spacer')) return; const h = suggestions.hidden ? 0 : (suggestions.offsetHeight || 0) + 8; spacer.style.height = h + 'px'; }
 function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); parts[parts.length - 1] = name; const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
@@ -234,8 +234,8 @@ function renderTitleSuggestions() {
     notice.hidden = false;
     notice.textContent = 'Ada judul mirip. Tetap bisa ditambahkan.';
   }
-  let html = `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
-  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'New Request')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
+  let html = `<div class="suggestion-heading">Judul serupa<span>${matches.length}</span></div>`;
+  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} · ${escapeHtml(groups[item.status] || 'New Request')} · ${escapeHtml(item.requestor || 'Tanpa pemohon')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada pekerjaan serupa</div>`;
   suggestions.innerHTML = html;
   suggestions.hidden = false;
   syncSuggestionSpacer('titleSuggestions');
@@ -250,10 +250,10 @@ function updateEmptyState(total, shown) {
   empty.hidden = shown > 0;
   if (shown) return;
   empty.classList.toggle('no-match', total > 0);
-  viewRoot.querySelector('#emptyTitle').textContent = total ? 'Tidak ada hasil' : 'Belum ada work order';
+  viewRoot.querySelector('#emptyTitle').textContent = total ? 'Tidak ada hasil' : 'Belum ada pekerjaan';
   viewRoot.querySelector('#emptyHint').textContent = total
     ? 'Coba kata kunci lain atau ubah filter.'
-    : 'Tambahkan pekerjaan pertama atau impor backup JSON.';
+    : 'Tambahkan pekerjaan pertama atau impor cadangan JSON.';
 }
 
 function render() {
@@ -285,7 +285,7 @@ function render() {
     if (loadMoreBtn) {
       const remaining = statusItems.length - shownItems.length;
       loadMoreBtn.hidden = remaining <= 0;
-      loadMoreBtn.textContent = `Show more (${remaining} lagi)`;
+      loadMoreBtn.textContent = `Tampilkan ${remaining} lainnya`;
     }
   });
 
@@ -312,14 +312,14 @@ const STATUS_OPTIONS = [
   { value: 'done', label: 'Done' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
-const PRIORITY_OPTIONS = orderPriorities.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
+const PRIORITY_OPTIONS = orderPriorities.map(value => ({ value, label: priorityLabels[value] }));
 const selectedIds = new Set();
 function ensureGroupHeaderChecks() {
   viewRoot.querySelectorAll('.table-panel').forEach(panel => {
     const th = panel.querySelector('thead th:first-child');
     if (!th || th.querySelector('.group-check')) return;
     const labelText = th.innerHTML.trim();
-    th.innerHTML = `<div class="title-head-inner"><label class="group-check-wrap" title="Pilih semua di grup ini"><input type="checkbox" class="group-check" data-group-status="${panel.dataset.status}" aria-label="Pilih semua work order di grup ini" ></label><span>${labelText}</span></div>`;
+    th.innerHTML = `<div class="title-head-inner"><label class="group-check-wrap" title="Pilih semua di grup ini"><input type="checkbox" class="group-check" data-group-status="${panel.dataset.status}" aria-label="Pilih semua pekerjaan di grup ini" ></label><span>${labelText}</span></div>`;
   });
 }
 function ensureBulkBar() {
@@ -328,7 +328,7 @@ function ensureBulkBar() {
   bar.id = 'bulkBar';
   bar.className = 'bulk-bar';
   bar.hidden = true;
-  bar.innerHTML = `<span id="bulkCount">0 dipilih</span><select id="bulkStatus" aria-label="Ubah status massal"><option value="">Status...</option>${STATUS_OPTIONS.map(option => `<option value="${option.value}">${option.label}</option>`).join('')}</select><select id="bulkPriority" aria-label="Ubah priority massal"><option value="">Priority...</option>${PRIORITY_OPTIONS.map(option => `<option value="${option.value}">${option.label}</option>`).join('')}</select><button type="button" class="secondary-button" id="bulkApply">Terapkan</button><button type="button" class="secondary-button" id="bulkDelete">Hapus</button><button type="button" class="secondary-button" id="bulkClear">Batal</button>`;
+  bar.innerHTML = `<span id="bulkCount">0 dipilih</span><select id="bulkStatus" aria-label="Ubah status massal"><option value="">Status...</option>${STATUS_OPTIONS.map(option => `<option value="${option.value}">${option.label}</option>`).join('')}</select><select id="bulkPriority" aria-label="Ubah prioritas massal"><option value="">Prioritas...</option>${PRIORITY_OPTIONS.map(option => `<option value="${option.value}">${option.label}</option>`).join('')}</select><button type="button" class="secondary-button" id="bulkApply">Terapkan</button><button type="button" class="secondary-button" id="bulkDelete">Hapus</button><button type="button" class="secondary-button" id="bulkClear">Batal</button>`;
   (viewRoot === document ? document.body : viewRoot).appendChild(bar);
 }
 function syncSelectionUI() {
@@ -365,8 +365,8 @@ function renderRow(item) {
   const teamLabel = String(item.team || '').trim();
   const teamPalette = teamLabel ? getTeamPalette(teamLabel) : null;
   const teamBadge = teamLabel ? `<span class="title-meta-badge team-badge" style="color:${teamPalette.text};background:${teamPalette.bg};border-color:${teamPalette.border}">${escapeHtml(teamLabel)}</span>` : '';
-  const noteBadge = noteText && canEdit ? `<button type="button" class="title-meta-badge note-badge" data-row-action="note" data-id="${item.id}" data-note="${escapeHtml(noteText)}" title="${escapeHtml(noteText)}" aria-label="Lihat catatan">Note</button>` : '';
-  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih work order" ${disabledAttr}></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Edit work order" aria-label="Edit work order" ${disabledAttr}>✎</button></div></div></div></td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Deadline: ${formatShortDate(item.date)}">${targetDoneLabel(item.date)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
+  const noteBadge = noteText && canEdit ? `<button type="button" class="title-meta-badge note-badge" data-row-action="note" data-id="${item.id}" data-note="${escapeHtml(noteText)}" title="${escapeHtml(noteText)}" aria-label="Lihat catatan">Catatan</button>` : '';
+  return `<tr class="${urgencyClass(item.date)}"><td class="title-cell"><div class="title-cell-inner"><label class="row-check-wrap"><input type="checkbox" class="row-check" data-check-id="${item.id}" aria-label="Pilih pekerjaan" ${disabledAttr}></label><div class="title-content"><div class="title-main"><span class="title-text">${escapeHtml(item.title)}</span>${orphanBadge}</div><div class="title-meta">${teamBadge}${noteBadge}<button type="button" class="title-edit-badge" data-row-action="edit" data-id="${item.id}" title="Ubah pekerjaan" aria-label="Ubah pekerjaan" ${disabledAttr}>✎</button></div></div></div></td><td class="requestor-cell"><div class="requestor-pill-list">${renderRequestorPills(item.requestor)}</div></td><td class="status-cell whitespace-nowrap">${statusControl}</td><td>${priorityControl}</td><td class="request-date-cell">${formatRequestDate(item.requestDate)}</td><td class="target-cell deadline-cell" title="Tenggat: ${formatShortDate(item.date)}">${targetDoneLabel(item.date, item.status)}</td><td class="row-actions">${takeButton}${completeButton}${revisionButton}${deleteButton}</td></tr>`;
 }
 function updateSaveStatus() {
   const el = viewRoot.querySelector('#saveState');
@@ -387,7 +387,7 @@ let calendarView;
 const filterOrders = bindOrderFilters(viewRoot, () => { resetPanelLimits(); render(); }, escapeHtml);
 viewRoot.querySelector('#firstOrder').addEventListener('click', () => viewRoot.querySelector('#addWorkOrderButton').click());
 
-// Add "Show more" button to each status panel
+// Add "Tampilkan lagi" button to each status panel
 viewRoot.querySelectorAll('.table-panel').forEach(panel => {
   const status = panel.dataset.status;
   if (!status) return;
@@ -396,7 +396,7 @@ viewRoot.querySelectorAll('.table-panel').forEach(panel => {
   btn.className = 'load-more-button';
   btn.id = `${status}LoadMore`;
   btn.hidden = true;
-  btn.textContent = 'Show more';
+  btn.textContent = 'Tampilkan lagi';
   panel.appendChild(btn);
   btn.addEventListener('click', () => {
     panelLimits[status] = (panelLimits[status] || PANEL_PAGE_SIZE) + PANEL_PAGE_SIZE;
@@ -404,7 +404,7 @@ viewRoot.querySelectorAll('.table-panel').forEach(panel => {
   });
 });
 
-// === Add work order ===
+// === Add pekerjaan ===
 function syncPriorityTone(select) { if (select) select.dataset.tone = normalizePriority(select.value); }
 const addPrioritySelect = formField('#addPriority');
 const editPrioritySelect = viewRoot.querySelector('#editPriority');
@@ -450,7 +450,7 @@ formField('#submitAddDialog').addEventListener('click', () => {
   if (!title || !requestor) { formField(!title ? '#titleInput' : '#requestorInput').reportValidity(); return; }
   const item = normalizeItem({ id: generateItemId(), createdAt: Date.now(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
   items = [...items, item];
-  addActivity('Work order ditambahkan', item);
+  addActivity('Pekerjaan ditambahkan', item);
   saveItems();
   addDialog.close();
   formField('#titleInput').value = '';
@@ -464,8 +464,8 @@ formField('#submitAddDialog').addEventListener('click', () => {
     // Let the queued activity save update the shared cache before Kanban reads it.
     const board = addHost;
     queueMicrotask(() => board.refresh());
-    showOrderToast(addHost, 'Work order ditambahkan');
-  } else showToast('Work order ditambahkan');
+    showOrderToast(addHost, 'Pekerjaan ditambahkan');
+  } else showToast('Pekerjaan ditambahkan');
 });
 formField('#requestorInput').addEventListener('input', () => renderRequestorSuggestions('requestorInput', 'requestorSuggestions'));
 bindMailTitle(formField('#titleInput'));
@@ -522,12 +522,14 @@ let editTargetId = null;
 const editDialog = viewRoot.querySelector('#editDialog');
 const noteDialog = viewRoot.querySelector('#noteDialog');
 let noteTargetId = null;
-function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; viewRoot.querySelector('#noteDialogTitle').textContent = item.title; viewRoot.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk work order ini.'; const editNoteButton = viewRoot.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = false; noteDialog.showModal(); }
+function openNoteDialog(id) { const item = findItem(id); if (!item) return; noteTargetId = item.id; viewRoot.querySelector('#noteDialogTitle').textContent = item.title; viewRoot.querySelector('#noteDialogBody').textContent = item.note || 'Belum ada catatan untuk pekerjaan ini.'; const editNoteButton = viewRoot.querySelector('#editNoteButton'); if (editNoteButton) editNoteButton.hidden = false; noteDialog.showModal(); }
 viewRoot.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); viewRoot.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => viewRoot.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = viewRoot.querySelector('#editTitleInput');
 const editRequestorInput = viewRoot.querySelector('#editRequestorInput');
 bindMailTitle(editTitleInput);
 const editTitleWarning = viewRoot.querySelector('#editTitleSuggestions');
 editTitleInput.addEventListener('input', () => {
+  editTitleInput.setCustomValidity('');
+  editTitleInput.removeAttribute('aria-invalid');
   const match = items.find(item => item.id !== editTargetId && nearTitle(editTitleInput.value, item.title));
   editTitleWarning.hidden = !match;
   editTitleWarning.textContent = match ? 'Judul serupa · ' + match.title : '';
@@ -536,9 +538,9 @@ editTitleInput.addEventListener('input', () => {
 editDialog.addEventListener('close', () => { editTitleWarning.hidden = true; });
 const editTeamInput = viewRoot.querySelector('#editTeamInput');
 const resetEditDeadline = bindDeadline(viewRoot.querySelector('#editRequestDateInput'), viewRoot.querySelector('#editDeadlineInput'));
-function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }
+function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.setCustomValidity(''); editTitleInput.removeAttribute('aria-invalid'); editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }
 function closeEditDialog() { editTargetId = null; editDialog.close(); }
-viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value === item?.title ? item.title : stripMailPrefixes(editTitleInput.value).trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
+viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); if (!item || !editTitleIsValid(editTitleInput, items, editTargetId)) return; const title = editTitleInput.value === item.title ? item.title : stripMailPrefixes(editTitleInput.value).trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Pekerjaan diubah', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Judul, pemohon, tim, prioritas, tanggal, tenggat, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Pekerjaan diperbarui' : 'Tidak ada perubahan'); });
 viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => openDeleteDialog(editTargetId));
 viewRoot.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); viewRoot.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
 const profileDialog = viewRoot.querySelector('#profileDialog');
@@ -550,7 +552,7 @@ let releaseNotesData = [];
 const recentDateSelect = viewRoot.querySelector('#recentDateSelect');
 const recentReleaseDetail = viewRoot.querySelector('#recentReleaseDetail');
 const recentMeta = viewRoot.querySelector('[data-maker-content="recent"] .changelog-meta');
-function renderReleaseDetail(date) { const entry = releaseNotesData.find(note => note.date === date) || releaseNotesData[0]; if (!entry || !recentReleaseDetail) return; if (recentMeta) recentMeta.innerHTML = `<strong>${escapeHtml(entry.version)}</strong><span>Updated · ${escapeHtml(entry.dateLabel)}</span>`; recentReleaseDetail.innerHTML = `<strong>${escapeHtml(entry.version)} · ${escapeHtml(entry.title)}</strong><ul>${entry.highlights.map(point => `<li>${escapeHtml(point)}</li>`).join('')}</ul>`; }
+function renderReleaseDetail(date) { const entry = releaseNotesData.find(note => note.date === date) || releaseNotesData[0]; if (!entry || !recentReleaseDetail) return; if (recentMeta) recentMeta.innerHTML = `<strong>${escapeHtml(entry.version)}</strong><span>Diperbarui · ${escapeHtml(entry.dateLabel)}</span>`; recentReleaseDetail.innerHTML = `<strong>${escapeHtml(entry.version)} · ${escapeHtml(entry.title)}</strong><ul>${entry.highlights.map(point => `<li>${escapeHtml(point)}</li>`).join('')}</ul>`; }
 function renderReleaseDateOptions(notes) { releaseNotesData = Array.isArray(notes) ? notes : []; if (!recentDateSelect) return; recentDateSelect.innerHTML = releaseNotesData.map(note => `<option value="${escapeHtml(note.date)}">${escapeHtml(note.dateLabel)} · ${escapeHtml(note.version)}</option>`).join(''); renderReleaseDetail(recentDateSelect.value || releaseNotesData[0]?.date); }
 if (recentDateSelect) { recentDateSelect.addEventListener('change', event => renderReleaseDetail(event.target.value)); renderReleaseDateOptions(window.reqordReleaseNotes || []); }
 const activityPanel = viewRoot.querySelector('#activityPanel');
@@ -580,10 +582,10 @@ function renderActivities() {
     const date = entry.date ? displayDate(String(entry.date), true) : '';
     return '<article><div><b>' + escapeHtml(entry.action || 'Perubahan') +
       '</b><time>' + escapeHtml(date) + '</time></div><strong>' +
-      escapeHtml(entry.title || 'Work order') + '</strong><small>' +
+      escapeHtml(entry.title || 'Pekerjaan') + '</strong><small>' +
       escapeHtml(detail) + '</small></article>';
   }).join('');
-  if (!shown.length) list.textContent = query ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas. Perubahan work order akan muncul di sini.';
+  if (!shown.length) list.textContent = query ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas. Perubahan pekerjaan akan muncul di sini.';
   historyPages.hidden = lastPage === 0;
   previousHistory.disabled = historyPage === 0;
   moreHistory.disabled = historyPage === lastPage;
@@ -655,9 +657,9 @@ function applyInlineChange(kind, id, value) {
     else item.done = false;
   } else item.priority = value;
   saveItems();
-  addActivity(kind === 'priority' ? 'Priority diubah' : `Status menjadi ${item.status}`, item);
+  addActivity(kind === 'priority' ? 'Prioritas diubah' : `Status menjadi ${item.status}`, item);
   render();
-  showToast(item.status === 'done' ? 'Request selesai' : 'Request diperbarui');
+  showToast(item.status === 'done' ? 'Pekerjaan selesai' : 'Pekerjaan diperbarui');
 }
 viewRoot.querySelector('.table-stack').addEventListener('click', event => {
   const trigger = event.target.closest('[data-custom-trigger]');
@@ -680,7 +682,7 @@ function openDeleteDialog(id) {
   deleteDialog.querySelector('h2').textContent = 'Hapus ' + item.title + '?';
   deleteTargetId = id; deleteConfirmInput.value = ''; confirmDeleteButton.disabled = true; deleteDialog.showModal(); setTimeout(() => deleteConfirmInput.focus(), 0); }
 function closeDeleteDialog() { deleteTargetId = null; deleteDialog.close(); }
-viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request mulai dikerjakan', item); render(); showToast('Saya kerjain request ini'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Request selesai', item); render(); showToast('Request ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request dikembalikan untuk revisi', item); render(); showToast('Request dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
+viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Pekerjaan mulai dikerjakan', item); render(); showToast('Mulai kerjakan'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Pekerjaan selesai', item); render(); showToast('Pekerjaan ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Pekerjaan dikembalikan untuk revisi', item); render(); showToast('Pekerjaan dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
 deleteConfirmInput.addEventListener('input', () => { confirmDeleteButton.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin'; });
 confirmDeleteButton.addEventListener('click', () => {
   if (confirmDeleteButton.disabled || deleteTargetId === null) return;
@@ -692,15 +694,15 @@ confirmDeleteButton.addEventListener('click', () => {
   items.splice(index, 1);
   selectedIds.delete(String(item.id));
   saveItems();
-  addActivity('Work order dihapus', item);
+  addActivity('Pekerjaan dihapus', item);
   render();
-  showToast('Work order dihapus', () => {
+  showToast('Pekerjaan dihapus', () => {
     if (findItem(item.id)) return;
     items.splice(index, 0, item);
     saveItems();
-    addActivity('Work order dipulihkan', item);
+    addActivity('Pekerjaan dipulihkan', item);
     render();
-    showToast('Work order dipulihkan');
+    showToast('Pekerjaan dipulihkan');
   });
 });
 viewRoot.querySelector('#closeDeleteButton').addEventListener('click', closeDeleteDialog); viewRoot.querySelector('#cancelDeleteButton').addEventListener('click', closeDeleteDialog); const confirmDialog = viewRoot.querySelector('#confirmDialog'); let confirmResolver = null;
@@ -714,7 +716,7 @@ function confirmModal(message, options = {}) {
   return new Promise(resolve => {
     try { if (confirmDialog.open) resolveConfirm(false); } catch { /* ignore */ }
     viewRoot.querySelector('#confirmDialogTitle').textContent = options.title || 'Yakin?';
-    viewRoot.querySelector('#confirmDialogEyebrow').textContent = options.eyebrow || 'CONFIRM';
+    viewRoot.querySelector('#confirmDialogEyebrow').textContent = options.eyebrow || 'KONFIRMASI';
     viewRoot.querySelector('#confirmDialogMessage').innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
     viewRoot.querySelector('#acceptConfirmButton').textContent = options.confirmLabel || 'Ya, lanjutkan';
     verification.hidden = !options.verifyDeleteAll;
@@ -754,26 +756,26 @@ function applyBulkChange(kind, value) {
       if (item.status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); }
       else item.done = false;
     } else item.priority = value;
-    addActivity(kind === 'priority' ? 'Priority diubah' : `Status menjadi ${item.status}`, item);
+    addActivity(kind === 'priority' ? 'Prioritas diubah' : `Status menjadi ${item.status}`, item);
   });
   saveItems();
   selectedIds.clear();
   render();
-  showToast(`${chosen.length} work order diperbarui`);
+  showToast(`${chosen.length} pekerjaan diperbarui`);
 }
 async function deleteBulk() {
 
   const chosen = [...selectedIds].map(id => findItem(id)).filter(Boolean);
   if (!chosen.length) return;
-  const ok = await confirmModal(`${chosen.length} work order akan dihapus permanen.`, { title: 'Hapus work order?', confirmLabel: 'Hapus' });
+  const ok = await confirmModal(`${chosen.length} pekerjaan akan dihapus permanen.`, { title: 'Hapus pekerjaan?', confirmLabel: 'Hapus' });
   if (!ok) return;
   const deletedIds = new Set(chosen.map(item => item.id));
   items = items.filter(item => !deletedIds.has(item.id));
-  chosen.forEach(item => addActivity('Request dihapus', item));
+  chosen.forEach(item => addActivity('Pekerjaan dihapus', item));
   saveItems();
   selectedIds.clear();
   render();
-  showToast(`${chosen.length} work order dihapus`);
+  showToast(`${chosen.length} pekerjaan dihapus`);
 }
 document.addEventListener('click', event => {
   if (event.target.closest('#bulkApply')) {
@@ -788,6 +790,35 @@ document.addEventListener('click', event => {
 });
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="complete"]'); if (button) { const item = findItem(button.dataset.id); if (item && !item.completedAt) item.completedAt = new Date().toISOString(); } }, true);
 
+// Browsers report when a download starts, not when the file reaches disk.
+const backupStampKey = 'reqord-json-download-' + (reqordStore.disk ? 'disk' : 'browser');
+let lastDownload = 0;
+function readBackupStamp() {
+  try { lastDownload = Number(window.localStorage?.getItem(backupStampKey)) || 0; } catch {}
+}
+function updateBackupReminder() {
+  const message = viewRoot.querySelector('#backupReminder');
+  const hasData = [STORAGE_KEY, ACTIVITIES_KEY].some(key => (reqordStore.getItem(key) || '[]') !== '[]');
+  const due = backupDue(hasData, lastDownload);
+  const stamp = Number.isFinite(lastDownload) && lastDownload > 0 ? new Date(lastDownload).toLocaleString('id-ID', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  }) : '';
+  message.textContent = stamp ? 'Unduhan terakhir · ' + stamp : 'Belum pernah diunduh di browser ini.';
+  if (due) message.textContent += ' Unduh cadangan sekarang.';
+  message.classList.toggle('backup-due', due);
+  const tab = document.querySelector('.view-tabs a[href="?view=data"]');
+  if (tab) {
+    tab.classList.toggle('backup-due', due);
+    tab.title = due ? 'Pengaturan · Saatnya mengunduh cadangan JSON' : 'Pengaturan';
+  }
+}
+readBackupStamp();
+window.addEventListener('storage', event => {
+  if (event.key === backupStampKey || !event.key) { readBackupStamp(); updateBackupReminder(); }
+});
+window.addEventListener('focus', updateBackupReminder);
+setInterval(updateBackupReminder, 60 * 60 * 1000);
+
 function doExportJson() {
   if (!items.length && !activities.length) { showToast('Tidak ada data untuk diekspor'); return; }
   const data = JSON.stringify({ version: 1, items, activities, exportedAt: new Date().toISOString() }, null, 2);
@@ -795,10 +826,22 @@ function doExportJson() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `reqord-${today()}.json`;
+  a.download = `reqord-${nowDateTime().replace(':', '-')}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('JSON diekspor');
+  lastDownload = Date.now();
+  try { window.localStorage?.setItem(backupStampKey, String(lastDownload)); } catch {}
+  updateBackupReminder();
+  showToast('Unduhan JSON dimulai');
+}
+
+function resetWorkspaceViews() {
+  bindOrderFilters.reset();
+  selectedIds.clear();
+  resetPanelLimits();
+  historySearch.value = '';
+  historyPage = 0;
+  window.dispatchEvent(new Event('reqord-reset'));
 }
 
 function prepareReplacement() {
@@ -807,7 +850,7 @@ function prepareReplacement() {
     return false;
   }
   if ((items.length || activities.length) && !rotateBackup(JSON.stringify(items), true)) {
-    showToast('Penggantian data dibatalkan karena backup gagal dibuat.');
+    showToast('Penggantian data dibatalkan karena cadangan gagal dibuat.');
     return false;
   }
   selectedIds.clear();
@@ -825,7 +868,7 @@ deleteAllButton.addEventListener('click', async () => {
   const ordersBefore = items;
   const logBefore = activities;
   const confirmed = await confirmModal(
-    'Semua ' + items.length + ' pekerjaan beserta catatan, subtask, dan ' + activities.length +
+    'Semua ' + items.length + ' pekerjaan beserta catatan, subtugas, dan ' + activities.length +
     ' aktivitas akan dihapus, termasuk yang tidak terlihat karena filter.\n\nUnduh JSON terlebih dahulu jika ingin menyimpan salinan.',
     { title: 'Hapus semua data?', eyebrow: 'KONFIRMASI', confirmLabel: 'Hapus semua', verifyDeleteAll: true }
   );
@@ -844,7 +887,7 @@ deleteAllButton.addEventListener('click', async () => {
   }
   items = [];
   activities = [];
-  resetPanelLimits();
+  resetWorkspaceViews();
   renderActivities();
   render();
   updateDataMeta();
@@ -852,8 +895,9 @@ deleteAllButton.addEventListener('click', async () => {
 });
 
 function updateDataMeta() {
+  updateBackupReminder();
   deleteAllButton.disabled = (!items.length && !activities.length) || reqordStore.saving || reqordStore.failed || hasUnsavedChanges;
-  viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' work order · ' + activities.length + ' aktivitas';
+  viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' pekerjaan · ' + activities.length + ' aktivitas';
   viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges || reqordStore.failed
     ? 'Ada perubahan yang belum tersimpan' : reqordStore.disk ? 'SQLite · Disk lokal bersama' : 'IndexedDB · Hanya profil ini';
 }
@@ -881,19 +925,20 @@ if (jsonInput) jsonInput.addEventListener('change', async (event) => {
     let incoming = null;
     if (Array.isArray(data)) incoming = data;
     else if (Array.isArray(data?.items)) incoming = data.items;
-    if (incoming?.length === 0 && !(Array.isArray(data.activities) && data.activities.length)) throw new Error('Tidak ada work order di file');
+    if (incoming?.length === 0 && !(Array.isArray(data.activities) && data.activities.length)) throw new Error('Tidak ada pekerjaan di file');
     if (!incoming || incoming.some(row => !row || typeof row.title !== 'string' || !row.title.trim())) {
       throw new Error('Format JSON tidak valid atau judul kosong');
     }
     if (incoming.some(row => row.subitems != null && (!Array.isArray(row.subitems) ||
         row.subitems.some(task => !task || typeof task.title !== 'string' || !task.title.trim())))) {
-      throw new Error('Format subtask tidak valid');
+      throw new Error('Format subtugas tidak valid');
     }
     const historyNotice = Array.isArray(data.activities)
-      ? "Riwayat juga diganti dengan " + data.activities.length + " aktivitas. Backup otomatis menyertakan riwayat sebelumnya."
+      ? "Riwayat juga diganti dengan " + data.activities.length + " aktivitas. Cadangan otomatis menyertakan riwayat sebelumnya."
       : "Riwayat aktivitas tetap disimpan.";
-    const okImport = await confirmModal(`Impor akan mengganti ${items.length} work order lokal dengan ${incoming.length} work order dari file.\n${historyNotice}\nLanjutkan?`, { title: 'Impor JSON?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
+    const okImport = await confirmModal(`Impor akan mengganti ${items.length} pekerjaan lokal dengan ${incoming.length} pekerjaan dari file.\n${historyNotice}\nLanjutkan?`, { title: 'Impor JSON?', eyebrow: 'GANTI SEMUA DATA', confirmLabel: 'Ya, ganti semua' });
     if (!okImport || !prepareReplacement()) { event.target.value = ''; return; }
+    resetWorkspaceViews();
     items = repairItemIds(incoming.map(row => normalizeItem({
       ...row,
       requestDate: row.requestDate ?? row.request_date,
@@ -907,7 +952,7 @@ if (jsonInput) jsonInput.addEventListener('change', async (event) => {
       scheduleActivitySave();
     }
     render();
-    if (await reqordStore.whenSaved()) showToast(`${items.length} item diimpor dari JSON`);
+    if (await reqordStore.whenSaved()) showToast(`${items.length} pekerjaan diimpor dari JSON`);
   } catch (error) {
     showToast(`Impor JSON gagal: ${error.message}`);
   }
@@ -943,10 +988,12 @@ function workOrderReport(XLSX, items, labels) {
       (item.subitems || []).map(task => (task.done ? '[x] ' : '[ ] ') + task.title).join('\n')
     ].map(value => String(value ?? '')));
   }
-  const header = ['Judul', 'Requester', 'Tim', 'Status', 'Prioritas', 'Tanggal masuk', 'Deadline', 'Selesai', 'Catatan', 'Subtask'];
+  const header = ['Judul', 'Pemohon', 'Tim', 'Status', 'Prioritas', 'Tanggal masuk', 'Tenggat', 'Selesai', 'Catatan', 'Subtugas'];
   const book = XLSX.utils.book_new();
   for (const [status, rows] of sections) {
-    const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    const titles = [...header];
+    titles[0] = 'Judul (' + rows.length + ' pekerjaan)';
+    const sheet = XLSX.utils.aoa_to_sheet([titles, ...rows]);
     sheet['!cols'] = [42, 22, 18, 32, 15, 22, 22, 22, 46, 36].map(wch => ({ wch }));
     sheet['!autofilter'] = { ref: sheet['!ref'] };
     sheet['!rows'] = [{ hpt: 30 }];
@@ -1009,18 +1056,22 @@ window.addEventListener('beforeunload', event => { if (!hasUnsavedChanges) retur
 window.addEventListener('reqord-save', () => {
   updateSaveStatus();
   if (!settingsDialog.hidden) updateDataMeta();
+  if (!reqordStore.saving) updateBackupReminder();
 });
 window.addEventListener('reqord-sync', () => {
   activities = loadStoredActivities();
   renderActivities();
   if (hasUnsavedChanges) return;
   items = repairItemIds(loadItems());
+  if (!items.length && !activities.length) resetWorkspaceViews();
+  updateBackupReminder();
   selectedIds.clear();
   render();
 });
 updateSaveStatus();
 renderActivities();
 if (!autoCompletePreviews()) render();
+updateBackupReminder();
 setInterval(autoCompletePreviews, 15 * 60 * 1000);
 
 viewRoot.refresh = () => {
