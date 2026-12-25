@@ -1,10 +1,38 @@
 # reqord
 
-**Versi offline** — Unduh [Reqord.html](standalone/Reqord.html) dan buka langsung di browser. Data offline tersimpan terpisah dari akun online. [Panduan backup dan penggunaan](standalone/README.md).
-
-reqord adalah aplikasi work order tracker **manual** — pengguna menambah work order sendiri lewat tombol `+ Tambah`, lalu memantau statusnya di 11 panel status. Tanpa scan folder, jadi semua data benar-benar ter-track.
+reqord adalah aplikasi work order tracker **manual** — pengguna menambah work order sendiri lewat tombol `+ Tambah`, lalu memantau statusnya di 10 panel status. Tanpa scan folder, jadi semua data benar-benar ter-track.
 
 [Dibuat oleh Budi Indra Ilham](https://www.linkedin.com/in/budife/).
+
+## Jalankan lokal (v0.7.0)
+
+Klik dua kali **Reqord.html** di folder utama. File ini sudah berisi seluruh aplikasi termasuk Excel. Tidak perlu instalasi, internet atau server.
+
+Data aktif dan lima backup internal tersimpan di IndexedDB profil browser. Di Chrome atau Edge yang mendukungnya, buka Settings > Backup ke folder > Pilih folder. Setelah ada data, setiap sesi membuat satu JSON berisi pekerjaan dan aktivitas yang diperbarui selama tab terbuka. Jika pekerjaan dan riwayat sama-sama kosong, salinan terakhir dipertahankan. Folder diingat di IndexedDB. Jika izin masih berlaku, backup lanjut otomatis setelah refresh. Jika diminta, tekan Izinkan. Hentikan atau Lupakan menghapus pilihan folder tanpa menghapus file. Jika browser tidak bisa menyimpan pilihan, backup hanya aktif untuk sesi tersebut. Untuk berpindah profil atau perangkat, impor JSON lewat Settings. Jika sebelumnya memakai SQLite, ekspor JSON dari aplikasi lama terlebih dahulu. Menyalin HTML saja tidak membawa data.
+
+Untuk pengembang, jalankan node scripts/build-standalone.js setelah mengubah sumber web/.
+
+### Mode server opsional untuk akses SQLite lama
+
+Hentikan Live Server jika aktif. Gunakan Node.js 24 dan jalankan perintah berikut dari folder proyek.
+
+```powershell
+node serve.js
+```
+
+Buka http://127.0.0.1:5501/index.html terlebih dahulu dari profil yang menyimpan data lama. Jika dahulu memakai localhost, gunakan http://localhost:5501/index.html. Saat SQLite masih kosong, aplikasi menyalin data dari IndexedDB atau localStorage pada profil dan alamat tersebut. Profil lain tidak digabung otomatis. Untuk alamat atau port berbeda, ekspor JSON dari versi lama sebelum pindah lalu impor melalui Settings.
+
+Server lokal berjalan tanpa login. Semua pengguna yang dapat mengakses server di komputer ini dapat membaca dan mengedit ruang kerja yang sama. Membuka HTML langsung tetap menggunakan IndexedDB khusus profil.
+
+## Struktur proyek
+
+- web/ berisi halaman HTML, ikon dan catatan rilis. Server mempertahankan URL halaman lama.
+- web/js/ berisi logika aplikasi dan utilitas workbook.
+- web/css/ berisi stylesheet.
+- web/vendor/ berisi SheetJS dan lisensinya.
+- docs/ berisi dokumentasi, riwayat perubahan, dan catatan pengembangan.
+- test/ berisi pengujian dan daftar pemeriksaan browser.
+- requests/ dan scripts/ berada di luar folder web. Data lokal dan skrip migrasi pribadi tetap diabaikan Git.
 
 ## Fitur Utama
 
@@ -12,7 +40,8 @@ reqord adalah aplikasi work order tracker **manual** — pengguna menambah work 
 
 - Tombol `+ Tambah` di intro → modal (Title + Requestor + Priority).
 - Work order baru masuk ke panel `New Request` (status `new_request`).
-- Deadline default = tanggal request + 3 hari, bisa diedit di modal detail.
+- Deadline otomatis tiga hari kalender setelah tanggal request pada List dan Kanban. Deadline yang diubah manual tetap dipertahankan.
+- Garis kiri kartu Kanban menunjukkan prioritas. Low biru muda, Normal hijau pastel, High jingga, dan Urgent merah lembut. Arahkan kursor ke kartu atau buka editor untuk membaca prioritas. Warna penanda nama tetap mengikuti requestor.
 - Edit: tombol ✎ membuka modal Work order details (edit + catatan).
 
 ### 10 Panel Status
@@ -24,72 +53,28 @@ reqord adalah aplikasi work order tracker **manual** — pengguna menambah work 
 - Cari berdasarkan title atau requestor.
 - Filter priority, sort, bulan, requestor.
 
-### Persistence
+### Menu utama
 
-- Data persist di localStorage (key: `reqord-request-work-orders`).
-- Export/Import JSON + Excel (XLSX) di Settings dialog.
+Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam satu halaman. Tombol kembali dan maju browser mengikuti perpindahan tab.
 
-### Sync ke Cloud (manual)
+- Work Orders membuka List secara default. Beralih ke Kanban mempertahankan pencarian, filter dan urutan selama sesi halaman.
+- Calendar memakai deadline semua pekerjaan, terlepas dari filter Work Orders. Pilih tanggal untuk melihat agenda harian, lalu pilih pekerjaan untuk mengedit. Pekerjaan tanpa deadline tidak muncul di kalender.
+- Settings memuat ekspor, impor, dan pemulihan backup.
 
-- Perubahan tersimpan lokal dulu (localStorage); tekan "Sync to Cloud" untuk mengirim semua ke Supabase.
-- Status di toolbar: `Ada perubahan · belum disinkron` → `Menyinkron… n/N` → `Tersinkron · baru saja`.
-- Bulk upsert chunk 50 + snapshot diff: hanya item yang berubah dikirim, item yang hilang dihapus dari cloud.
-- Orphan detection: item di DB yang foldernya tidak ada lagi ditandai badge ⚠.
+- Riwayat aktivitas menampilkan 10 entri per halaman. Gunakan Sebelumnya dan Berikutnya untuk berpindah tanpa menghapus riwayat. Cari berdasarkan judul, aktivitas atau requestor.
+- Data & backup menampilkan jumlah work order serta waktu backup otomatis terakhir. Tombol Pulihkan memerlukan konfirmasi.
 
-### Login & Settings
+### Penyimpanan dan pemulihan
 
-- Login memakai username + kode (password); tersimpan di localStorage (`reqord-username`, `reqord-access-code`).
-- Email internal Supabase Auth: `<username>@reqord.com`. Akun lama `<username>@gmail.com` tetap didukung sebagai fallback login.
-- Akun baru didaftarkan sendiri oleh user lewat dialog Daftar: isi username, password, dan kode undangan `RQ-XXXXXXXX` yang dibuat admin dari Settings → Admin. Kode bersifat sekali pakai dan diklaim di server.
-- Admin tetap bisa membuat akun langsung (username + role) dan me-reset kode akun yang sudah ada; `service_role` hanya ada di Supabase environment.
-- Self-signup (`signUp`) tetap dimatikan; akun hanya lahir dari kode undangan.
-- Menu header: Settings (Ganti Password, Export Excel/JSON, Import Excel/JSON) + Logout.
+- Halaman utama dan Kanban (board.html) dapat mengedit data. Monitor (public.html) hanya untuk membaca. Dashboard (summary.html) menampilkan statistik. Keempatnya mengikuti perubahan di tab lain pada origin yang sama. Hindari mengedit data yang sama bersamaan.
+- Dalam mode server, aplikasi menyimpan pekerjaan, aktivitas dan backup di %LOCALAPPDATA%\reqord\workspace.sqlite pada Windows. Atur REQORD_DATA_DIR sebelum menjalankan server untuk memilih folder lain. Menghapus data browser tidak menghapus SQLite.
+- Jika perubahan dari dua tab bertabrakan, aplikasi menghentikan penulisan di tab yang tertinggal dan menampilkan peringatan. Simpan salinan lewat Settings sebelum memuat ulang.
+- Impor JSON dengan riwayat mengganti riwayat yang ada. Ekspor JSON sebelum mengganti data.
+- Backup otomatis menyimpan hingga lima versi pekerjaan beserta riwayat aktivitas. Memulihkan backup lama tanpa riwayat mempertahankan riwayat saat ini. Ekspor JSON berkala ke perangkat lain untuk mengantisipasi kerusakan disk.
+- Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel memuat kolom utama saja. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
+- Preview beralih ke Done setelah tiga hari. Pengecekan berjalan ketika halaman utama dibuka dan setiap 15 menit selama halaman itu aktif.
+- Folder requests dan dua skrip migrasi lokal dikecualikan dari Git dan tidak dilayani oleh serve.js.
 
-### History & Activity
+## Pengujian
 
-- Panel kanan mencatat aksi tambah, edit, hapus, dan perubahan status.
-- Tiap aktivitas mencatat **username** + requestor + tanggal.
-
-### Papan Publik (read-only)
-
-- URL: `public.html` — bisa dibagikan ke siapa saja, tanpa login.
-- Single list + filter status (search, status filter, month filter) + show more 20/halaman.
-- Realtime (berubah otomatis saat data di-update).
-- Catatan (`note`) tidak ditampilkan.
-
-### Ubah Status Banyak Sekali
-
-- Centang work order di kolom Title, atau gunakan checkbox "Pilih semua" di header kolom.
-- Tombol "Pilih semua" di toolbar memilih semua yang tampil.
-- Bulk bar muncul: klik "Ubah Status (N)" → modal pilih status → "Terapkan". Tombol "Hapus" menghapus semua yang dipilih (dengan konfirmasi).
-
-## Memulai
-
-1. Buka https://budife.github.io/reqord/ di browser.
-2. Klik `+ Tambah` → isi Title, Requestor, Priority → Simpan.
-3. Work order muncul di panel New Request.
-4. Tekan "Sync to Cloud" untuk mengirim ke Supabase.
-
-## Troubleshooting: Data Hilang di Refresh
-
-1. Pastikan bukan mode incognito/private.
-2. Buka DevTools (F12) → Console → cek log `[reqord] loadItems` dan `[reqord] persistDraft`.
-3. Cek Application → Local Storage → `reqord-request-work-orders` harus ada isinya.
-4. Jika `raw = null` → localStorage kosong (browser clear storage).
-
-## Dokumen
-
-- `AGENT.md`: instruksi kerja untuk AI agent.
-- `MEMORY.md`: konteks dan handoff antar sesi.
-- `CHANGELOG.md`: riwayat perubahan.
-- `ROADMAP.md`: tahapan pengembangan.
-- `STYLE.md`: aturan gaya.
-
-## Status
-
-- Versi: v0.6.4.
-- Fase: manual work order tracker (10 panel status, local-first + Supabase sync).
-- Stack: vanilla JS + HTML + CSS (no build step).
-- Storage: localStorage (items + activities).
-- Backend: Supabase (Postgres + Auth + Realtime).
-- Publik: `public.html` read-only (single list + filter status + show more).
+Jalankan node --test test/*.test.js dari root proyek. Pemeriksaan browser manual tersedia di test/browser-e2e-checklist.md.

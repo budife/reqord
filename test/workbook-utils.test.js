@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { escapeHtml, formatExcelDateTime, validateWorkbookRow, filterDefaultSheetNames } = require('../workbook-utils');
+const { escapeHtml, formatExcelDateTime, validateWorkbookRow, filterDefaultSheetNames } = require('../web/js/workbook-utils');
 
 assert.equal(escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
 assert.equal(formatExcelDateTime('2026-09-22T07:31'), '2026-09-22 07:31');

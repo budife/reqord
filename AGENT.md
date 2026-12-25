@@ -10,17 +10,17 @@ Dokumen ini adalah panduan utama untuk AI agent yang bekerja di repository ini. 
 - Prioritaskan alur status pekerjaan: planned, in progress, blocked, dan done.
 - Pertahankan pengalaman flat minimal dengan palet hijau matcha tanpa mengorbankan keterbacaan, performa, atau aksesibilitas.
 - Jangan menghapus atau menimpa perubahan pengguna tanpa izin.
-- Dokumentasikan keputusan penting dan hasil pekerjaan di `MEMORY.md`.
+- Dokumentasikan keputusan penting dan hasil pekerjaan di `docs/MEMORY.md`.
 
 ## Alur Kerja
 
-1. Baca `README.md`, `MEMORY.md`, dan `CHANGELOG.md`.
+1. Baca `README.md`, `docs/MEMORY.md`, dan `docs/CHANGELOG.md`.
 2. Periksa struktur repository dan file yang relevan.
 3. Jelaskan rencana singkat sebelum perubahan yang besar.
 4. Terapkan perubahan menggunakan pendekatan yang konsisten dengan proyek.
 5. Jalankan test, lint, build, atau pemeriksaan lain yang tersedia.
 6. Perbarui dokumentasi yang terdampak.
-7. Tambahkan ringkasan pekerjaan ke `MEMORY.md` jika ada informasi yang berguna bagi agent berikutnya.
+7. Tambahkan ringkasan pekerjaan ke `docs/MEMORY.md` jika ada informasi yang berguna bagi agent berikutnya.
 
 ## Aturan Perubahan
 
@@ -34,7 +34,7 @@ Dokumen ini adalah panduan utama untuk AI agent yang bekerja di repository ini. 
 
 ## Handoff Antar-Agent
 
-Saat selesai bekerja, catat informasi berikut di `MEMORY.md`:
+Saat selesai bekerja, catat informasi berikut di `docs/MEMORY.md`:
 
 - Tanggal dan model/agent yang melakukan pekerjaan.
 - Tujuan atau permintaan pengguna.
@@ -51,4 +51,4 @@ Jika terjadi perbedaan informasi, gunakan urutan berikut:
 2. Kode dan konfigurasi yang sedang aktif.
 3. Test yang berhasil.
 4. Dokumentasi proyek.
-5. Catatan historis di `MEMORY.md` dan `CHANGELOG.md`.
+5. Catatan historis di `docs/MEMORY.md` dan `docs/CHANGELOG.md`.

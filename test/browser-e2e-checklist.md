@@ -1,18 +1,24 @@
-# REQORD Browser E2E Checklist
+# REQORD local browser checklist
 
-Run these checks in Chrome or Edge with a local OneDrive-synced `.xlsx` file.
+Set REQORD_DATA_DIR to a fresh temporary directory before starting node serve.js. Use an isolated browser profile with test data at http://127.0.0.1:5501/index.html.
 
-1. Open `index.html` over a local web server.
-2. Click `Load` and select the original workbook.
-3. Verify the active filename changes from `Draft lokal` to the workbook name.
-4. Edit a work order and verify the filename/status turns red: `Unsaved changes`.
-5. Click `Save`, grant `readwrite` permission, and verify the filename/status returns to green/saved.
-6. Open the workbook in Excel and verify the same file still has its existing OneDrive share.
-7. Verify `Activity` contains the save event.
-8. Verify an empty valid REQORD workbook loads with zero rows and no error.
-9. Verify a workbook without REQORD sheets shows a validation error.
-10. Resize viewport to 320px, 768px, 1024px, and 1440px; verify no horizontal list scrollbar and row Actions stay attached to their row.
+1. Open the main page with external network access disabled. Check that no login is needed and all application resources come from the local origin.
+2. Add a work order, edit the team, note and deadline, then reload. Verify the saved values and activity history.
+3. Open Kanban, Board and Summary in other tabs. Drag one Kanban card and verify the other tabs update. Confirm that unrelated Waiting Brief and 1st Draft cards retain their status.
+4. Change priority in bulk, undo a single deletion and restore a backup in Settings.
+5. Export JSON and XLSX. Cancel a replacement import, then confirm it with a trusted test workbook. Restore the JSON and compare items and activity history.
+6. Open login.html and verify it redirects locally. Check that the read-only Board offers no edit controls.
+7. Start with a Preview item older than three days. Reopen the main page and check it moves to Done only once.
 
-## Current environment limitation
+## IndexedDB dan tampilan
 
-This workspace does not have Chrome/Edge installed or configured for automation, so these browser checks cannot be executed here. Node syntax, utility tests, and smoke tests are run in CI/local instead.
+- Di profil sementara, siapkan pekerjaan, aktivitas dan backup di localStorage sebelum membuka versi baru. Pastikan ketiganya muncul di SQLite dan profil kedua setelah server dimulai ulang dan data lain tidak ikut disalin.
+- Edit judul kartu Kanban dengan tanggal masuk tanpa jam. Periksa judul baru di List pada tab lain, muat ulang, dan pastikan tanggal tidak berubah. Salinan localStorage harus tetap berisi judul lama.
+- Pastikan header desktop memakai ikon yang sama setelah refresh setiap halaman. Periksa nama requestor di setiap kartu dan judul dengan bobot 400.
+- Isi satu status dengan lima kartu dan satu lagi dengan tujuh. Hanya daftar kedua yang perlu digulir. Cek ulang setelah lebar layar berubah.
+- Edit dari ikon kartu, pilih saran judul dan requestor kedua setelah koma, lalu simpan. Periksa garis mengikuti prioritas saat nama berubah. Uji batal hapus, lalu hapus kartu contoh melalui konfirmasi dan muat ulang.
+
+## Reqord.html mandiri
+
+- Pada 320 × 568, bandingkan modal tambah List dan Kanban. Tambah lewat kolom Working dan periksa status, team serta riwayat. Cek Dashboard dan Settings dengan satu pekerjaan. Buka rincian Dashboard.
+- Di profil uji, pilih folder kosong khusus pengujian. Muat ulang dan periksa backup otomatis ketika izin masih aktif. Jika izin perlu diperbarui, klik Izinkan tanpa memilih ulang folder. Hentikan backup, muat ulang dan pastikan file terakhir tidak berubah.

@@ -1,25 +1,32 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const source = fs.readFileSync('app.js', 'utf8');
-const markup = fs.readFileSync('index.html', 'utf8');
-const publicSource = fs.readFileSync('public.js', 'utf8');
-const summarySource = fs.readFileSync('summary.js', 'utf8');
-const publicMarkup = fs.readFileSync('public.html', 'utf8');
-const summaryMarkup = fs.readFileSync('summary.html', 'utf8');
-const migration = fs.readFileSync('migration-11-status.sql', 'utf8');
+const source = fs.readFileSync('web/js/app.js', 'utf8');
+const page = fs.readFileSync('web/index.html', 'utf8');
+function view(name) {
+  return page.split('<template id="view-' + name + '"')[1].split('</template>')[0];
+}
+assert.match(page.split('</head>')[0], /<link rel="stylesheet" href="css\/navigation\.css">/);
+const nav = page.match(/<nav class="view-tabs"[^>]*>([\s\S]*?)<\/nav>/)[1];
+assert.deepEqual([...nav.matchAll(/href="\?view=(\w+)"/g)].map(m => m[1]), ['summary','index','calendar','public','history','data']);
+const markup = view('index');
+const publicSource = fs.readFileSync('web/js/public.js', 'utf8');
+const summarySource = fs.readFileSync('web/js/summary.js', 'utf8');
+const publicMarkup = view('public');
+const summaryMarkup = view('summary');
 const vm = require('node:vm');
-const mainStyles = fs.readFileSync('styles.css', 'utf8');
-const publicStyles = fs.readFileSync('public.css', 'utf8');
+const mainStyles = fs.readFileSync('web/css/styles.css', 'utf8');
+const publicStyles = fs.readFileSync('web/css/public.css', 'utf8');
 const styles = mainStyles + publicStyles;
 
 assert.match(source, /function normalizeStatus/);
 assert.match(source, /function normalizePriority/);
 assert.doesNotMatch(source, /function isDailyDone/);
-assert.match(source, /priorityFilter/);
-assert.match(source, /sortFilter/);
+
+const filters = fs.readFileSync('web/js/orders.js','utf8');
+assert.match(filters, /priorityFilter/);
+assert.match(filters, /sortFilter/);
 assert.match(source, /hasUnsavedChanges/);
-assert.match(source, /loaded from Supabase/);
 assert.match(markup, /introStatus/);
 assert.match(markup, /resultCount/);
 assert.match(markup, /saveState/);
@@ -46,24 +53,29 @@ assert.match(markup, /class="dialog-content edit-form-grid"/);
 assert.match(markup, /class="dialog-content add-form-grid"/);
 assert.match(markup, /class="edit-form-footer"/);
 assert.match(markup, /editNoteInput" rows="2"/);
-assert.match(source, /document\.querySelector\('#editPriority'\)\.value = normalizePriority\(item\.priority\)/);
-assert.match(source, /const priority = normalizePriority\(document\.querySelector\('#editPriority'\)\.value\)/);
+assert.match(source, /viewRoot\.querySelector\('#editPriority'\)\.value = normalizePriority\(item\.priority\)/);
+assert.match(source, /const priority = normalizePriority\(viewRoot\.querySelector\('#editPriority'\)\.value\)/);
 assert.match(source, /item\.priority = priority/);
-assert.match(styles, /#addDialog \.add-form-grid,#editDialog \.edit-form-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-assert.match(styles, /#editDialog \.field-title,#editDialog \.field-note\{grid-column:1\/-1\}/);
-assert.match(styles, /#editDialog \.edit-form-footer\{display:flex;align-items:center;justify-content:space-between/);
-assert.match(styles, /#addDialog,#editDialog\{width:min\(576px/);
+const ui = fs.readFileSync('web/css/interface.css', 'utf8');
+assert.match(ui, /#addDialog,#editDialog,#cardModal.*dialog-content[^{]*\{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+assert.match(ui, /field-title,\.field-note\) \{ grid-column: 1 \/ -1/);
+assert.match(ui, /delete-actions,\.edit-form-footer\) \{\s*display: flex/);
+assert.match(ui, /#addDialog,#editDialog,#cardModal,#profileDialog\) \{\s*width: min\(576px/);
+for (const name of ['index', 'board', 'public', 'summary']) assert.ok(view(name).includes('css/interface.css'));
 assert.match(styles, /#addDialog \.requestor-suggestions,#editDialog \.requestor-suggestions,[\s\S]*z-index:50/);
 assert.match(markup, /styles\.css\?v=137/);
 assert.match(markup, /id="filterToggle"/);
 assert.match(markup, /id="tableFilters"/);
-assert.match(source, /updateFilterToggle/);
+assert.match(filters, /filterCount/);
+assert.match(markup, /class="order-switch"[\s\S]*?view=board/);
 assert.match(mainStyles, /\.field-input-wrap,\.title-input-wrap,\.requestor-field\{position:relative!important;border:0!important/);
 assert.match(mainStyles, /\.search-wrap\{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var\(--line\)!important/);
 assert.match(mainStyles, /\.search-wrap \.search-icon\{position:absolute;left:12px;top:50%/);
 assert.match(mainStyles, /\.search-wrap input\{flex:1;min-width:0;width:100%;height:38px;padding:8px 10px 8px 36px!important;border:0!important/);
 assert.match(mainStyles, /\.search-wrap input:focus,\.search-wrap input:focus-visible\{border:0!important;outline:0!important;box-shadow:none!important\}/);
-assert.match(mainStyles, /#addDialog \.edit-field input:focus,#addDialog \.edit-field input:focus-visible,[\s\S]*border:1px solid #4c763b!important;[\s\S]*box-shadow:none!important/);
+assert.match(ui, /--ui-focus: #46733c/);
+assert.match(ui, /:focus-visible\s*\{\s*outline: 1px solid var\(--ui-focus\)/);
+assert.match(ui, /search-wrap:focus-within\s*\{\s*border-color: var\(--ui-focus\)/);
 assert.match(mainStyles, /#addDialog \.title-suggestions,#editDialog \.title-suggestions,[\s\S]*max-height:7rem!important;[\s\S]*overflow-y:auto!important/);
 assert.match(mainStyles, /#addDialog \.title-suggestions button,#editDialog \.title-suggestions button,[\s\S]*padding:6px 12px!important;[\s\S]*font-size:14px!important/);
 assert.match(publicStyles, /\.search-wrap\{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var\(--line\)!important/);
@@ -81,11 +93,11 @@ assert.match(markup, /settingsDialog/);
 assert.match(markup, /id="dataExportJSONBtn"/);
 assert.match(markup, /id="dataExportExcelBtn"/);
 assert.match(markup, /id="dataImportBtn"/);
-assert.match(markup, /settings-row/);
-assert.match(markup, /settings-row-btn/);
+assert.match(markup, /id="historySearch"/);
+assert.match(markup, /id="importExcelBtn"/);
 assert.match(markup, /addDialog/);
 assert.match(markup, /submitAddDialog/);
-assert.match(source, /isSaving/);
+assert.match(source, /function updateSaveStatus/);
 assert.match(source, /confirmModal/);
 assert.match(markup, /confirmDialog/);
 assert.doesNotMatch(source, /window\.confirm/);
@@ -113,10 +125,6 @@ for (const normalizeStatus of [appNormalizeStatus, publicNormalizeStatus, summar
   assert.equal(normalizeStatus('done'), 'done');
   assert.equal(normalizeStatus('preview'), 'preview');
 }
-assert.match(migration, /UPDATE work_orders SET status = 'done', done = true, completed_at = COALESCE\(completed_at, now\(\)\)[\s\S]*lower\(status\) = 'approved'/);
-assert.match(migration, /'on_hold',[\s\S]*'done',[\s\S]*'daily'/);
-assert.doesNotMatch(migration, /'approved',/);
-assert.doesNotMatch(migration, /SET status = 'draft_preview'.*preview/);
 assert.match(source, /cancelled/);
 assert.match(source, /groups\s*=.*new_request/);
 assert.match(markup, /New Request/);
@@ -144,7 +152,7 @@ assert.match(markup, /id="dailyTable"/);
 assert.match(markup, /id="cancelledTable"/);
 // Main table status filter and all 10 options follow canonical order.
 assert.doesNotMatch(markup, /id="allTable"/);
-assert.match(source, /statusFilter === 'all' \|\| item\.status === statusFilter/);
+assert.match(filters, /statusFilter === 'all' \|\| item\.status === statusFilter/);
 assert.match(markup, /id="statusFilter"/);
 assert.match(markup, /Waiting Brief \/ Working Files/);
 assert.match(markup, /id="addStatus"/);
@@ -170,27 +178,19 @@ assert.match(styles, /pill-daily/);
 assert.match(styles, /pill-cancelled/);
 assert.match(styles, /priority-pill/);
 assert.doesNotMatch(source, /bulkDialogStatus/);
-assert.match(source, /folderKey/);
+
 // Scan folder removed — manual entry only
 assert.doesNotMatch(markup, /scanFolderButton/);
 assert.doesNotMatch(markup, /refreshFolderButton/);
-assert.doesNotMatch(source, /showDirectoryPicker/);
+assert.doesNotMatch(source, /folder\.(?:entries|values|keys)\(/);
+assert.match(source, /folder\.getFileHandle/);
 assert.doesNotMatch(source, /saveFolderHandle/);
 
-// Data-safety layer: reconcile only when remote has data (never wipe local on empty cloud),
-// per-user parked items on logout, rolling backup + restore, confirmed destructive imports.
-assert.match(source, /if \(dbItems\.length > 0\) \{/);
-assert.match(source, /if \(remote\.length > 0\) \{/);
-assert.doesNotMatch(source, /lastSyncedIds\.size === 0\) \{/);
-assert.match(source, /function parkLocalItems/);
-assert.match(source, /function restoreParkedItems/);
-assert.match(source, /reqord-parked-/);
-assert.match(source, /function rotateBackup/);
+assert.match(filters, /function rotateBackup/);
 assert.match(source, /function latestBackup/);
-assert.match(source, /function resetSyncStateForUserChange/);
 assert.match(markup, /settingsRestoreBackup/);
 assert.match(source, /REPLACE ALL DATA/);
-assert.match(source, /RESTORE FROM BACKUP/);
+assert.match(source, /PEMULIHAN/);
 assert.match(source, /hasUnsavedChanges = false;/);
 assert.doesNotMatch(source, /window\.confirm/);
 
@@ -208,9 +208,6 @@ assert.match(source, /class="request-date-cell"/);
 assert.match(styles, /\.deadline-badge\.is-late/);
 assert.match(styles, /td\.request-date-cell/);
 assert.match(styles, /white-space:nowrap!important/);
-assert.match(styles, /#loginDialog\{width:min\(420px/);
-assert.match(styles, /#loginDialog \.dialog-form\{gap:10px/);
-assert.match(styles, /#loginDialog \.delete-actions \.primary-button\{flex:1/);
 assert.match(styles, /\.table-scroll td \.status-select\{/);
 assert.match(styles, /\.table-scroll td \.status-new_request\{background-color:#eaf3fb/);
 assert.match(styles, /\.table-scroll td \.priority-high\{background-image:/);
@@ -228,33 +225,7 @@ assert.match(source, /class="title-edit-badge"/);
 assert.match(styles, /\.title-edit-badge\{/);
 assert.match(source, /class="row-check"/);
 assert.match(source, /class="group-check"/);
-// Regresi: tamu (belum login) tidak boleh punya jalur mutasi apa pun.
-assert.match(source, /function canMutate\(\) \{ if \(isAdmin\) return true; showToast\('Login sebagai admin untuk mengubah data'\); return false; \}/);
-assert.match(source, /function saveItems\(\) \{ if \(!canMutate\(\)\) return items;/);
-assert.match(source, /function openEditDialog\(id\) \{ if \(!canMutate\(\)\) return;/);
-assert.match(source, /function applyInlineChange\(kind, id, value\) \{\n  if \(!canMutate\(\)\) return;/);
-assert.match(source, /async function deleteBulk\(\) \{\n  if \(!canMutate\(\)\) return;/);
-assert.match(source, /function applyBulkChange\(kind, value\) \{\n  if \(!canMutate\(\)\) return;/);
-assert.match(source, /if \(!canMutate\(\)\) \{ addDialog\.close\(\); return; \}/);
-assert.match(source, /if \(!canMutate\(\)\) \{ closeEditDialog\(\); return; \}/);
-assert.match(source, /if \(!canMutate\(\)\) \{ closeDeleteDialog\(\); return; \}/);
-assert.match(source, /if \(!canMutate\(\)\) \{ event\.target\.value = ''; return; \}/);
-assert.match(source, /if \(!deletedItem\) return; if \(!canMutate\(\)\) return;/);
-assert.match(source, /const button = event\.target\.closest\('\[data-row-action\]'\); if \(!button\) return; if \(!canMutate\(\)\) return;/);
-assert.match(source, /if \(!isAdmin\) \{ showToast\('Login sebagai admin untuk menambah work order'\); document\.querySelector\('#loginDialog'\)\.showModal\(\); return; \}/);
-assert.match(source, /if \(!isAdmin\) return;\n  const rowCheck/);
-assert.match(source, /bar\.hidden = selectedIds\.size === 0 \|\| !isAdmin;/);
-assert.match(source, /^isAdmin = false;$/m);
-assert.match(source, /const adminFromSession = session\?\.user\?\.app_metadata\?\.role === 'admin';/);
-assert.doesNotMatch(source, /isAdmin = localStorage\.getItem\('reqord-is-admin'\) === '1';/);
-assert.match(source, /aria-label="Pilih work order" \$\{disabledAttr\}/);
-assert.doesNotMatch(source, /class="group-check" data-group-status="\$\{panel\.dataset\.status\}" aria-label="Pilih semua work order di grup ini">/);
-assert.match(markup, /class="secondary-button admin-only" id="editNoteButton"/);
-assert.match(markup, /class="modal-delete-link admin-only" id="deleteFromEditButton"/);
-assert.match(styles, /body:not\(\.is-admin\) \.row-check-wrap,[\s\S]*body:not\(\.is-admin\) \.bulk-bar\{display:none!important\}/);
-// Badge Note (jalur buka catatan) hanya dirender untuk admin dan disembunyikan via CSS untuk tamu.
 assert.match(source, /const noteBadge = noteText && canEdit \?/);
-assert.match(styles, /body:not\(\.is-admin\) \.note-badge\{display:none!important\}/);
 assert.match(source, /function syncSelectionUI/);
 assert.match(source, /function applyBulkChange/);
 assert.match(styles, /\.bulk-bar\{position:fixed/);
@@ -286,19 +257,14 @@ assert.match(source, /class="title-meta"/);
 assert.match(styles, /\.title-meta\{display:flex;flex-wrap:wrap/);
 assert.match(styles, /width:32%!important/);
 assert.match(source, /function getTeamPalette/);
-assert.match(source, /team: item\.team \|\| null/);
-assert.match(fs.readFileSync('migration-team.sql', 'utf8'), /ADD COLUMN IF NOT EXISTS team TEXT/);
-assert.match(source, /chunk\.map\(\(\{ team, \.\.\.rest \}\) => rest\)/);
-assert.match(source, /sbHasTeamColumn === null/);
-assert.match(source, /if \(!sbHasTeamColumn\) delete row\.team/);
-assert.match(markup, /app\.js\?v=118/);
+assert.match(markup, /app\.js\?v=119/);
 assert.match(markup, /id="teamSuggestions"/);
 assert.match(markup, /id="editTeamSuggestions"/);
 assert.match(source, /function renderTeamSuggestions/);
-assert.match(source, /function syncRequestorColors/);
-assert.match(publicSource, /function syncRequestorColors/);
-assert.match(summarySource, /function syncRequestorColors/);
-assert.match(source, /hsl\(\$\{hue\}/);
+assert.match(filters, /syncRequestorColors\(/);
+assert.match(publicSource, /syncRequestorColors\(/);
+assert.match(summarySource, /syncRequestorColors\(/);
+assert.match(filters, /hsl\(\$\{hue\}/);
 assert.match(publicSource, /<td class="title-cell">\$\{escapeHtml\(item\.title\)\}<\/td>/);
 assert.match(publicSource, /class="date-cell"><span class="date-secondary">\$\{escapeHtml\(item\.requestDate\)\}/);
 assert.match(publicStyles, /\.table-scroll table\{min-width:780px\}/);
@@ -307,8 +273,8 @@ assert.match(publicStyles, /\.table-scroll td\.title-cell\{min-width:260px;max-w
 assert.match(publicStyles, /td\s*\{[^}]*vertical-align:\s*top/);
 assert.match(publicStyles, /\.table-scroll td\.date-cell \.date-secondary\{font-size:12px;font-weight:400;color:#64748b\}/);
 assert.match(publicMarkup, /public\.css\?v=23/);
-assert.match(publicMarkup, /public\.js\?v=14/);
-assert.match(summaryMarkup, /summary\.js\?v=21/);
+assert.match(publicMarkup, /public\.js\?v=119/);
+assert.match(summaryMarkup, /summary\.js\?v=119/);
 assert.match(mainStyles, /\.topbar,\.app-shell>\.topbar,\.shell>\.topbar\{z-index:50!important;background:var\(--bg\)!important;backdrop-filter:none!important/);
 assert.match(mainStyles, /\.toolbar,\.app-shell>\.toolbar,\.shell>\.toolbar\{z-index:40!important;background:var\(--bg\)!important;backdrop-filter:none!important/);
 assert.match(mainStyles, /\.app-shell>\.table-stack \.table-scroll th:nth-child\(1\),\.app-shell>\.table-stack \.table-scroll td:nth-child\(1\)\{width:23%!important\}/);
@@ -318,46 +284,33 @@ assert.match(publicStyles, /\.toolbar,\.shell>\.toolbar\{z-index:40!important;ba
 assert.match(publicStyles, /\.shell>\.table-scroll th:nth-child\(1\),\.shell>\.table-scroll td:nth-child\(1\)\{width:25%!important\}/);
 assert.match(source, /class="requestor-pill" title="Unknown"/);
 assert.match(publicSource, /class="requestor-pill" title="Unknown"/);
-assert.match(markup, /<section class="intro">[\s\S]*?Request work orders[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"[\s\S]*?id="syncCloudButton"[\s\S]*?href="public\.html"[\s\S]*?href="summary\.html"[\s\S]*?<\/section>/);
+assert.match(markup, /<section class="intro">[\s\S]*?Work Orders[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"[\s\S]*?<\/section>/);
 const mainIntro = markup.match(/<section class="intro">[\s\S]*?<\/section>/)[0];
 const mainToolbar = markup.match(/<section class="toolbar">[\s\S]*?<\/section>/)[0];
-assert.match(mainIntro, /class="intro-actions"[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"[\s\S]*?id="syncCloudButton"[\s\S]*?href="public\.html"[\s\S]*?href="summary\.html"/);
-assert.doesNotMatch(mainToolbar, /introStatus|resultCount|saveState|addWorkOrderButton|syncCloudButton|href="public\.html"|href="summary\.html"/);
+assert.match(mainIntro, /class="intro-actions"[\s\S]*?id="introStatus"[\s\S]*?id="resultCount"[\s\S]*?id="saveState"[\s\S]*?id="addWorkOrderButton"/);
+assert.doesNotMatch(mainToolbar, /introStatus|resultCount|saveState|addWorkOrderButton|syncCloudButton|href="\?view=public"|href="\?view=summary"/);
 assert.match(mainToolbar, /id="searchInput"[\s\S]*?id="priorityFilter"[\s\S]*?id="sortFilter"[\s\S]*?id="monthFilter"[\s\S]*?id="requestorFilter"/);
 assert.match(mainStyles, /\.intro-status[^}]*white-space:nowrap/);
 assert.match(mainStyles, /\.app-shell>\.topbar\{position:sticky;top:0;z-index:40/);
 assert.match(mainStyles, /\.app-shell>\.toolbar\{position:sticky;top:var\(--topbar-height\);z-index:30;margin:0/);
 assert.match(mainStyles, /\.app-shell\{--topbar-height:78px/);
 assert.match(mainStyles, /\.app-shell\{max-width:1240px;margin:auto;padding:0 30px/);
-assert.match(publicMarkup, /<section class="intro">[\s\S]*?Status work order[\s\S]*?id="liveState"[\s\S]*?href="index\.html"[\s\S]*?href="summary\.html"[\s\S]*?<\/section>/);
+assert.match(publicMarkup, /<section class="intro">[\s\S]*?Status work order[\s\S]*?id="liveState"[\s\S]*?<\/section>/);
 const publicToolbar = publicMarkup.match(/<section class="toolbar">[\s\S]*?<\/section>/)[0];
-assert.doesNotMatch(publicToolbar, /liveState|href="index\.html"|href="summary\.html"/);
+assert.doesNotMatch(publicToolbar, /liveState|href="\?view=index"|href="\?view=summary"/);
 assert.match(publicToolbar, /id="searchInput"[\s\S]*?id="statusFilter"[\s\S]*?id="monthFilter"[\s\S]*?id="resultCount"/);
 assert.match(publicStyles, /\.shell>\.topbar\{position:sticky;top:0;z-index:40/);
 assert.match(publicStyles, /\.shell>\.toolbar\{position:sticky;top:var\(--topbar-height\);z-index:30;margin:0/);
 assert.match(publicStyles, /\.shell\s*\{\s*max-width:\s*1240px;\s*margin:\s*auto;\s*padding:\s*0 30px/);
 
 // Auto-move preview -> done setelah 3 hari di status preview
-const previewMigration = fs.readFileSync('migration-12-preview-auto-done.sql', 'utf8');
-assert.match(previewMigration, /ADD COLUMN IF NOT EXISTS preview_at TIMESTAMPTZ/);
-assert.match(previewMigration, /CREATE OR REPLACE FUNCTION (public\.)?sync_preview_at/);
-assert.match(previewMigration, /NEW\.status = 'preview'/);
-assert.match(previewMigration, /cron\.schedule\(\s*'reqord_preview_auto_done'/);
-assert.match(previewMigration, /interval '3 days'/);
-assert.match(previewMigration, /SET status = 'done', done = true, completed_at = now\(\)/);
-assert.match(previewMigration, /preview_at = NULL/);
 assert.match(source, /const PREVIEW_AUTO_DONE_MS = 3 \* 24 \* 60 \* 60 \* 1000;/);
 assert.match(source, /function previewExpired\(previewAt, nowMs = Date\.now\(\)\)/);
 assert.match(source, /function stampPreviewClock\(item\)/);
 assert.match(source, /function autoCompletePreviews\(\)/);
 assert.match(source, /items\.forEach\(stampPreviewClock\)/);
-assert.match(source, /if \(!isAdmin\) return 0;/);
 assert.match(source, /previewAt: String\(item\.previewAt \|\| ''\)/);
-assert.match(source, /previewAt: row\.preview_at \? String\(row\.preview_at\) : ''/);
 assert.match(source, /setInterval\(autoCompletePreviews,/);
-// preview_at TIDAK dikirim ke Supabase dari klien: kolom mungkin belum ada di DB,
-// upsert dengan kolom tak dikenal akan menggagalkan seluruh sync.
-assert.doesNotMatch(source.slice(source.indexOf('function itemToSb'), source.indexOf('async function ensureAuth')), /preview_at/);
 const previewStart = source.indexOf('const PREVIEW_AUTO_DONE_MS');
 const previewEnd = source.indexOf('function autoCompletePreviews', previewStart);
 const previewContext = {};
@@ -371,18 +324,13 @@ assert.equal(previewContext.previewExpired('2026-12-01T10:00', previewBase + 4 *
 assert.equal(previewContext.previewExpired('', previewBase + 10 * DAY_MS), false);
 assert.equal(previewContext.previewExpired('bukan tanggal', previewBase + 10 * DAY_MS), false);
 
-// Perilaku sapuan: admin memindahkan yang lewat 3 hari, tamu tidak menyentuh apa pun.
-assert.match(source, /if \(local && !local\.previewAt && r\.previewAt\) local\.previewAt = r\.previewAt;/);
-assert.match(source, /itemSignature\(item\) \{ const compact = \{\}; Object\.entries\(normalizeItem\(item\)\)\.forEach\(\(\[key, value\]\) => \{ if \(key === 'updatedAt' \|\| key === 'previewAt'/);
-const sweepStart = source.indexOf('const PREVIEW_AUTO_DONE_MS');
-const sweepEnd = source.indexOf('function autoCompletePreviews', sweepStart);
-const sweepBody = source.slice(sweepStart, sweepEnd) + source.slice(sweepEnd, source.indexOf('\nfunction ', sweepEnd) > -1 ? source.indexOf('\n\n', sweepEnd) : sweepEnd);
 function makeSweepContext(admin) {
-  const ctx = { isAdmin: admin, items: [], nowDateTime: () => '2026-12-01T10:00', addActivity: () => {}, saveItems: () => {}, render: () => {}, showToast: () => {}, persistDraft: () => {} };
-  const endMarker = 'let syncTimer = null;';
+  const ctx = { isAdmin: admin, items: [], nowDateTime: () => '2026-12-01T10:00', addActivity: () => {}, saveItems: () => {}, render: () => {}, showToast: () => {}, updateSaveStatus: () => {}, persistDraft: () => {} };
+  const endMarker = 'function persistDraft()';
   const body = source.slice(source.indexOf('const PREVIEW_AUTO_DONE_MS'), source.indexOf(endMarker));
-  assert.ok(body.includes('function autoCompletePreviews'), 'autoCompletePreviews harus berada sebelum syncTimer');
+  assert.ok(body.includes('function autoCompletePreviews'), 'autoCompletePreviews harus berada sebelum persistDraft');
   vm.createContext(ctx);
+  ctx.viewRoot = { isConnected: true };
   vm.runInContext(`${body}\nthis.autoCompletePreviews = autoCompletePreviews;`, ctx);
   return ctx;
 }
@@ -411,84 +359,14 @@ assert.equal(ctxAdmin.items[0].status, 'preview');
 assert.equal(ctxAdmin.items[0].previewAt, '2026-12-01T10:00');
 assert.equal(stamps, 1);
 
-const ctxGuest = makeSweepContext(false);
-let guestSaves = 0; ctxGuest.saveItems = () => { guestSaves++; };
-ctxGuest.items = [{ id: 'd', title: 'D', status: 'preview', previewAt: stamped(10), done: false }];
-assert.equal(ctxGuest.autoCompletePreviews(), 0);
-assert.equal(ctxGuest.items[0].status, 'preview');
-assert.equal(ctxGuest.items[0].previewAt, stamped(10));
-assert.equal(guestSaves, 0);
+for (const code of [source, publicSource, summarySource, fs.readFileSync('web/js/board.js','utf8')]) {
+  assert.doesNotMatch(code, /supabaseClient|supabase\.co|sbSyncAll|signInWithPassword/i);
+  assert.match(code, /reqord-request-work-orders/);
+  assert.match(code, /addEventListener\('reqord-sync'/);
+}
+for (const html of [markup, publicMarkup, summaryMarkup, view('board'), fs.readFileSync('web/login.html','utf8')]) {
+  assert.doesNotMatch(html, /<(script|link) [^>]*(src|href)="https?:|syncCloudButton|loginDialog/i);
+}
+console.log('REQORD local smoke checks passed');
 
-// Sisi server tetap penjaga utama bila app tidak pernah dibuka.
-assert.match(previewMigration, /WHERE status = 'preview'/);
-assert.match(previewMigration, /preview_at <= now\(\) - interval '3 days'/);
 
-// --- Akun (dibuat admin, kode di-generate sistem) ---
-const accountsMigration = fs.readFileSync('migration-13-accounts.sql', 'utf8');
-const accountsFn = fs.readFileSync('supabase/functions/admin-users/index.ts', 'utf8');
-const loginMarkup = fs.readFileSync('login.html', 'utf8');
-
-assert.match(accountsMigration, /CREATE TABLE IF NOT EXISTS public\.reqord_accounts/);
-assert.match(accountsMigration, /ENABLE ROW LEVEL SECURITY/);
-assert.match(accountsMigration, /app_metadata/);
-assert.doesNotMatch(accountsMigration, /FOR (INSERT|UPDATE|DELETE)/i);
-assert.match(accountsFn, /case 'create'/);
-assert.match(accountsFn, /SUPABASE_SERVICE_ROLE_KEY/);
-assert.match(accountsFn, /app_metadata/);
-assert.match(accountsFn, /crypto\.getRandomValues/);
-assert.doesNotMatch(accountsFn, /Math\.random/);
-assert.match(accountsFn, /findAuthUser\(username\)/);
-assert.match(accountsFn, /username_taken/);
-assert.match(accountsFn, /deleteUser\(created\.user\.id\)/);
-assert.match(accountsFn, /Kode baru: \$\{code\}/);
-assert.match(accountsFn, /@reqord\.com/);
-assert.match(accountsFn, /Access-Control-Allow-Origin/);
-assert.match(accountsFn, /Deno\.serve/);
-
-assert.match(markup, /id="accountsList"/);
-assert.match(markup, /id="createAccountButton"/);
-assert.match(markup, /id="accountNameInput"/);
-assert.match(markup, /id="accountRoleSelect"/);
-assert.match(source, /async function sbAdminUsers/);
-assert.match(source, /functions\.invoke\(ADMIN_USERS_FN/);
-assert.match(source, /function emailForUsername/);
-assert.match(source, /LEGACY_EMAIL_DOMAIN = '@gmail\.com'/);
-assert.doesNotMatch(source, /\+\s*'@gmail\.com'/);
-assert.doesNotMatch(source, /name \+ '@reqord\.com'/);
-assert.match(source, /loadAndShowAccounts/);
-assert.match(source, /renderAccountsList/);
-assert.match(source, /@reqord\.com/);
-assert.match(loginMarkup, /@reqord\.com/);
-assert.match(loginMarkup, /reqord-username/);
-assert.match(markup, /app\.js\?v=118/);
-assert.match(markup, /styles\.css\?v=137/);
-
-// --- Register mandiri: kode invitation di-generate admin, divalidasi server ---
-const invitesMigration = fs.readFileSync('migration-14-invites.sql', 'utf8');
-assert.match(invitesMigration, /CREATE TABLE IF NOT EXISTS public\.reqord_invite_codes/);
-assert.match(invitesMigration, /ENABLE ROW LEVEL SECURITY/);
-assert.match(invitesMigration, /ALTER COLUMN code DROP NOT NULL/);
-assert.doesNotMatch(invitesMigration, /FOR (INSERT|UPDATE|DELETE)/i);
-
-assert.match(accountsFn, /case 'register'/);
-assert.match(accountsFn, /case 'invite-create'/);
-assert.match(accountsFn, /case 'invite-list'/);
-assert.match(accountsFn, /reqord_invite_codes/);
-assert.match(accountsFn, /\.is\('used_at', null\)/);
-assert.match(accountsFn, /too_many_attempts/);
-assert.match(accountsFn, /email_confirm: true/);
-assert.match(accountsFn, /role: invite\.role/);
-assert.match(accountsFn, /created_by: 'self-register'/);
-
-assert.match(source, /async function sbRegister/);
-assert.match(source, /sbRegister\('register'|sbInvokeAdmin\('register'/);
-assert.match(source, /const payload = \{ action, \.\.\.body \}/);
-assert.doesNotMatch(source, /auth\.signUp\(/);
-assert.doesNotMatch(source, /Registrasi mandiri dinonaktifkan/);
-assert.doesNotMatch(source, /sbSaveInviteCodes|findInviteCode\(/);
-assert.match(source, /registerDialog/);
-assert.match(markup, /id="registerInviteInput"/);
-assert.match(markup, /id="showRegisterLink"/);
-assert.match(loginMarkup, /index\.html#register/);
-
-console.log('REQORD smoke checks passed (v0.6.6)');

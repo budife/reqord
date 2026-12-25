@@ -1,4 +1,0 @@
-project_id = "htyfykkurammflwefxgw"
-
-[functions.admin-users]
-verify_jwt = false
