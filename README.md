@@ -64,7 +64,7 @@ Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam s
 - Settings memuat ekspor, impor, dan pemulihan backup.
 
 - Riwayat aktivitas menampilkan 10 entri per halaman. Gunakan Sebelumnya dan Berikutnya untuk berpindah tanpa menghapus riwayat. Cari berdasarkan judul, aktivitas atau requestor.
-- Settings menyediakan Unduh semua (JSON), Impor JSON, dan Ekspor Excel.
+- Settings menyediakan Unduh semua (JSON), Impor JSON, dan Ekspor Excel. Hapus semua mengosongkan seluruh pekerjaan dan riwayat setelah mengetik HAPUS dan menekan tombol konfirmasi. Cadangan internal dan file unduhan tetap ada.
 
 ### Penyimpanan dan pemulihan
 

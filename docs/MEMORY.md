@@ -1,5 +1,9 @@
 # AI Memory
 
+## Hapus semua
+
+Settings menampilkan jumlah pekerjaan dan aktivitas sebelum reset. app.js meminta HAPUS dan konfirmasi, membatalkan jika data berubah serta menyimpan cadangan internal dalam transaksi yang sama. Uji Chrome dengan data sementara mencakup batal, input salah, hapus, refresh dan impor ulang JSON.
+
 ## Excel per status
 
 workOrderReport di app.js memisahkan delapan status mengikuti urutan Kanban. Waiting Brief menjadi nama sheet karena Excel melarang garis miring. Header dan filter tersedia walau sheet kosong.

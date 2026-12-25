@@ -22,3 +22,5 @@ Set REQORD_DATA_DIR to a fresh temporary directory before starting node serve.js
 
 - Pada 320 × 568, bandingkan modal tambah List dan Kanban. Tambah lewat kolom Working dan periksa status, team serta riwayat. Cek Dashboard dan Settings dengan satu pekerjaan. Buka rincian Dashboard.
 - Pastikan hanya ada tiga tombol transfer. Ekspor JSON, impor kembali, lalu bandingkan riwayat, subtask dan catatan. Periksa filter, warna prioritas dan header beku di Excel.
+
+- Di profil uji dengan data contoh, unduh JSON lalu pilih Hapus semua. Cek input salah, pembatalan dan input HAPUS. Setelah konfirmasi dan refresh, cek kedua jumlah nol lalu impor ulang JSON.

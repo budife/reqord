@@ -211,3 +211,8 @@ body:is([data-view="index"], [data-view="board"]) {
   .app-shell > .intro .intro-status { min-width: 0; align-self: center; }
   .app-shell > .intro :is(.save-state,.intro-status-sep) { display: none; }
 }
+
+#settingsDialog #deleteAllButton { color: #a11c28; border-color: #e6b3b3; }
+#settingsDialog #deleteAllButton:hover:not(:disabled) { background: #fff0f0; }
+#deleteAllVerification[hidden] { display: none; }
+#deleteAllVerification label { display: block; }

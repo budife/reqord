@@ -29,11 +29,13 @@ test('Pages runs at the project root with browser storage and relative assets', 
   }
 });
 
-test('Settings provides exactly three transfer actions', () => {
+test('Settings provides three transfers and a separately confirmed reset', () => {
   const page = bundle.staticPage();
   const settings = page.slice(page.indexOf('id="settingsDialog"'), page.indexOf('id="deleteDialog"'));
   assert.deepEqual([...settings.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]),
     ['dataExportJSONBtn', 'dataImportBtn', 'dataExportExcelBtn']);
+  assert.match(settings, /id="deleteAllButton" disabled/);
+  assert.match(page, /id="deleteAllVerification" hidden/);
   assert.doesNotMatch(page, /excelFileInput|chooseFolder/);
 });
 

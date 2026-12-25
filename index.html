@@ -28,9 +28,9 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Work Orders" data-script="web/js/app.js?v=127">
+  <template id="view-index" data-title="reqord | Work Orders" data-script="web/js/app.js?v=128">
     <link rel="stylesheet" href="web/css/styles.css?v=125">
-    <link rel="stylesheet" href="web/css/workspace.css">
+    <link rel="stylesheet" href="web/css/workspace.css?v=2">
     <link rel="stylesheet" href="web/css/interface.css?v=5">
   <main class="calendar" hidden aria-label="Kalender deadline">
     <header class="calendar-head">
@@ -110,6 +110,7 @@
       <div class="transfer-row"><span>Backup JSON<small>Semua pekerjaan, subtask, catatan, dan riwayat aktivitas.</small></span><button id="dataExportJSONBtn">Unduh semua</button></div>
       <div class="transfer-row"><span>Pulihkan dari JSON<small>Data saat ini akan diganti setelah konfirmasi.</small></span><button id="dataImportBtn">Impor JSON</button></div>
       <div class="transfer-row"><span>Laporan pekerjaan<small>Satu file Excel dengan 8 sheet sesuai status.</small></span><button id="dataExportExcelBtn">Ekspor Excel</button></div>
+      <div class="transfer-row"><span>Kosongkan data<small>Hapus semua pekerjaan dan riwayat aktivitas.</small></span><button type="button" id="deleteAllButton" disabled>Hapus semua</button></div>
     </div>
   </section>
   <dialog id="deleteDialog" class="delete-dialog">
@@ -122,6 +123,10 @@
   <dialog id="confirmDialog" class="delete-dialog confirm-dialog">
     <div class="delete-modal-head"><span class="delete-warning" aria-hidden="true">?</span><div><span class="eyebrow" id="confirmDialogEyebrow">CONFIRM</span><h2 id="confirmDialogTitle">Yakin?</h2></div><button type="button" class="modal-close" id="closeConfirmButton" aria-label="Tutup konfirmasi">×</button></div>
     <p class="delete-copy" id="confirmDialogMessage"></p>
+    <div id="deleteAllVerification" hidden>
+      <label class="delete-confirm-label" for="deleteAllInput">Ketik <strong>HAPUS</strong> untuk melanjutkan.</label>
+      <input id="deleteAllInput" class="delete-confirm-input" autocomplete="off" spellcheck="false">
+    </div>
     <div class="delete-actions"><button type="button" class="secondary-button" id="cancelConfirmButton">Batal</button><button type="button" class="delete-confirm-button" id="acceptConfirmButton">Ya, lanjutkan</button></div>
   </dialog>
   <dialog id="editDialog" class="delete-dialog edit-dialog">

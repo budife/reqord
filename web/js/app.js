@@ -704,6 +704,12 @@ confirmDeleteButton.addEventListener('click', () => {
   });
 });
 viewRoot.querySelector('#closeDeleteButton').addEventListener('click', closeDeleteDialog); viewRoot.querySelector('#cancelDeleteButton').addEventListener('click', closeDeleteDialog); const confirmDialog = viewRoot.querySelector('#confirmDialog'); let confirmResolver = null;
+const deleteAllInput = viewRoot.querySelector('#deleteAllInput');
+const verification = viewRoot.querySelector('#deleteAllVerification');
+const acceptConfirm = viewRoot.querySelector('#acceptConfirmButton');
+deleteAllInput.addEventListener('input', () => {
+  acceptConfirm.disabled = !verification.hidden && deleteAllInput.value.trim() !== 'HAPUS';
+});
 function confirmModal(message, options = {}) {
   return new Promise(resolve => {
     try { if (confirmDialog.open) resolveConfirm(false); } catch { /* ignore */ }
@@ -711,8 +717,11 @@ function confirmModal(message, options = {}) {
     viewRoot.querySelector('#confirmDialogEyebrow').textContent = options.eyebrow || 'CONFIRM';
     viewRoot.querySelector('#confirmDialogMessage').innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
     viewRoot.querySelector('#acceptConfirmButton').textContent = options.confirmLabel || 'Ya, lanjutkan';
+    verification.hidden = !options.verifyDeleteAll;
+    deleteAllInput.value = '';
+    acceptConfirm.disabled = !verification.hidden;
     confirmResolver = resolve;
-    try { confirmDialog.showModal(); } catch (e) { console.error('[reqord] confirmModal error:', e); resolve(false); }
+    try { confirmDialog.showModal(); if (!verification.hidden) deleteAllInput.focus(); } catch (e) { console.error('[reqord] confirmModal error:', e); resolve(false); }
   });
 }
 confirmDialog.addEventListener('cancel', event => { event.preventDefault(); resolveConfirm(false); });
@@ -810,7 +819,40 @@ function doImportJson() {
   viewRoot.querySelector('#jsonFileInput').click();
 }
 
+const deleteAllButton = viewRoot.querySelector('#deleteAllButton');
+deleteAllButton.addEventListener('click', async () => {
+  if ((!items.length && !activities.length) || reqordStore.saving || reqordStore.failed || hasUnsavedChanges) return;
+  const ordersBefore = items;
+  const logBefore = activities;
+  const confirmed = await confirmModal(
+    'Semua ' + items.length + ' pekerjaan beserta catatan, subtask, dan ' + activities.length +
+    ' aktivitas akan dihapus, termasuk yang tidak terlihat karena filter.\n\nUnduh JSON terlebih dahulu jika ingin menyimpan salinan.',
+    { title: 'Hapus semua data?', eyebrow: 'KONFIRMASI', confirmLabel: 'Hapus semua', verifyDeleteAll: true }
+  );
+  if (!confirmed || deleteAllInput.value.trim() !== 'HAPUS') return;
+  if (items !== ordersBefore || activities !== logBefore || reqordStore.saving) {
+    showToast('Data berubah. Periksa kembali sebelum menghapus.');
+    return;
+  }
+  if (!prepareReplacement()) return;
+  // The snapshot and both empty arrays commit in the same storage transaction.
+  reqordStore.setItem(STORAGE_KEY, '[]');
+  reqordStore.setItem(ACTIVITIES_KEY, '[]');
+  if (!await reqordStore.whenSaved()) {
+    showToast('Penghapusan gagal. Unduh JSON sebelum memuat ulang.');
+    return;
+  }
+  items = [];
+  activities = [];
+  resetPanelLimits();
+  renderActivities();
+  render();
+  updateDataMeta();
+  showToast('Semua pekerjaan dan riwayat aktivitas dihapus.');
+});
+
 function updateDataMeta() {
+  deleteAllButton.disabled = (!items.length && !activities.length) || reqordStore.saving || reqordStore.failed || hasUnsavedChanges;
   viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' work order · ' + activities.length + ' aktivitas';
   viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges || reqordStore.failed
     ? 'Ada perubahan yang belum tersimpan' : reqordStore.disk ? 'SQLite · Disk lokal bersama' : 'IndexedDB · Hanya profil ini';
@@ -966,7 +1008,7 @@ window.addEventListener('beforeunload', event => { if (!hasUnsavedChanges) retur
 
 window.addEventListener('reqord-save', () => {
   updateSaveStatus();
-  if (!settingsDialog.hidden && (!reqordStore.saving || reqordStore.failed)) updateDataMeta();
+  if (!settingsDialog.hidden) updateDataMeta();
 });
 window.addEventListener('reqord-sync', () => {
   activities = loadStoredActivities();

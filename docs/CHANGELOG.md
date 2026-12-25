@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Settings menyediakan Hapus semua dengan konfirmasi ketik HAPUS dan cadangan internal sebelum penghapusan.
+
 - Satu file XLSX berisi delapan sheet sesuai status pekerjaan.
 
 - Settings memiliki tiga tindakan untuk JSON dan laporan XLSX dengan warna prioritas, header beku, filter dan subtask. Impor Excel dan backup folder dihapus.
