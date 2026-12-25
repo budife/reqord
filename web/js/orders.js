@@ -1,8 +1,3 @@
-// These statuses remain available in List and are preserved on disk.
-function kanbanStatus(status) {
-  return status !== 'on_hold' && status !== 'daily';
-}
-
 // List and Kanban share selections, including when their panels are detached.
 const bindOrderFilters = (() => {
   const defaults = { searchInput: '', priorityFilter: 'all', statusFilter: 'all', monthFilter: 'all', requestorFilter: 'all', sortFilter: 'newest' };
@@ -39,7 +34,6 @@ const bindOrderFilters = (() => {
     }
 
     return function filter(items) {
-      if (kanban && !kanbanStatus(state.statusFilter)) state.statusFilter = 'all';
       options('monthFilter', 'Semua bulan', items.map(month).filter(Boolean));
       options('requestorFilter', 'Semua requestor', items.flatMap(names));
       for (const [key, value] of Object.entries(state)) {

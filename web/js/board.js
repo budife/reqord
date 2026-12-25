@@ -9,11 +9,8 @@
   const viewRoot = document.currentScript?.panel || document;
   const STORAGE_KEY = 'reqord-request-work-orders';
   const LEGACY_STORAGE_KEY = 'synaps-project-work-orders';
-  const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', on_hold: 'On Hold', cancelled: 'Cancelled', daily: 'Daily' };
-  const groupOrder = Object.keys(groups).filter(kanbanStatus);
-  for (const option of viewRoot.querySelectorAll('#statusFilter option, #modalStatusSelect option')) {
-    if (!kanbanStatus(option.value)) option.remove();
-  }
+  const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', cancelled: 'Cancelled' };
+  const groupOrder = Object.keys(groups);
 
 
 
@@ -88,14 +85,13 @@
         done: Boolean(subitem.done),
         order: subitem.order ?? index
       })).filter(subitem => subitem.title) : [],
-      type: item.type === 'daily' || item.status === 'daily' ? 'daily' : 'project',
+      type: 'project',
       status: normalizeStatus(item.status),
       priority: orderPriority(item.priority),
       requestDate: normalizeDateValue(item.requestDate),
       date: normalizeDateValue(item.date || item.targetDone) || deadlineDay(normalizeDateValue(item.requestDate)),
       done: Boolean(item.done),
       completedAt: item.completedAt || '',
-      dailyDoneDate: item.dailyDoneDate || (item.done && item.type === 'daily' ? today() : '')
     };
   }
 
@@ -180,9 +176,8 @@
 
   function renderBoard() {
     syncRequestorColors(items);
-    const cards = items.filter(item => kanbanStatus(item.status));
-    const filtered = filterOrders(cards);
-    const noResults = cards.length > 0 && !filtered.length;
+    const filtered = filterOrders(items);
+    const noResults = items.length > 0 && !filtered.length;
     viewRoot.querySelector('#boardNoResults').hidden = !noResults;
     boardKanban.hidden = noResults;
 
@@ -363,8 +358,7 @@
         item.completedAt = '';
         item.done = false;
       }
-      if (targetStatus === 'daily') item.type = 'daily';
-      else item.type = 'project';
+      item.type = 'project';
 
       persistDraft();
       addActivity(`Status berubah: ${groups[oldStatus]} → ${groups[targetStatus]}`, item);
@@ -575,7 +569,7 @@
           item.completedAt = '';
           item.done = false;
         }
-        if (item.status === 'daily') item.type = 'daily'; else item.type = 'project';
+        item.type = 'project';
 
         persistDraft();
         addActivity('Work order diupdate', item);

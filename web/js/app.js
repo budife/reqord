@@ -3,7 +3,7 @@ console.log('[reqord] v0.7.0');
 const STORAGE_KEY = 'reqord-request-work-orders';
 const ACTIVITIES_KEY = 'reqord-activities';
 const LEGACY_STORAGE_KEY = 'synaps-project-work-orders';
-const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', on_hold: 'On Hold', cancelled: 'Cancelled', daily: 'Daily' };
+const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', cancelled: 'Cancelled' };
 let _itemSeq = 0;
 let items = repairItemIds(loadItems());
 let openedFileName = '';
@@ -136,7 +136,6 @@ function repairItemIds(list) { const seen = new Set(); return (Array.isArray(lis
 function normalizeItem(item) { return { ...item, id: String(item.id || generateItemId()), title: String(item.title || '').trim(), requestor: String(item.requestor || item.owner || '').trim(), team: String(item.team || '').trim(), subitems: Array.isArray(item.subitems) ? item.subitems.map((subitem, index) => ({ id: subitem.id || `${item.id}-${index}`, title: String(subitem.title || '').trim(), done: Boolean(subitem.done), order: subitem.order ?? index })).filter(subitem => subitem.title) : [], status: normalizeStatus(item.status), priority: normalizePriority(item.priority), requestDate: normalizeDateValue(item.requestDate), date: normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate)), done: Boolean(item.done) || normalizeStatus(item.status) === 'done', completedAt: item.completedAt || '', previewAt: String(item.previewAt || ''), updatedAt: item.updatedAt || '', month: (normalizeDateValue(item.requestDate) || normalizeDateValue(item.date || item.targetDone) || defaultDeadline(normalizeDateValue(item.requestDate))).slice(0, 7), public: Boolean(item.public) }; }
 function normalizeStatus(value) {
   const text = String(value || '').toLowerCase();
-  if (text === 'daily') return 'daily';
   if (text === 'waiting_brief' || text === 'waiting_brief_working_files' || (text.includes('waiting') && (text.includes('brief') || text.includes('working files') || text.includes('full')))) return 'waiting_brief';
   if (text.includes('revision') || text.includes('revisi')) return 'revision';
   if (text.includes('1st') || text.includes('first') || text.includes('draft')) return 'draft_preview';
@@ -144,7 +143,6 @@ function normalizeStatus(value) {
   if (text.includes('working') || text.includes('ongoing') || text.includes('progress') || text.includes('kerja')) return 'working';
   if (text.includes('done') || text.includes('selesai') || text.includes('complete')) return 'done';
   if (text.includes('cancelled') || text.includes('cancel') || text.includes('batal')) return 'cancelled';
-  if (text.includes('on hold') || text.includes('on_hold') || text.includes('hold')) return 'on_hold';
   if (text.includes('approved') || text.includes('approve')) return 'done';
   return 'new_request';
 }
@@ -237,7 +235,7 @@ function renderTitleSuggestions() {
     notice.textContent = 'Ada judul mirip. Tetap bisa ditambahkan.';
   }
   let html = `<div class="suggestion-heading">Similar work orders<span>${matches.length}</span></div>`;
-  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'Daily task')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
+  html += matches.length ? `<div class="suggestion-list">${matches.map(({ item, near }) => `<button type="button" role="option" class="${near ? 'title-match' : ''}" data-title-id="${item.id}" data-title="${escapeHtml(item.title)}"><span class="suggestion-name">${escapeHtml(item.title)} at ${escapeHtml(groups[item.status] || 'New Request')} by ${escapeHtml(item.requestor || 'No requestor')}</span></button>`).join('')}</div>` : `<div class="suggestion-empty">Belum ada work order serupa</div>`;
   suggestions.innerHTML = html;
   suggestions.hidden = false;
   syncSuggestionSpacer('titleSuggestions');
@@ -268,7 +266,7 @@ function render() {
   }
 
   // Group visible items by status
-  const statusOrder = ['new_request', 'waiting_brief', 'working', 'draft_preview', 'revision', 'preview', 'done', 'on_hold', 'cancelled', 'daily'];
+  const statusOrder = ['new_request', 'waiting_brief', 'working', 'draft_preview', 'revision', 'preview', 'done', 'cancelled'];
   const byStatus = new Map(statusOrder.map(status => [status, []]));
   visible.forEach(item => byStatus.get(item.status)?.push(item));
   statusOrder.forEach(status => {
@@ -312,9 +310,7 @@ const STATUS_OPTIONS = [
   { value: 'revision', label: 'In Revision' },
   { value: 'preview', label: 'Preview' },
   { value: 'done', label: 'Done' },
-  { value: 'on_hold', label: 'On Hold' },
   { value: 'cancelled', label: 'Cancelled' },
-  { value: 'daily', label: 'Daily' }
 ];
 const PRIORITY_OPTIONS = orderPriorities.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
 const selectedIds = new Set();
@@ -428,9 +424,7 @@ viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
     host.append(addDialog);
   }
   addHost = host;
-  for (const option of formField('#addStatus').options) {
-    option.hidden = option.disabled = host !== viewRoot && !kanbanStatus(option.value);
-  }
+
   formField('#addStatus').value = status;
   syncPriorityTone(addPrioritySelect);
   validateNewTitle(formField('#titleInput').value);

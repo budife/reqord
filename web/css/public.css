@@ -85,9 +85,7 @@ tbody tr:hover { background: #f7faf2; }
 .pill-draft_preview { background: #fce7f3; color: #9d174d; }
 .pill-revision { background: #fee2e2; color: #991b1b; }
 .pill-preview { background: #e0e7ff; color: #3730a3; }
-.pill-on_hold { background: #f3f4f6; color: #4b5563; }
 .pill-done { background: #dcfce7; color: #166534; }
-.pill-daily { background: #dbeafe; color: #1e40af; }
 .pill-cancelled { background: #fef2f2; color: #991b1b; }
 
 /* Priority pills: dot + tone give instant hierarchy at a glance. */
@@ -221,9 +219,7 @@ footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wr
 .pill-revision{background:#ffedd5;color:#9a3412}
 .pill-preview{background:#ccfbf1;color:#115e59}
 .pill-done{background:#dcfce7;color:#166534}
-.pill-on_hold{background:#f1f5f9;color:#475569}
 .pill-cancelled{background:#fee2e2;color:#991b1b}
-.pill-daily{background:#d1fae5;color:#065f46}
 th:nth-child(3),td:nth-child(3){min-width:210px}
 
 /* Mobile filter drawer and compact requestor cards. */

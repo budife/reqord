@@ -12,10 +12,10 @@ if (window.matchMedia) {
 const statusLabels = {
   new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working',
   draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview',
-  on_hold: 'On Hold', done: 'Done', daily: 'Daily', cancelled: 'Cancelled'
+  done: 'Done', cancelled: 'Cancelled'
 };
 
-const statusOrder = ['new_request','waiting_brief','working','draft_preview','revision','preview','done','on_hold','cancelled','daily'];
+const statusOrder = ['new_request','waiting_brief','working','draft_preview','revision','preview','done','cancelled'];
 const priorityOrder = orderPriorities;
 
 let items = [];
@@ -59,16 +59,13 @@ function escapeHtml(value) {
 
 function normalizeStatus(value) {
   const text = String(value || '').toLowerCase();
-  if (text === 'daily') return 'daily';
   if (text === 'waiting_brief' || text === 'waiting_brief_working_files' || (text.includes('waiting') && (text.includes('brief') || text.includes('working files') || text.includes('full')))) return 'waiting_brief';
   if (text.includes('revision') || text.includes('revisi')) return 'revision';
   if (text.includes('1st') || text.includes('first') || text.includes('draft')) return 'draft_preview';
   if (text.includes('preview') || text.includes('review')) return 'preview';
   if (text.includes('working') || text.includes('ongoing') || text.includes('progress') || text.includes('kerja')) return 'working';
   if (text.includes('done') || text.includes('selesai') || text.includes('complete')) return 'done';
-  if (text.includes('daily') || text.includes('harian')) return 'daily';
   if (text.includes('cancelled') || text.includes('cancel') || text.includes('batal')) return 'cancelled';
-  if (text.includes('on hold') || text.includes('on_hold') || text.includes('hold')) return 'on_hold';
   if (text.includes('approved') || text.includes('approve')) return 'done';
   return 'new_request';
 }
@@ -92,7 +89,6 @@ function renderSummaryCards() {
   const done = filtered.filter(i => i.status === 'done').length;
   const working = filtered.filter(i => ['working','draft_preview','revision','preview'].includes(i.status)).length;
   const pending = filtered.filter(i => ['new_request','waiting_brief'].includes(i.status)).length;
-  const onHold = filtered.filter(i => i.status === 'on_hold').length;
   const high = filtered.filter(i => i.priority === 'high' || i.priority === 'urgent').length;
   const overdue = filtered.filter(i => i.date && new Date(i.date) < new Date() && i.status !== 'done').length;
 
@@ -102,7 +98,6 @@ function renderSummaryCards() {
     <div class="summary-card done"><span class="summary-value">${done}</span><span class="summary-label">Selesai</span></div>
     <div class="summary-card working"><span class="summary-value">${working}</span><span class="summary-label">Sedang Proses</span></div>
     <div class="summary-card pending"><span class="summary-value">${pending}</span><span class="summary-label">Pending</span></div>
-    <div class="summary-card hold"><span class="summary-value">${onHold}</span><span class="summary-label">On Hold</span></div>
     <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">High + Urgent</span></div>
     <div class="summary-card overdue"><span class="summary-value">${overdue}</span><span class="summary-label">Overdue</span></div>
   `;

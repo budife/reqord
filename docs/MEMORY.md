@@ -2,7 +2,7 @@
 
 ## Kanban delapan kolom
 
-Kanban memakai empat kolom per baris di desktop. orders.js membatasi tampilan Kanban beserta filter dan formulir. On Hold dan Daily tetap tersedia di List agar data lama dapat diakses.
+Kanban memakai empat kolom per baris di desktop. Koreksi cakupan pengguna. On Hold dan Daily dihapus dari seluruh tampilan, formulir dan filter. Semua tampilan membaca pekerjaan dengan status lama sebagai New Request. Backup lama dan riwayat tetap utuh.
 
 ## Judul email dan duplikat
 

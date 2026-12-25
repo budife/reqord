@@ -110,6 +110,10 @@ for (const name of ['app','board','public','summary']) {
   if (name !== 'board') {
     vm.runInContext('for (let i = 0; i < 401; i++) assignRequestorColor(String(i))', tab.ctx, { timeout: 1000 });
   }
+  storage[key] = JSON.stringify(['on_hold','daily'].map(status => ({id:status,title:status,requestor:'Test',status})));
+  tab.ctx['reqord-sync']();
+  assert.equal(rows().length, 2);
+  assert.ok(rows().every(row => row.status === 'new_request'));
   storage[key] = '[]';
   tab.ctx['reqord-sync']();
   assert.equal(rows().length, 0);

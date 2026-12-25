@@ -1,6 +1,6 @@
 # reqord
 
-reqord adalah aplikasi work order tracker **manual** — pengguna menambah work order sendiri lewat tombol `+ Tambah`, lalu memantau statusnya di 10 panel status. Tanpa scan folder, jadi semua data benar-benar ter-track.
+reqord adalah aplikasi work order tracker **manual** — pengguna menambah work order sendiri lewat tombol `+ Tambah`, lalu memantau statusnya di 8 panel status. Tanpa scan folder, jadi semua data benar-benar ter-track.
 
 [Dibuat oleh Budi Indra Ilham](https://www.linkedin.com/in/budife/).
 
@@ -46,9 +46,9 @@ Server lokal berjalan tanpa login. Semua pengguna yang dapat mengakses server di
 - Garis kiri kartu Kanban menunjukkan prioritas. Low biru muda, Normal hijau pastel, High jingga, dan Urgent merah lembut. Arahkan kursor ke kartu atau buka editor untuk membaca prioritas. Warna penanda nama tetap mengikuti requestor.
 - Edit: tombol ✎ membuka modal Work order details (edit + catatan).
 
-### 10 Panel Status
+### 8 Panel Status
 
-- Satu tabel per status: New Request, Waiting Brief, Working, 1st Draft, In Revision, Preview, On Hold, Done, Daily, Cancelled. Approved masuk Done.
+- Satu tabel per status: New Request, Waiting Brief, Working, 1st Draft, In Revision, Preview, Done, Cancelled. Approved masuk Done. Pekerjaan lama dengan status On Hold atau Daily muncul di New Request.
 - Panel kosong otomatis tersembunyi; muncul saat ada isi.
 - Dropdown status di tiap baris untuk pindah status.
 - Show more: 20 item per halaman, tombol "Show more (N lagi)".

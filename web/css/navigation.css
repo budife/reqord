@@ -81,7 +81,7 @@ body dialog[open] { max-width: calc(100% - 20px); max-height: 92dvh; overflow: a
 
 /* Summary */
 .shell .summary-grid {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 12px 0;
   gap: 10px;
 }
@@ -99,7 +99,7 @@ body dialog[open] { max-width: calc(100% - 20px); max-height: 92dvh; overflow: a
 .shell .summary-table td { overflow-wrap: anywhere; }
 body[data-view=summary] .shell > .intro { padding: 18px 0 6px; margin: 0; }
 @media (max-width: 930px) {
-  .shell .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shell .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
   .shell .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

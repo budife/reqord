@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>REQORD Lokal</title>
   <link rel="icon" href="web/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="web/css/navigation.css">
+  <link rel="stylesheet" href="web/css/navigation.css?v=125">
   <script src="web/js/release-notes.js" defer></script>
   <script src="web/js/storage.js?v=2" defer></script>
-  <script src="web/js/orders.js?v=6" defer></script>
+  <script src="web/js/orders.js?v=125" defer></script>
   <script src="web/js/calendar.js" defer></script>
   <script src="web/js/launch.js?v=3" defer></script>
 </head>
@@ -28,8 +28,8 @@
   </header>
   <p id="storageWarning" role="alert" hidden></p>
   <div id="startup"><noscript>Aktifkan JavaScript untuk membuka reqord.</noscript></div>
-  <template id="view-index" data-title="reqord | Work Orders" data-script="web/js/app.js?v=124">
-    <link rel="stylesheet" href="web/css/styles.css?v=137">
+  <template id="view-index" data-title="reqord | Work Orders" data-script="web/js/app.js?v=125">
+    <link rel="stylesheet" href="web/css/styles.css?v=125">
     <link rel="stylesheet" href="web/css/workspace.css">
     <link rel="stylesheet" href="web/css/interface.css?v=5">
   <main class="calendar" hidden aria-label="Kalender deadline">
@@ -54,7 +54,7 @@
       <a href="?view=board"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v13H4zM10 5h4v8h-4zM16 5h4v15h-4z"/></svg><span>Kanban</span></a>
       </nav></div><div class="intro-actions"><div class="intro-status" id="introStatus"><i class="sync-dot" aria-hidden="true"></i><span class="result-count" id="resultCount">0 of 0</span><span class="intro-status-sep" aria-hidden="true"></span><span class="save-state" id="saveState">Siap</span></div><button class="auth-only" id="addWorkOrderButton" type="button">+ Tambah</button></div></section>
 
-    <section class="toolbar"><div class="search-wrap"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><input id="searchInput" type="search" aria-label="Cari judul atau requestor" placeholder="Cari judul atau requestor"></div><button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="tableFilters" aria-label="Buka filter"><span class="filter-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></span><span class="filter-toggle-label">Filter</span><span class="filter-count" id="filterCount" hidden>0</span></button><div class="table-filters" id="tableFilters"><select id="statusFilter" aria-label="Filter status"><option value="all">Semua status</option><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select><select id="priorityFilter" aria-label="Filter priority"><option value="all">Semua prioritas</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select><select id="sortFilter" aria-label="Sort work orders"><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="target">Target done</option><option value="priority">Priority</option></select><select id="monthFilter" aria-label="Filter month"><option value="all">Semua bulan</option></select><select id="requestorFilter" aria-label="Filter requestor"><option value="all">Semua requestor</option></select></div><input id="jsonFileInput" type="file" accept=".json" hidden><input id="excelFileInput" type="file" accept=".xlsx,.xls" hidden></section>
+    <section class="toolbar"><div class="search-wrap"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><input id="searchInput" type="search" aria-label="Cari judul atau requestor" placeholder="Cari judul atau requestor"></div><button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="tableFilters" aria-label="Buka filter"><span class="filter-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg></span><span class="filter-toggle-label">Filter</span><span class="filter-count" id="filterCount" hidden>0</span></button><div class="table-filters" id="tableFilters"><select id="statusFilter" aria-label="Filter status"><option value="all">Semua status</option><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select><select id="priorityFilter" aria-label="Filter priority"><option value="all">Semua prioritas</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select><select id="sortFilter" aria-label="Sort work orders"><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="target">Target done</option><option value="priority">Priority</option></select><select id="monthFilter" aria-label="Filter month"><option value="all">Semua bulan</option></select><select id="requestorFilter" aria-label="Filter requestor"><option value="all">Semua requestor</option></select></div><input id="jsonFileInput" type="file" accept=".json" hidden><input id="excelFileInput" type="file" accept=".xlsx,.xls" hidden></section>
 
     <section class="order-empty" id="orderEmpty" hidden>
       <svg viewBox="0 0 160 110" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
@@ -87,9 +87,7 @@
       <article class="table-panel glass" data-status="revision"><div class="table-heading"><div><span class="table-marker marker-revision"></span><h2>In Revision</h2><span class="table-count" id="revisionCount">0</span><p>Revisi berdasarkan feedback</p></div><span class="table-state">In Revision</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="revisionTable"></tbody></table></div><div class="table-empty" id="revisionEmpty">Belum ada In Revision.</div></article>
       <article class="table-panel glass" data-status="preview"><div class="table-heading"><div><span class="table-marker marker-preview"></span><h2>Preview</h2><span class="table-count" id="previewCount">0</span><p>Final preview / approval sebelum selesai</p></div><span class="table-state">Preview</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="previewTable"></tbody></table></div><div class="table-empty" id="previewEmpty">Belum ada Preview.</div></article>
       <article class="table-panel glass" data-status="done"><div class="table-heading"><div><span class="table-marker marker-done"></span><h2>Done</h2><span class="table-count" id="doneCount">0</span><p>Selesai</p></div><span class="table-state">Done</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="doneTable"></tbody></table></div><div class="table-empty" id="doneEmpty">Belum ada Done.</div></article>
-      <article class="table-panel glass" data-status="on_hold"><div class="table-heading"><div><span class="table-marker marker-on_hold"></span><h2>On Hold</h2><span class="table-count" id="on_holdCount">0</span><p>Ditunda sementara</p></div><span class="table-state">On Hold</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="on_holdTable"></tbody></table></div><div class="table-empty" id="on_holdEmpty">Belum ada On Hold.</div></article>
       <article class="table-panel glass" data-status="cancelled"><div class="table-heading"><div><span class="table-marker marker-cancelled"></span><h2>Cancelled</h2><span class="table-count" id="cancelledCount">0</span><p>Dibatalkan</p></div><span class="table-state">Cancelled</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="cancelledTable"></tbody></table></div><div class="table-empty" id="cancelledEmpty">Belum ada Cancelled.</div></article>
-      <article class="table-panel glass" data-status="daily"><div class="table-heading"><div><span class="table-marker marker-daily"></span><h2>Daily</h2><span class="table-count" id="dailyCount">0</span><p>Pekerjaan rutin / berulang</p></div><span class="table-state">Daily</span></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Requestor</th><th>Status</th><th>Priority</th><th>Request date</th><th>Deadline</th></tr></thead><tbody id="dailyTable"></tbody></table></div><div class="table-empty" id="dailyEmpty">Belum ada Daily.</div></article>
                </section>
            <dialog id="addDialog" class="delete-dialog add-dialog">
       <div class="delete-modal-head"><span class="delete-warning">+</span><div><span class="eyebrow">NEW WORK ORDER</span><h2>Tambah work order</h2></div><button type="button" class="modal-close" id="closeAddDialog" aria-label="Tutup">×</button></div>
@@ -97,7 +95,7 @@
         <label class="edit-field field-title" id="titleField" for="titleInput">Title<div class="field-input-wrap"><input id="titleInput" aria-describedby="titleNotice" type="text" required placeholder="Judul work order" autocomplete="off"><div id="titleSuggestions" class="title-suggestions" hidden></div></div><span id="titleNotice" role="status" hidden></span></label>
         <label class="edit-field" id="requestorField" for="requestorInput">Requestor<div class="field-input-wrap"><input id="requestorInput" type="text" required placeholder="Nama requestor, pisahkan koma untuk banyak" autocomplete="off"><div id="requestorSuggestions" class="requestor-suggestions" hidden></div></div></label>
         <label class="edit-field" id="teamField" for="teamInput">Team<div class="field-input-wrap"><input id="teamInput" type="text" placeholder="Nama team (opsional), bebas diisi" autocomplete="off"><div id="teamSuggestions" class="requestor-suggestions" hidden></div></div></label>
-        <label class="edit-field" id="statusField">Status<select id="addStatus"><option value="new_request" selected>New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
+        <label class="edit-field" id="statusField">Status<select id="addStatus"><option value="new_request" selected>New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select></label>
         <label class="edit-field" id="priorityField">Priority<select id="addPriority" data-tone="normal"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select></label>
       </div>
       <div class="delete-actions"><button class="secondary-button" id="cancelAddDialog" type="button">Batal</button><button class="primary-button" id="submitAddDialog" type="button">Tambah</button></div>
@@ -138,7 +136,7 @@
         <label class="edit-field field-title" id="editTitleField">Title<div class="field-input-wrap"><input id="editTitleInput" type="text" required><div id="editTitleSuggestions" class="requestor-suggestions" hidden></div></div></label>
         <label class="edit-field" id="editRequestorField" for="editRequestorInput">Requestor<div class="field-input-wrap"><input id="editRequestorInput" type="text" required placeholder="Nama requestor, pisahkan koma untuk banyak" autocomplete="off"><div id="editRequestorSuggestions" class="requestor-suggestions" hidden></div></div></label>
         <label class="edit-field" id="editTeamField" for="editTeamInput">Team<div class="field-input-wrap"><input id="editTeamInput" type="text" placeholder="Nama team (opsional), bebas diisi" autocomplete="off"><div id="editTeamSuggestions" class="requestor-suggestions" hidden></div></div></label>
-        <label class="edit-field" id="editStatusField">Status<select id="editStatus"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select></label>
+        <label class="edit-field" id="editStatusField">Status<select id="editStatus"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select></label>
         <label class="edit-field" id="editPriorityField">Priority<select id="editPriority" data-tone="normal"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select></label>
         <label class="edit-field" id="editRequestDateField">Request date<input id="editRequestDateInput" type="datetime-local" aria-label="Request date"></label>
         <label class="edit-field" id="editDeadlineField">Deadline<input id="editDeadlineInput" type="date" aria-label="Deadline"></label>
@@ -172,8 +170,8 @@
     </div>
   </section>
   </template>
-  <template id="view-board" data-title="reqord | Kanban" data-script="web/js/board.js?v=6">
-    <link rel="stylesheet" href="web/css/styles.css">
+  <template id="view-board" data-title="reqord | Kanban" data-script="web/js/board.js?v=125">
+    <link rel="stylesheet" href="web/css/styles.css?v=125">
     <link rel="stylesheet" href="web/css/workspace.css">
     <link rel="stylesheet" href="web/css/board.css?v=2">
     <link rel="stylesheet" href="web/css/interface.css?v=5">
@@ -219,7 +217,7 @@
         </div>
         <label class="edit-field">
           Status
-          <select id="modalStatusSelect"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="on_hold">On Hold</option><option value="cancelled">Cancelled</option><option value="daily">Daily</option></select>
+          <select id="modalStatusSelect"><option value="new_request">New Request</option><option value="waiting_brief">Waiting Brief / Working Files</option><option value="working">Working</option><option value="draft_preview">1st Draft</option><option value="revision">In Revision</option><option value="preview">Preview</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select>
         </label>
         <label class="edit-field">
           Priority
@@ -265,8 +263,8 @@
 
 
   </template>
-  <template id="view-public" data-title="reqord | Monitor" data-script="web/js/public.js?v=119">
-    <link rel="stylesheet" href="web/css/public.css?v=23">
+  <template id="view-public" data-title="reqord | Monitor" data-script="web/js/public.js?v=125">
+    <link rel="stylesheet" href="web/css/public.css?v=125">
     <link rel="stylesheet" href="web/css/interface.css?v=5">
   <main class="shell">
 
@@ -296,9 +294,7 @@
         <option value="revision">In Revision</option>
         <option value="preview">Preview</option>
         <option value="done">Done</option>
-        <option value="on_hold">On Hold</option>
         <option value="cancelled">Cancelled</option>
-        <option value="daily">Daily</option>
       </select>
       <select id="monthFilter" aria-label="Filter bulan"><option value="all">Semua bulan</option></select>
       </div>
@@ -328,8 +324,8 @@
     </footer>
   </main>
   </template>
-  <template id="view-summary" data-title="reqord | Dashboard" data-script="web/js/summary.js?v=119">
-    <link rel="stylesheet" href="web/css/styles.css?v=134">
+  <template id="view-summary" data-title="reqord | Dashboard" data-script="web/js/summary.js?v=125">
+    <link rel="stylesheet" href="web/css/styles.css?v=125">
     <link rel="stylesheet" href="web/css/interface.css?v=5">
   <main class="shell">
 
