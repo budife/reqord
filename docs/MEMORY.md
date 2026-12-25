@@ -693,3 +693,7 @@ README, CHANGELOG dan test/ diperbarui. Empat suite Node mencakup simulasi DOM, 
 - Catat fakta dan hasil validasi, bukan dugaan yang belum dikonfirmasi.Navigasi berada di luar panel halaman agar posisi enam tab tetap sama saat berganti tampilan.
 Layout responsif memakai grid Kanban 1 sampai 5 kolom dan tabel fleksibel. Uji Chrome dengan satu work order di 15 lebar viewport 320 sampai 1920 px pada enam tab. Dialog tambah juga diperiksa di 320 x 568.
 Refresh dan aktivasi ulang panel diuji dengan CSS tertunda 450 ms. Navigasi dimuat dari head dan panel menunggu stylesheet aktif sebelum ditampilkan. Refresh file lokal diuji pada keenam tab.
+
+## 2026-12-26 | Codex | Profil GitHub
+
+Perbarui README.md dan About dengan alur penggunaan, penyimpanan lokal, cadangan JSON dan laporan Excel. Verifikasi metadata melalui GitHub CLI dan cocokkan tautan lokal dengan berkas repositori. Perubahan visual lokal tetap terpisah.
