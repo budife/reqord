@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Navigasi tab mempertahankan alamat utama tanpa parameter view. Tautan lama tetap diterima.
+
 - GitHub Pages membuka aplikasi langsung di /reqord/ dengan IndexedDB tanpa memerlukan server lokal.
 
 - Riwayat pembuatan kartu Kanban tetap tersimpan jika kartu langsung diedit. Hasil build HTML konsisten lintas sistem operasi.

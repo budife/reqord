@@ -8,6 +8,14 @@
     const name = history.state?.view || new URLSearchParams(location.search).get('view');
     return ['calendar', 'board', 'public', 'summary', 'history', 'data'].includes(name) ? name : 'index';
   };
+  // Accept old bookmarks once, then keep the active tab in this history entry.
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    if (url.searchParams.has('view')) {
+      url.searchParams.delete('view');
+      history.replaceState({ ...history.state, view: currentView() }, '', url);
+    }
+  }
   try {
     await reqordStore.init();
   } catch (error) {
@@ -109,9 +117,7 @@
     const view = new URL(link.href).searchParams.get('view');
     event.preventDefault();
     if (view !== currentView()) {
-      // Local files can restrict changes to the query string via pushState.
-      if (location.protocol === 'file:') history.pushState({ view }, '');
-      else history.pushState({ view }, '', link.href);
+      history.pushState({ view }, '');
     }
     activate();
   });

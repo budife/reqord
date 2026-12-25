@@ -57,7 +57,7 @@ Server lokal berjalan tanpa login. Semua pengguna yang dapat mengakses server di
 
 ### Menu utama
 
-Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam satu halaman. Tombol kembali dan maju browser mengikuti perpindahan tab.
+Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam satu halaman. Alamat halaman tetap sama saat berganti tab. Refresh, Kembali dan Maju mempertahankan tampilan sesuai riwayat browser.
 
 - Work Orders membuka List secara default. Beralih ke Kanban mempertahankan pencarian, filter dan urutan selama sesi halaman.
 - Calendar memakai deadline semua pekerjaan, terlepas dari filter Work Orders. Pilih tanggal untuk melihat agenda harian, lalu pilih pekerjaan untuk mengedit. Pekerjaan tanpa deadline tidak muncul di kalender.

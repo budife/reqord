@@ -1,5 +1,9 @@
 # AI Memory
 
+## Navigasi tanpa parameter
+
+launch.js menyimpan tab di history.state dan membersihkan parameter view dari tautan web lama. Alamat utama yang dibagikan membuka Work Orders.
+
 ## 2026-12-26 · Codex · GitHub Pages
 
 Build menghasilkan index.html statis di root dan Reqord.html portabel. Hanya serve.js menandai storage.js dengan data-storage SQLite. GitHub Pages memakai IndexedDB. launch.js mengalihkan tautan lama ke root dan mempertahankan parameter tampilan. Simulasi Chrome lulus uji tambah, reload dan ekspor XLSX.
