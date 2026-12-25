@@ -4,6 +4,8 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Pindahkan navigasi mobile ke bawah dan sesuaikan posisi pencarian serta pintasan Kanban.
+
 - Perbaiki tombol Kembali saat mengedit atau menambah dari Kanban. Lindungi draft dan pulihkan posisi gulir per tampilan.
 - Simpan lipatan Kanban, perjelas grafik dan tenggat, rapikan tampilan sentuh serta tampilkan ukuran data dan jumlah penyimpanan setelah unduhan.
 

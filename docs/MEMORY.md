@@ -1,5 +1,7 @@
 # AI Memory
 
+Navigasi sampai lebar 800px berada di bawah. Sisakan ruang untuk tab, toast dan aksi massal.
+
 ## Navigasi formulir
 
 Tutup dialog sebelum melepas panel. Saat draft berubah, pulihkan posisi riwayat sebelum meminta konfirmasi dan lanjutkan navigasi hanya setelah pengguna memilih Buang perubahan. Hitung selisih revisi penyimpanan sejak unduhan JSON.

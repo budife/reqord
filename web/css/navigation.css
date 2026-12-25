@@ -141,3 +141,18 @@ body[data-view=summary] .shell > .intro { padding: 18px 0 6px; margin: 0; }
   .workspace-header .view-tabs a span { display: none; }
   .workspace-header .view-tabs a svg { width: 21px; height: 21px; }
 }
+
+/* Phone navigation stays within thumb reach, clear of the home indicator. */
+@media (max-width: 800px) {
+  html { --nav-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: var(--nav-bottom); }
+  body .workspace-header {
+    position: fixed; inset: auto 0 0; height: var(--nav-bottom);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid #dce5d6;
+    border-bottom: 0;
+    box-shadow: 0 -3px 12px rgb(33 66 24 / 5%);
+  }
+  #startup { display: flow-root; padding-bottom: var(--nav-bottom); }
+  body .app-shell > .toolbar, body .shell > .toolbar { top: 0; }
+  body #bulkBar, body .toast { bottom: calc(var(--nav-bottom) + 10px); }
+}

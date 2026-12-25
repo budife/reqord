@@ -541,3 +541,11 @@ body #historyPages:not([hidden]) { padding-top:0; margin:6px 0 12px; }
   body .board-column .board-card-title { min-height:38px; padding-right:82px; }
   body .table-stack .title-edit-badge { min-width:36px; min-height:36px; }
 }
+
+@media (max-width:800px) {
+  body[data-view=board] #boardJump:not([hidden]) { top:68px; }
+  body[data-view=board] .board-column { scroll-margin-top:120px; }
+}
+@media (max-height:500px) and (max-width:800px) {
+  body[data-view=board] .board-column { scroll-margin-top:8px; }
+}
