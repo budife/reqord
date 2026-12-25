@@ -173,7 +173,6 @@ footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wr
 
 /* Search field: single bordered wrapper, icon anchored inside the box. */
 .search-wrap{position:relative!important;display:flex!important;align-items:center!important;border:1px solid var(--line)!important;outline:0!important;box-shadow:none!important;background:#fbfcf8!important;padding:0!important;border-radius:4px!important}
-.search-wrap:focus-within{border-color:#4c763b!important;outline:0!important;box-shadow:none!important}
 .search-wrap .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:14px;height:14px;color:#7c8a7f;pointer-events:none}
 .search-wrap .search-icon svg{display:block;width:14px;height:14px}
 .search-wrap input{flex:1;min-width:0;width:100%;height:38px;padding:8px 10px 8px 36px!important;border:0!important;border-radius:4px!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)}

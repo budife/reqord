@@ -1,11 +1,11 @@
 // Functional test for the data-safety layer: rolling backup, corrupt-storage fallback,
 // The real functions are extracted from app.js (so we test shipped code, not a copy)
-// and run in a vm sandbox with a mock localStorage.
+// and run in a vm sandbox with a mock reqordStore.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('web/js/app.js', 'utf8');
+const source = fs.readFileSync('web/js/app.js', 'utf8') + fs.readFileSync('web/js/orders.js', 'utf8');
 
 function extractFn(src, name) {
   const start = src.search(new RegExp(`function ${name}\\b`));
@@ -20,9 +20,10 @@ function extractFn(src, name) {
 }
 
 function makeLocalStorage() {
-  // Objeck-nya sendiri jadi backing store supaya Object.keys(localStorage) ikut melihat isinya
+  // Objeck-nya sendiri jadi backing store supaya Object.keys(reqordStore) ikut melihat isinya
   // (app.js pakai Object.keys untuk enumerasi backup).
   return {
+    keys() { return Object.keys(this); },
     getItem(k) { return k in this ? this[k] : null; },
     setItem(k, v) { this[k] = String(v); },
     removeItem(k) { delete this[k]; },
@@ -35,7 +36,7 @@ let activities = [];
 
 const sandbox = {
   console,
-  localStorage: storage,
+  reqordStore: storage,
   showToast: () => {},
   items: null,
   normalizeItem: item => ({ ...item }),
@@ -67,24 +68,24 @@ const run = code => vm.runInContext(code, sandbox);
 
 // --- Test 1: rolling backup keeps at most BACKUP_LIMIT entries ---
 storage.setItem('reqord-request-work-orders', JSON.stringify([{ id: 'a', title: 'A' }]));
-run(`rotateBackup(localStorage.getItem(STORAGE_KEY));`);
+run(`rotateBackup(reqordStore.getItem(STORAGE_KEY));`);
 clock += 2000;
 storage.setItem('reqord-request-work-orders', JSON.stringify([{ id: 'b' }]));
-run(`rotateBackup(localStorage.getItem(STORAGE_KEY));`);
+run(`rotateBackup(reqordStore.getItem(STORAGE_KEY));`);
 assert.equal(run(`listBackupKeys().length`), 2, 'two backups expected');
 for (let i = 3; i <= 7; i++) {
   clock += 2000;
   storage.setItem('reqord-request-work-orders', JSON.stringify([{ id: 'x' + i }]));
-  run(`rotateBackup(localStorage.getItem(STORAGE_KEY));`);
+  run(`rotateBackup(reqordStore.getItem(STORAGE_KEY));`);
 }
 assert.equal(run(`listBackupKeys().length`), 5, 'backup count capped at 5');
 
 // --- Test 1b: throttle & dedupe — write identik / beruntun tidak menambah backup ---
 const before = run(`listBackupKeys().length`);
-run(`rotateBackup(localStorage.getItem(STORAGE_KEY));`);          // konten sama persis -> dedupe
+run(`rotateBackup(reqordStore.getItem(STORAGE_KEY));`);          // konten sama persis -> dedupe
 clock += 100;                                                       // < 1,5s -> throttle
 storage.setItem('reqord-request-work-orders', JSON.stringify([{ id: 'burst' }]));
-run(`rotateBackup(localStorage.getItem(STORAGE_KEY));`);          // throttle aktif -> dilewati
+run(`rotateBackup(reqordStore.getItem(STORAGE_KEY));`);          // throttle aktif -> dilewati
 assert.equal(run(`listBackupKeys().length`), before, 'no extra backup under throttle/dedupe');
 
 // --- Test 2: loadItems falls back to the latest backup when main storage is corrupt ---
@@ -98,4 +99,17 @@ assert.equal(JSON.parse(storage.getItem('reqord-request-work-orders')).length, r
 
 run('items = [{title:"Local"}]; persistDraft()');
 assert.equal(JSON.parse(storage.getItem('reqord-request-work-orders'))[0].title, 'Local');
+// Replacing data must keep the current snapshot even inside the throttle period.
+assert.equal(run("rotateBackup(JSON.stringify([{title:'Before import'}]), true)"), true);
+storage.setItem('reqord-backup-' + (clock + 1) + '-0001', 'broken');
+assert.equal(run('latestBackup().items[0].title'), 'Before import');
+clock += 2000;
+storage.setItem('reqord-activities', JSON.stringify([{title:'Original activity'}]));
+run("rotateBackup(JSON.stringify([{title:'Original work'}]), true)");
+storage.setItem('reqord-activities', '[]');
+assert.equal(run('latestBackup().activities[0].title'), 'Original activity');
+assert.equal(run('latestBackup().items[0].title'), 'Original work');
+storage.setItem('reqord-backup-' + (clock + 1) + '-0001', '[{"title":"Old format"}]');
+assert.equal(run('latestBackup().items[0].title'), 'Old format');
+assert.equal(run('latestBackup().activities'), null);
 console.log('Local backup and recovery passed');

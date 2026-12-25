@@ -29,6 +29,14 @@
 - Jangan melakukan refactor besar sebagai bagian dari perubahan kecil tanpa alasan.
 - Tangani error pada batas sistem dan pertahankan pesan error yang berguna.
 
+## Tipografi dan dialog
+
+Gunakan skala bersama di [interface.css](../web/css/interface.css) untuk semua tampilan. Judul halaman memakai 28 px (23 px di ponsel), judul bagian dan dialog 18 px, isi 14 px reguler, label 13 px, dan metadata 12 px. Gunakan bobot 600 untuk aksi utama dan 700 untuk judul halaman. Isi kartu Kanban tetap reguler.
+
+Formulir pekerjaan memiliki lebar maksimum 576 px, dialog singkat 460 px. Tinggi mengikuti konten dan dibatasi viewport. Input dan tombol formulir setinggi minimal 40 px. Pada lebar hingga 520 px gunakan satu kolom.
+
+Fokus memakai satu garis 1 px tanpa bayangan. Gunakan hijau pada permukaan terang dan putih pada tombol gelap. Pencarian menandai kotak luar saja.
+
 ## Produk Dan UX reqord
 
 - Gunakan istilah yang konsisten: workspace, project, pipeline, item, status, requestor, target done, dan custom field.

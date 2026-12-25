@@ -48,30 +48,7 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
-const requestorColorMap = new Map();
-const requestorHueSet = new Set();
-function assignRequestorColor(name) {
-  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  let hue = hash % 360;
-  while (requestorHueSet.size < 360 && requestorHueSet.has(hue)) hue = (hue + 1) % 360;
-  requestorHueSet.add(hue);
-  const color = `hsl(${hue} 68% 42%)`;
-  requestorColorMap.set(name, color);
-  return color;
-}
-function syncRequestorColors(list) {
-  requestorColorMap.clear();
-  requestorHueSet.clear();
-  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
-  names.forEach(assignRequestorColor);
-}
-function getRequestorColor(name) {
-  const clean = String(name || '').trim();
-  if (!clean) return 'hsl(0 0% 48%)';
-  return assignRequestorColor(clean);
-}
+
 
 function renderRequestorPills(requestor) {
   if (!requestor) return '<span class="requestor-pill" title="Unknown" style="background:#9ca3af">Unknown</span>';
@@ -103,7 +80,7 @@ function normalizeItem(row) {
     title: String(row.title || '').trim(),
     requestor: String(row.requestor || '').trim(),
     status: normalizeStatus(row.status),
-    priority: String(row.priority || 'normal'),
+    priority: orderPriority(row.priority),
     month: String(row.month || (row.requestDate || row.date || '').slice(0, 7)),
     requestDate: row.requestDate ? String(row.requestDate).replace('T', ' ').slice(0, 16) : '',
     date: row.date ? String(row.date).replace('T', ' ').slice(0, 16) : ''
@@ -139,7 +116,7 @@ function render() {
 const STORAGE_KEY = 'reqord-request-work-orders';
 function loadItems() {
   try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const data = JSON.parse(reqordStore.getItem(STORAGE_KEY) || '[]');
     items = data.map(normalizeItem);
   } catch {
     setLive('Gagal membaca data lokal');
@@ -156,9 +133,7 @@ updateFilterToggle();
 if (loadMoreButton) loadMoreButton.addEventListener('click', () => { visibleLimit += PAGE_SIZE; render(); });
 
 loadItems();
-window.addEventListener('storage', event => {
-  if (event.key === STORAGE_KEY || event.key === null) loadItems();
-});
+window.addEventListener('reqord-sync', loadItems);
 
 viewRoot.refresh = loadItems;
 })();

@@ -6,15 +6,23 @@ reqord adalah aplikasi work order tracker **manual** — pengguna menambah work 
 
 ## Jalankan lokal (v0.7.0)
 
-Hentikan Live Server jika aktif. Jalankan perintah berikut dari folder proyek dengan Node.js. Server hanya menyajikan aset aplikasi di perangkat ini. Jangan sajikan seluruh folder proyek melalui server umum.
+Klik dua kali **Reqord.html** di folder utama. File ini sudah berisi seluruh aplikasi termasuk Excel. Tidak perlu instalasi, internet atau server.
+
+Data aktif dan lima backup internal tersimpan di IndexedDB profil browser. Di Chrome atau Edge yang mendukungnya, buka Settings > Backup ke folder > Pilih folder. Setelah ada data, setiap sesi membuat satu JSON berisi pekerjaan dan aktivitas yang diperbarui selama tab terbuka. Jika pekerjaan dan riwayat sama-sama kosong, salinan terakhir dipertahankan. Folder diingat di IndexedDB. Jika izin masih berlaku, backup lanjut otomatis setelah refresh. Jika diminta, tekan Izinkan. Hentikan atau Lupakan menghapus pilihan folder tanpa menghapus file. Jika browser tidak bisa menyimpan pilihan, backup hanya aktif untuk sesi tersebut. Untuk berpindah profil atau perangkat, impor JSON lewat Settings. Jika sebelumnya memakai SQLite, ekspor JSON dari aplikasi lama terlebih dahulu. Menyalin HTML saja tidak membawa data.
+
+Untuk pengembang, jalankan node scripts/build-standalone.js setelah mengubah sumber web/.
+
+### Mode server opsional untuk akses SQLite lama
+
+Hentikan Live Server jika aktif. Gunakan Node.js 24 dan jalankan perintah berikut dari folder proyek.
 
 ```powershell
 node serve.js
 ```
 
-Buka http://127.0.0.1:5501/index.html. Jika sebelumnya menggunakan localhost atau alamat lain, tetap gunakan alamat dan port sebelumnya untuk mengakses data lama. Hindari membuka file HTML secara langsung. Tiap origin dan profil browser memiliki penyimpanan sendiri.
+Buka http://127.0.0.1:5501/index.html terlebih dahulu dari profil yang menyimpan data lama. Jika dahulu memakai localhost, gunakan http://localhost:5501/index.html. Saat SQLite masih kosong, aplikasi menyalin data dari IndexedDB atau localStorage pada profil dan alamat tersebut. Profil lain tidak digabung otomatis. Untuk alamat atau port berbeda, ekspor JSON dari versi lama sebelum pindah lalu impor melalui Settings.
 
-Aplikasi berjalan tanpa login, server database, atau CDN. Siapa pun dengan akses ke profil browser yang sama dapat mengedit data. Halaman login lama mengarah ke halaman utama.
+Server lokal berjalan tanpa login. Semua pengguna yang dapat mengakses server di komputer ini dapat membaca dan mengedit ruang kerja yang sama. Membuka HTML langsung tetap menggunakan IndexedDB khusus profil.
 
 ## Struktur proyek
 
@@ -32,7 +40,8 @@ Aplikasi berjalan tanpa login, server database, atau CDN. Siapa pun dengan akses
 
 - Tombol `+ Tambah` di intro → modal (Title + Requestor + Priority).
 - Work order baru masuk ke panel `New Request` (status `new_request`).
-- Deadline default = tanggal request + 3 hari, bisa diedit di modal detail.
+- Deadline otomatis tiga hari kalender setelah tanggal request pada List dan Kanban. Deadline yang diubah manual tetap dipertahankan.
+- Garis kiri kartu Kanban menunjukkan prioritas. Low biru muda, Normal hijau pastel, High jingga, dan Urgent merah lembut. Arahkan kursor ke kartu atau buka editor untuk membaca prioritas. Warna penanda nama tetap mengikuti requestor.
 - Edit: tombol ✎ membuka modal Work order details (edit + catatan).
 
 ### 10 Panel Status
@@ -46,16 +55,22 @@ Aplikasi berjalan tanpa login, server database, atau CDN. Siapa pun dengan akses
 
 ### Menu utama
 
-Work orders, Kanban, Board, Summary, Riwayat dan Data tersedia dalam satu halaman. Pilihan tab mengikuti URL dan tombol kembali browser. Pencarian tetap ada saat berpindah tab.
+Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam satu halaman. Tombol kembali dan maju browser mengikuti perpindahan tab.
 
-- Riwayat aktivitas menampilkan 30 entri per halaman. Cari berdasarkan judul, aktivitas atau requestor.
+- Work Orders membuka List secara default. Beralih ke Kanban mempertahankan pencarian, filter dan urutan selama sesi halaman.
+- Calendar memakai deadline semua pekerjaan, terlepas dari filter Work Orders. Pilih tanggal untuk melihat agenda harian, lalu pilih pekerjaan untuk mengedit. Pekerjaan tanpa deadline tidak muncul di kalender.
+- Settings memuat ekspor, impor, dan pemulihan backup.
+
+- Riwayat aktivitas menampilkan 10 entri per halaman. Gunakan Sebelumnya dan Berikutnya untuk berpindah tanpa menghapus riwayat. Cari berdasarkan judul, aktivitas atau requestor.
 - Data & backup menampilkan jumlah work order serta waktu backup otomatis terakhir. Tombol Pulihkan memerlukan konfirmasi.
 
 ### Penyimpanan dan pemulihan
 
-- Halaman utama dan Kanban (board.html) dapat mengedit data. Board (public.html) hanya untuk membaca. Summary (summary.html) menampilkan statistik. Keempatnya mengikuti perubahan di tab lain pada origin yang sama. Hindari mengedit data yang sama bersamaan.
-- Work order berada di localStorage pada kunci reqord-request-work-orders. Riwayat memakai reqord-activities. Aplikasi tidak membaca data dari layanan cloud. Untuk pindah dari browser lama, ekspor JSON di sana dan impor di Menu > Data & backup pada browser tujuan.
-- Backup otomatis menyimpan hingga lima versi work order dalam browser yang sama. Ekspor JSON berkala untuk menyimpan work order dan riwayat di luar browser. Menghapus data situs juga menghapus backup internal.
+- Halaman utama dan Kanban (board.html) dapat mengedit data. Monitor (public.html) hanya untuk membaca. Dashboard (summary.html) menampilkan statistik. Keempatnya mengikuti perubahan di tab lain pada origin yang sama. Hindari mengedit data yang sama bersamaan.
+- Dalam mode server, aplikasi menyimpan pekerjaan, aktivitas dan backup di %LOCALAPPDATA%\reqord\workspace.sqlite pada Windows. Atur REQORD_DATA_DIR sebelum menjalankan server untuk memilih folder lain. Menghapus data browser tidak menghapus SQLite.
+- Jika perubahan dari dua tab bertabrakan, aplikasi menghentikan penulisan di tab yang tertinggal dan menampilkan peringatan. Simpan salinan lewat Settings sebelum memuat ulang.
+- Impor JSON dengan riwayat mengganti riwayat yang ada. Ekspor JSON sebelum mengganti data.
+- Backup otomatis menyimpan hingga lima versi pekerjaan beserta riwayat aktivitas. Memulihkan backup lama tanpa riwayat mempertahankan riwayat saat ini. Ekspor JSON berkala ke perangkat lain untuk mengantisipasi kerusakan disk.
 - Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel memuat kolom utama saja. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
 - Preview beralih ke Done setelah tiga hari. Pengecekan berjalan ketika halaman utama dibuka dan setiap 15 menit selama halaman itu aktif.
 - Folder requests dan dua skrip migrasi lokal dikecualikan dari Git dan tidak dilayani oleh serve.js.

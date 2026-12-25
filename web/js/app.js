@@ -3,72 +3,43 @@ console.log('[reqord] v0.7.0');
 const STORAGE_KEY = 'reqord-request-work-orders';
 const ACTIVITIES_KEY = 'reqord-activities';
 const LEGACY_STORAGE_KEY = 'synaps-project-work-orders';
-// Backup constants WAJIB di atas pemanggilan loadItems() di bawah — loadItems memakainya
-// saat fallback, dan `const` yang belum tereksekusi (TDZ) akan melempar ReferenceError.
-const BACKUP_PREFIX = 'reqord-backup-';
-const BACKUP_LIMIT = 5;
 const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', on_hold: 'On Hold', cancelled: 'Cancelled', daily: 'Daily' };
 let _itemSeq = 0;
 let items = repairItemIds(loadItems());
 let openedFileName = '';
 let hasUnsavedChanges = false;
 let activities = loadStoredActivities();
-let deletedItem = null;
-let priorityFilter = 'all';
-let statusFilter = 'all';
-let sortFilter = 'newest';
-let monthFilter = 'all';
-let requestorFilter = 'all';
+
 const PANEL_PAGE_SIZE = 20;
 const panelLimits = {};
 function resetPanelLimits() { Object.keys(panelLimits).forEach(key => delete panelLimits[key]); }
 
-function listBackupKeys() { try { return Object.keys(localStorage).filter(key => key.startsWith(BACKUP_PREFIX)).sort(); } catch { return []; } }
-let lastBackupAt = 0;
-let lastBackupJson = null;
-function rotateBackup(json, force = false) {
-  if (!json) return;
-  // Dedupe: konten sama dengan backup terakhir → lewati (hindari write sia-sia).
-  if (!force && json === lastBackupJson) return;
-  // Throttle: maks 1 backup per 1,5 detik supaya edit cepat tidak memicu write beruntun.
-  const now = Date.now();
-  if (!force && now - lastBackupAt < 1500) return;
-  try {
-    // Suffix anti-tabrakan kalau dua write terjadi di milidetik yang sama.
-    const keys = listBackupKeys();
-    const stamp = `${Date.now()}-${String(keys.length).padStart(4, '0')}`;
-    localStorage.setItem(BACKUP_PREFIX + stamp, json);
-    lastBackupAt = now;
-    lastBackupJson = json;
-    const all = listBackupKeys();
-    while (all.length > BACKUP_LIMIT) localStorage.removeItem(all.shift());
-    return true;
-  } catch { return false; }
-}
 function latestBackup() {
-  const keys = listBackupKeys();
-  if (!keys.length) return null;
-  const key = keys[keys.length - 1];
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    const when = Number(String(key).replace(BACKUP_PREFIX, '').split('-')[0]);
-    return { key, items: parsed, when: Number.isFinite(when) ? when : 0 };
-  } catch { return null; }
+  for (const key of listBackupKeys().reverse()) {
+    try {
+      const parsed = JSON.parse(reqordStore.getItem(key));
+      const rows = Array.isArray(parsed) ? parsed : parsed?.items;
+      const history = Array.isArray(parsed?.activities) ? parsed.activities : null;
+      if (!Array.isArray(rows) || (!rows.length && !history?.length) ||
+          rows.some(row => !row || typeof row !== 'object')) continue;
+      const when = Number(key.slice(BACKUP_PREFIX.length).split('-')[0]);
+      return { key, items: rows, activities: history, when: Number.isFinite(when) ? when : 0 };
+    } catch { /* Try the next older snapshot. */ }
+  }
+  return null;
 }
 
 function loadItems() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = reqordStore.getItem(STORAGE_KEY);
     const current = JSON.parse(raw);
     if (Array.isArray(current)) {
         return current.map(normalizeItem);
     }
-    const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+    const legacy = JSON.parse(reqordStore.getItem(LEGACY_STORAGE_KEY));
     if (Array.isArray(legacy)) {
       const migrated = legacy.map(normalizeItem);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      reqordStore.setItem(STORAGE_KEY, JSON.stringify(migrated));
       return migrated;
     }
     return [];
@@ -79,7 +50,10 @@ function loadItems() {
   const backup = latestBackup();
   if (backup && backup.items.length) {
     console.warn('[reqord] loadItems: main storage gagal, restore dari backup', backup.key, backup.items.length, 'items');
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.items)); } catch { /* ignore */ }
+    try {
+      reqordStore.setItem(STORAGE_KEY, JSON.stringify(backup.items));
+      if (backup.activities) reqordStore.setItem(ACTIVITIES_KEY, JSON.stringify(backup.activities));
+    } catch { /* ignore */ }
     return backup.items.map(normalizeItem);
   }
   return [];
@@ -125,10 +99,10 @@ function persistDraft() {
   try {
     const json = JSON.stringify(items);
     // Backup konten LAMA sebelum ditimpa, supaya ada titik pemulihan terakhir.
-    const previous = localStorage.getItem(STORAGE_KEY);
+    const previous = reqordStore.getItem(STORAGE_KEY);
     if (previous !== json) {
       rotateBackup(previous);
-      localStorage.setItem(STORAGE_KEY, json);
+      reqordStore.setItem(STORAGE_KEY, json);
     }
     hasUnsavedChanges = false;
     return true;
@@ -140,14 +114,14 @@ function persistDraft() {
   }
 }
 
-function loadStoredActivities() { try { const raw = localStorage.getItem(ACTIVITIES_KEY); const parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed : []; } catch { return []; } }
+function loadStoredActivities() { try { const raw = reqordStore.getItem(ACTIVITIES_KEY); const parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed : []; } catch { return []; } }
 let activitySaveQueued = false;
 function scheduleActivitySave() {
   if (activitySaveQueued) return;
   activitySaveQueued = true;
   queueMicrotask(() => {
     activitySaveQueued = false;
-    try { localStorage.setItem(ACTIVITIES_KEY, JSON.stringify(activities)); }
+    try { reqordStore.setItem(ACTIVITIES_KEY, JSON.stringify(activities)); }
     catch { showToast('Riwayat gagal disimpan. Ekspor JSON untuk backup.'); }
     renderActivities();
   });
@@ -174,10 +148,13 @@ function normalizeStatus(value) {
   if (text.includes('approved') || text.includes('approve')) return 'done';
   return 'new_request';
 }
-function normalizePriority(value) { const text = String(value || 'normal').toLowerCase(); return text.includes('high') || text.includes('penting') ? 'high' : text.includes('low') || text.includes('nanti') ? 'low' : 'normal'; }
+function normalizePriority(value) { return orderPriority(value); }
 
 function normalizeDateValue(value) { if (!value) return ''; if (value instanceof Date) return `${localDate(value)}T${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`; return String(value).trim().replace(' ', 'T').slice(0, 16); }
-function defaultDeadline(requestDate) { if (!requestDate) return ''; const base = new Date(requestDate.includes('T') ? requestDate : `${requestDate}T00:00:00`); if (Number.isNaN(base.getTime())) return ''; base.setDate(base.getDate() + 3); return normalizeDateValue(base); }
+function defaultDeadline(requestDate) {
+  const day = deadlineDay(requestDate);
+  return day ? day + 'T' + (requestDate.slice(11, 16) || '00:00') : '';
+}
 function nowDateTime() { const date = new Date(); return `${localDate(date)}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; }
 function today() { return localDate(new Date()); }
 function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
@@ -186,31 +163,6 @@ function formatShortDate(value) { if (!value) return ''; const text = String(val
 function formatRequestDate(value) { if (!value) return '<span class="date-empty">—</span>'; const text = String(value); const date = new Date(text.includes('T') ? text.slice(0, 16) : `${text.slice(0, 10)}T00:00:00`); if (Number.isNaN(date.getTime())) return escapeHtml(text); const time = text.includes('T') ? `, ${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}` : ''; return `${formatShortDate(text)}${time}`; }
 function targetDoneLabel(value) { if (!value) return '<span class="target-empty">No deadline</span>'; const text = String(value); const target = new Date(`${text.slice(0, 10)}T00:00:00`); const current = new Date(`${today()}T00:00:00`); if (Number.isNaN(target.getTime())) return escapeHtml(text); const days = Math.ceil((target - current) / 86400000); const badge = days < 0 ? `<span class="deadline-badge is-late">Terlambat ${Math.abs(days)} hari</span>` : days === 0 ? '<span class="deadline-badge is-today">Hari ini</span>' : days === 1 ? '<span class="deadline-badge is-soon">Besok</span>' : `<span class="deadline-plain">${days} hari lagi</span>`; return `${badge}<span class="deadline-date">${formatShortDate(text)}</span>`; }
 function urgencyClass() { return ''; }
-const requestorColorMap = new Map();
-const requestorHueSet = new Set();
-function assignRequestorColor(name) {
-  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  let hue = hash % 360;
-  while (requestorHueSet.size < 360 && requestorHueSet.has(hue)) hue = (hue + 1) % 360;
-  requestorHueSet.add(hue);
-  const color = `hsl(${hue} 68% 42%)`;
-  requestorColorMap.set(name, color);
-  return color;
-}
-function syncRequestorColors(list) {
-  requestorColorMap.clear();
-  requestorHueSet.clear();
-  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
-  names.forEach(assignRequestorColor);
-}
-function getRequestorColor(name) {
-  const clean = String(name || '').trim();
-  if (!clean) return 'hsl(0 0% 48%)';
-  return assignRequestorColor(clean);
-}
-
 function renderRequestorPills(requestor) {
   if (!requestor) return '<span class="requestor-pill" title="Unknown" style="background:#9ca3af">Unknown</span>';
   return requestor.split(',').map(r => r.trim()).filter(Boolean).map(r => {
@@ -233,8 +185,8 @@ function teams() {
   return [...new Set(items.map(item => String(item.team || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 function renderTeamSuggestions(inputId = 'teamInput', suggestionsId = 'teamSuggestions') {
-  const input = viewRoot.querySelector('#' + inputId);
-  const suggestions = viewRoot.querySelector('#' + suggestionsId);
+  const input = formField('#' + inputId);
+  const suggestions = formField('#' + suggestionsId);
   if (!input || !suggestions) return;
   const query = input.value.trim().toLowerCase();
   if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; }
@@ -250,14 +202,14 @@ function similarityScore(query, name) { if (!query) return 1; if (name === query
 let requestorMatches = [];
 let requestorActiveIndex = -1;
 function initials(name) { return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
-function renderRequestorSuggestions(inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = viewRoot.querySelector('#' + inputId); const suggestions = viewRoot.querySelector('#' + suggestionsId); if (!input || !suggestions) return; const rawQuery = input.value.trim().toLowerCase(); const query = rawQuery.split(',').pop().trim(); if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; } requestorMatches = requestors().map(name => ({ name, score: similarityScore(query, name.toLowerCase()) })).filter(item => !query || item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(item => item.name); requestorActiveIndex = -1; suggestions.innerHTML = requestorMatches.length ? `<div class="suggestion-heading">${query ? 'Matching requestors' : 'Recent requestors'}<span>${requestorMatches.length}</span></div>${requestorMatches.map((name, index) => `<button type="button" role="option" aria-selected="false" data-index="${index}" data-requestor="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : `<div class="suggestion-empty">Belum ada requestor yang cocok</div>`; suggestions.hidden = !requestorMatches.length; input.setAttribute('aria-expanded', String(requestorMatches.length > 0)); syncSuggestionSpacer(suggestionsId); }
-function closeRequestorSuggestions(suggestionsId = 'requestorSuggestions', inputId = 'requestorInput') { const suggestions = viewRoot.querySelector('#' + suggestionsId); const input = viewRoot.querySelector('#' + inputId); if (!suggestions || !input) return; suggestions.hidden = true; input.setAttribute('aria-expanded', 'false'); requestorActiveIndex = -1; syncSuggestionSpacer(suggestionsId); }
-function syncSuggestionSpacer(suggestionsId) { const suggestions = viewRoot.querySelector('#' + suggestionsId); if (!suggestions) return; const field = suggestions.closest('.edit-field'); const spacer = field ? field.nextElementSibling : null; if (!spacer || !spacer.classList.contains('suggestion-spacer')) return; const h = suggestions.hidden ? 0 : (suggestions.offsetHeight || 0) + 8; spacer.style.height = h + 'px'; }
-function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = viewRoot.querySelector('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); parts[parts.length - 1] = name; const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
+function renderRequestorSuggestions(inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); const suggestions = formField('#' + suggestionsId); if (!input || !suggestions) return; const rawQuery = input.value.trim().toLowerCase(); const query = rawQuery.split(',').pop().trim(); if (!query && document.activeElement !== input) { closeRequestorSuggestions(suggestionsId, inputId); return; } requestorMatches = requestors().map(name => ({ name, score: similarityScore(query, name.toLowerCase()) })).filter(item => !query || item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(item => item.name); requestorActiveIndex = -1; suggestions.innerHTML = requestorMatches.length ? `<div class="suggestion-heading">${query ? 'Matching requestors' : 'Recent requestors'}<span>${requestorMatches.length}</span></div>${requestorMatches.map((name, index) => `<button type="button" role="option" aria-selected="false" data-index="${index}" data-requestor="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}` : `<div class="suggestion-empty">Belum ada requestor yang cocok</div>`; suggestions.hidden = !requestorMatches.length; input.setAttribute('aria-expanded', String(requestorMatches.length > 0)); syncSuggestionSpacer(suggestionsId); }
+function closeRequestorSuggestions(suggestionsId = 'requestorSuggestions', inputId = 'requestorInput') { const suggestions = formField('#' + suggestionsId); const input = formField('#' + inputId); if (!suggestions || !input) return; suggestions.hidden = true; input.setAttribute('aria-expanded', 'false'); requestorActiveIndex = -1; syncSuggestionSpacer(suggestionsId); }
+function syncSuggestionSpacer(suggestionsId) { const suggestions = formField('#' + suggestionsId); if (!suggestions) return; const field = suggestions.closest('.edit-field'); const spacer = field ? field.nextElementSibling : null; if (!spacer || !spacer.classList.contains('suggestion-spacer')) return; const h = suggestions.hidden ? 0 : (suggestions.offsetHeight || 0) + 8; spacer.style.height = h + 'px'; }
+function chooseRequestor(name, inputId = 'requestorInput', suggestionsId = 'requestorSuggestions') { const input = formField('#' + inputId); if (!input) return; const parts = input.value.split(',').map(part => part.trim()).filter(Boolean); parts[parts.length - 1] = name; const unique = [...new Set(parts)]; input.value = unique.join(', '); closeRequestorSuggestions(suggestionsId, inputId); }
 function titleSimilarity(query, title) { const words = query.toLowerCase().split(/\s+/).filter(Boolean); const candidate = title.toLowerCase(); if (!words.length) return 0; return words.filter(word => candidate.includes(word)).length / words.length; }
 function renderTitleSuggestions() {
-  const input = viewRoot.querySelector('#titleInput');
-  const suggestions = viewRoot.querySelector('#titleSuggestions');
+  const input = formField('#titleInput');
+  const suggestions = formField('#titleSuggestions');
   if (!input || !suggestions) return;
   const query = input.value.trim();
   if (query.length < 3) {
@@ -269,7 +221,7 @@ function renderTitleSuggestions() {
   const exactMatch = items.find(item => item.title.trim().toLowerCase() === query.toLowerCase()) || null;
   const filteredItems = items.filter(item => item.title.trim().toLowerCase() !== query.toLowerCase());
   const matches = filteredItems.map(item => ({ item, score: titleSimilarity(query, item.title) })).filter(match => match.score >= .5).sort((a, b) => b.score - a.score).slice(0, 5);
-  const submitBtn = viewRoot.querySelector('#submitAddDialog');
+  const submitBtn = formField('#submitAddDialog');
   if (exactMatch) {
     submitBtn.textContent = 'Tetap Tambah';
     submitBtn.dataset.hasExactMatch = 'true';
@@ -290,12 +242,12 @@ function renderTitleSuggestions() {
   syncSuggestionSpacer('titleSuggestions');
 }
 function closeTitleSuggestions() {
-  const s = viewRoot.querySelector('#titleSuggestions');
+  const s = formField('#titleSuggestions');
   if (s) { s.hidden = true; syncSuggestionSpacer('titleSuggestions'); }
   resetAddSubmitButton();
 }
 function resetAddSubmitButton() {
-  const btn = viewRoot.querySelector('#submitAddDialog');
+  const btn = formField('#submitAddDialog');
   if (btn) {
     btn.textContent = btn.dataset.defaultText || 'Tambah';
     btn.dataset.hasExactMatch = 'false';
@@ -304,17 +256,25 @@ function resetAddSubmitButton() {
     btn.title = '';
   }
 }
+function updateEmptyState(total, shown) {
+  const empty = viewRoot.querySelector('#orderEmpty');
+  empty.hidden = shown > 0;
+  if (shown) return;
+  empty.classList.toggle('no-match', total > 0);
+  viewRoot.querySelector('#emptyTitle').textContent = total ? 'Tidak ada hasil' : 'Belum ada work order';
+  viewRoot.querySelector('#emptyHint').textContent = total
+    ? 'Coba kata kunci lain atau ubah filter.'
+    : 'Tambahkan pekerjaan pertama atau impor file Excel atau JSON.';
+}
+
 function render() {
   syncRequestorColors(items);
   closeInlineMenu();
-  const query = viewRoot.querySelector('#searchInput').value.trim().toLowerCase();
-  let visible = items.filter(item => (!query || `${item.title} ${item.requestor}`.toLowerCase().includes(query)) && (priorityFilter === 'all' || item.priority === priorityFilter) && (statusFilter === 'all' || item.status === statusFilter) && (monthFilter === 'all' || item.month === monthFilter) && (requestorFilter === 'all' || item.requestor.split(',').map(r => r.trim()).includes(requestorFilter)));
-  visible.sort((a, b) => {
-    if (sortFilter === 'priority') return ['high', 'normal', 'low'].indexOf(a.priority) - ['high', 'normal', 'low'].indexOf(b.priority);
-    if (sortFilter === 'target') return (a.date || '').localeCompare(b.date || '');
-    const result = (a.requestDate || '').localeCompare(b.requestDate || '');
-    return sortFilter === 'oldest' ? result : -result;
-  });
+  const visible = filterOrders(items);
+  if (document.body.dataset.view === 'calendar') {
+    calendarView ||= createCalendar(viewRoot, groups, openEditDialog);
+    calendarView(items);
+  }
 
   // Group visible items by status
   const statusOrder = ['new_request', 'waiting_brief', 'working', 'draft_preview', 'revision', 'preview', 'done', 'on_hold', 'cancelled', 'daily'];
@@ -341,7 +301,7 @@ function render() {
   });
 
   const totalItems = items.length;
-  viewRoot.querySelector('#resultCount').textContent = `${visible.length} of ${items.length}`;
+  updateEmptyState(totalItems, visible.length);
   makeRowsEditable();
   removeActionCells();
   ensureGroupHeaderChecks();
@@ -350,8 +310,7 @@ function render() {
   renderActiveFile();
   renderRequestorSuggestions('requestorInput', 'requestorSuggestions');
   renderRequestorSuggestions('editRequestorInput', 'editRequestorSuggestions');
-  refreshMonthFilter();
-  refreshRequestorFilter();
+
   if (!settingsDialog.hidden) updateDataMeta();
 }
 const STATUS_OPTIONS = [
@@ -366,11 +325,7 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'daily', label: 'Daily' }
 ];
-const PRIORITY_OPTIONS = [
-  { value: 'high', label: 'High' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'low', label: 'Low' }
-];
+const PRIORITY_OPTIONS = orderPriorities.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
 const selectedIds = new Set();
 function ensureGroupHeaderChecks() {
   viewRoot.querySelectorAll('.table-panel').forEach(panel => {
@@ -428,34 +383,22 @@ function renderRow(item) {
 }
 function updateSaveStatus() {
   const el = viewRoot.querySelector('#saveState');
-  el.textContent = hasUnsavedChanges ? 'Belum tersimpan' : 'Lokal di browser ini';
-  el.classList.toggle('is-error', hasUnsavedChanges);
+  const unsaved = hasUnsavedChanges || reqordStore.failed;
+  el.textContent = unsaved ? 'Belum tersimpan' : reqordStore.saving ? 'Menyimpan…' : reqordStore.disk ? 'Disk lokal' : 'IndexedDB lokal';
+  el.classList.toggle('is-error', unsaved);
 }
-function showToast(message) { if (hasUnsavedChanges) message = 'Belum tersimpan. Ekspor JSON sebelum menutup halaman.'; const toast = viewRoot.querySelector('#toast'); toast.textContent = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2400); }
+function showToast(message, undo) {
+  if (hasUnsavedChanges || reqordStore.failed) {
+    showOrderToast(viewRoot, 'Belum tersimpan. Ekspor JSON sebelum menutup halaman.');
+    return;
+  }
+  showOrderToast(viewRoot, message, undo);
+}
 function findItem(id) { return items.find(item => String(item.id) === String(id)); }
 
-const filterToggle = viewRoot.querySelector('#filterToggle');
-const filterPanel = viewRoot.querySelector('#tableFilters');
-const filterCount = viewRoot.querySelector('#filterCount');
-function updateFilterToggle() {
-  if (!filterCount) return;
-  const active = [statusFilter, priorityFilter, monthFilter, requestorFilter].filter(value => value !== 'all').length + (sortFilter !== 'newest' ? 1 : 0);
-  filterCount.textContent = String(active);
-  filterCount.hidden = active === 0;
-}
-function setFilterPanel(open) {
-  if (!filterToggle || !filterPanel) return;
-  filterPanel.classList.toggle('is-open', open);
-  filterToggle.setAttribute('aria-expanded', String(open));
-}
-if (filterToggle) filterToggle.addEventListener('click', () => setFilterPanel(!filterPanel.classList.contains('is-open')));
-viewRoot.querySelector('#searchInput').addEventListener('input', () => { resetPanelLimits(); render(); });
-viewRoot.querySelector('#statusFilter').addEventListener('change', event => { statusFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
-viewRoot.querySelector('#priorityFilter').addEventListener('change', event => { priorityFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
-viewRoot.querySelector('#sortFilter').addEventListener('change', event => { sortFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
-viewRoot.querySelector('#monthFilter').addEventListener('change', event => { monthFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
-viewRoot.querySelector('#requestorFilter').addEventListener('change', event => { requestorFilter = event.target.value; updateFilterToggle(); resetPanelLimits(); render(); });
-updateFilterToggle();
+let calendarView;
+const filterOrders = bindOrderFilters(viewRoot, () => { resetPanelLimits(); render(); }, escapeHtml);
+viewRoot.querySelector('#firstOrder').addEventListener('click', () => viewRoot.querySelector('#addWorkOrderButton').click());
 
 // Add "Show more" button to each status panel
 viewRoot.querySelectorAll('.table-panel').forEach(panel => {
@@ -474,83 +417,91 @@ viewRoot.querySelectorAll('.table-panel').forEach(panel => {
   });
 });
 
-function refreshMonthFilter() {
-  const select = viewRoot.querySelector('#monthFilter');
-  if (!select) return;
-  const months = [...new Set(items.map(item => item.month).filter(Boolean))].sort();
-  const current = select.value;
-  select.innerHTML = '<option value="all">All months</option>' + months.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-  if (months.includes(current)) select.value = current;
-}
-function refreshRequestorFilter() {
-  const select = viewRoot.querySelector('#requestorFilter');
-  if (!select) return;
-  const names = [...new Set(items.flatMap(item => String(item.requestor || '').split(',')).map(name => name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
-  const current = select.value;
-  select.innerHTML = '<option value="all">Semua requestor</option>' + names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
-  if (names.includes(current)) select.value = current;
-}
-
 // === Add work order ===
 function syncPriorityTone(select) { if (select) select.dataset.tone = normalizePriority(select.value); }
-const addPrioritySelect = viewRoot.querySelector('#addPriority');
+const addPrioritySelect = formField('#addPriority');
 const editPrioritySelect = viewRoot.querySelector('#editPriority');
 syncPriorityTone(addPrioritySelect);
 syncPriorityTone(editPrioritySelect);
 addPrioritySelect.addEventListener('change', () => syncPriorityTone(addPrioritySelect));
 editPrioritySelect.addEventListener('change', () => syncPriorityTone(editPrioritySelect));
 const addDialog = viewRoot.querySelector('#addDialog');
-viewRoot.querySelector('#addWorkOrderButton').addEventListener('click', () => { syncPriorityTone(addPrioritySelect); addDialog.showModal(); setTimeout(() => viewRoot.querySelector('#titleInput').focus(), 50); });
+function formField(selector) {
+  return viewRoot.querySelector(selector) || addDialog.querySelector(selector);
+}
+let addHost = viewRoot;
+viewRoot.openAdd = (status = 'new_request', host = viewRoot) => {
+  if (host !== viewRoot) {
+    items = repairItemIds(loadItems());
+    activities = loadStoredActivities();
+    host.append(addDialog);
+  }
+  addHost = host;
+  formField('#addStatus').value = status;
+  syncPriorityTone(addPrioritySelect);
+  addDialog.showModal();
+  formField('#titleInput').focus();
+};
+addDialog.addEventListener('close', () => {
+  if (addHost !== viewRoot) viewRoot.append(addDialog);
+  addHost = viewRoot;
+});
+viewRoot.querySelector('#addWorkOrderButton').addEventListener('click', () => viewRoot.openAdd());
 viewRoot.querySelector('#closeAddDialog').addEventListener('click', () => addDialog.close());
 viewRoot.querySelector('#cancelAddDialog').addEventListener('click', () => addDialog.close());
 viewRoot.querySelector('#addDialog').addEventListener('close', resetAddSubmitButton);
-viewRoot.querySelector('#submitAddDialog').addEventListener('click', () => {
+formField('#submitAddDialog').addEventListener('click', () => {
 
-  const title = viewRoot.querySelector('#titleInput').value.trim();
-  const requestor = viewRoot.querySelector('#requestorInput').value.trim();
-  const team = viewRoot.querySelector('#teamInput').value.trim();
-  const priority = viewRoot.querySelector('#addPriority').value;
-  const status = normalizeStatus(viewRoot.querySelector('#addStatus').value);
-  if (!title || !requestor) { showToast('Title dan requestor wajib diisi'); return; }
+  const title = formField('#titleInput').value.trim();
+  const requestor = formField('#requestorInput').value.trim();
+  const team = formField('#teamInput').value.trim();
+  const priority = formField('#addPriority').value;
+  const status = normalizeStatus(formField('#addStatus').value);
+  if (!title || !requestor) { formField(!title ? '#titleInput' : '#requestorInput').reportValidity(); return; }
   const item = normalizeItem({ id: generateItemId(), title, requestor, team, note: '', priority, status, requestDate: nowDateTime() });
   items = [...items, item];
   addActivity('Work order ditambahkan', item);
   saveItems();
   addDialog.close();
-  viewRoot.querySelector('#titleInput').value = '';
-  viewRoot.querySelector('#requestorInput').value = '';
-  viewRoot.querySelector('#teamInput').value = '';
-  viewRoot.querySelector('#addPriority').value = 'normal';
+  formField('#titleInput').value = '';
+  formField('#requestorInput').value = '';
+  formField('#teamInput').value = '';
+  formField('#addPriority').value = 'normal';
      syncPriorityTone(addPrioritySelect);
-     viewRoot.querySelector('#addStatus').value = 'new_request';
+     formField('#addStatus').value = 'new_request';
   render();
-  showToast('Work order ditambahkan');
+  if (addHost !== viewRoot) {
+    // Let the queued activity save update the shared cache before Kanban reads it.
+    const board = addHost;
+    queueMicrotask(() => board.refresh());
+    showOrderToast(addHost, 'Work order ditambahkan');
+  } else showToast('Work order ditambahkan');
 });
-viewRoot.querySelector('#requestorInput').addEventListener('input', () => renderRequestorSuggestions('requestorInput', 'requestorSuggestions'));
-viewRoot.querySelector('#titleInput').addEventListener('input', renderTitleSuggestions);
-viewRoot.querySelector('#requestorSuggestions').addEventListener('mousedown', event => event.preventDefault());
-viewRoot.querySelector('#requestorSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-requestor]'); if (btn) chooseRequestor(btn.dataset.requestor, 'requestorInput', 'requestorSuggestions'); });
+formField('#requestorInput').addEventListener('input', () => renderRequestorSuggestions('requestorInput', 'requestorSuggestions'));
+formField('#titleInput').addEventListener('input', renderTitleSuggestions);
+formField('#requestorSuggestions').addEventListener('mousedown', event => event.preventDefault());
+formField('#requestorSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-requestor]'); if (btn) chooseRequestor(btn.dataset.requestor, 'requestorInput', 'requestorSuggestions'); });
 viewRoot.querySelector('#editRequestorInput').addEventListener('input', () => renderRequestorSuggestions('editRequestorInput', 'editRequestorSuggestions'));
 viewRoot.querySelector('#editRequestorSuggestions').addEventListener('mousedown', event => event.preventDefault());
 viewRoot.querySelector('#editRequestorSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-requestor]'); if (btn) chooseRequestor(btn.dataset.requestor, 'editRequestorInput', 'editRequestorSuggestions'); });
-viewRoot.querySelector('#teamInput').addEventListener('input', () => renderTeamSuggestions('teamInput', 'teamSuggestions'));
-viewRoot.querySelector('#teamSuggestions').addEventListener('mousedown', event => event.preventDefault());
-viewRoot.querySelector('#teamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; viewRoot.querySelector('#teamInput').value = btn.dataset.team; closeRequestorSuggestions('teamSuggestions', 'teamInput'); });
+formField('#teamInput').addEventListener('input', () => renderTeamSuggestions('teamInput', 'teamSuggestions'));
+formField('#teamSuggestions').addEventListener('mousedown', event => event.preventDefault());
+formField('#teamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; formField('#teamInput').value = btn.dataset.team; closeRequestorSuggestions('teamSuggestions', 'teamInput'); });
 viewRoot.querySelector('#editTeamInput').addEventListener('input', () => renderTeamSuggestions('editTeamInput', 'editTeamSuggestions'));
 viewRoot.querySelector('#editTeamSuggestions').addEventListener('mousedown', event => event.preventDefault());
 viewRoot.querySelector('#editTeamSuggestions').addEventListener('click', event => { const btn = event.target.closest('[data-team]'); if (!btn) return; viewRoot.querySelector('#editTeamInput').value = btn.dataset.team; closeRequestorSuggestions('editTeamSuggestions', 'editTeamInput'); });
-viewRoot.querySelector('#titleSuggestions').addEventListener('mousedown', event => event.preventDefault());
-viewRoot.querySelector('#titleSuggestions').addEventListener('click', event => {
+formField('#titleSuggestions').addEventListener('mousedown', event => event.preventDefault());
+formField('#titleSuggestions').addEventListener('click', event => {
   const btn = event.target.closest('[data-title-id]');
   if (!btn) return;
-  viewRoot.querySelector('#titleInput').value = btn.dataset.title || '';
+  formField('#titleInput').value = btn.dataset.title || '';
   closeTitleSuggestions();
 });
 
 // Focus/blur handlers for requestor suggestions
 function setupRequestorFocusBlur(inputId, suggestionsId) {
-  const input = viewRoot.querySelector('#' + inputId);
-  const suggestions = viewRoot.querySelector('#' + suggestionsId);
+  const input = formField('#' + inputId);
+  const suggestions = formField('#' + suggestionsId);
   if (!input || !suggestions) return;
   let hideTimeout;
   // Only show on input (typing), not on focus
@@ -568,7 +519,7 @@ setupRequestorFocusBlur('editTeamInput', 'editTeamSuggestions');
 // Click outside to close suggestions
 document.addEventListener('click', event => {
   ['requestorSuggestions', 'editRequestorSuggestions', 'titleSuggestions', 'teamSuggestions', 'editTeamSuggestions'].forEach(id => {
-    const suggestions = viewRoot.querySelector('#' + id);
+    const suggestions = formField('#' + id);
     const input = suggestions?.closest('.edit-field')?.querySelector('input');
     if (suggestions && input && !suggestions.contains(event.target) && event.target !== input) {
       closeRequestorSuggestions(id, input.id);
@@ -583,10 +534,11 @@ function openNoteDialog(id) { const item = findItem(id); if (!item) return; note
 viewRoot.querySelector('#closeNoteButton').addEventListener('click', () => noteDialog.close()); viewRoot.querySelector('#editNoteButton').addEventListener('click', () => { noteDialog.close(); openEditDialog(noteTargetId); setTimeout(() => viewRoot.querySelector('#editNoteInput').focus(), 0); }); const editTitleInput = viewRoot.querySelector('#editTitleInput');
 const editRequestorInput = viewRoot.querySelector('#editRequestorInput');
 const editTeamInput = viewRoot.querySelector('#editTeamInput');
-function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate ? item.requestDate.slice(0, 16) : ''; viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; editDialog.showModal(); editTitleInput.focus(); }
+const resetEditDeadline = bindDeadline(viewRoot.querySelector('#editRequestDateInput'), viewRoot.querySelector('#editDeadlineInput'));
+function openEditDialog(id) { const item = findItem(id); if (!item) return; editTargetId = item.id; editTitleInput.value = item.title; editRequestorInput.value = item.requestor; editTeamInput.value = item.team || ''; viewRoot.querySelector('#editRequestDateInput').value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : (item.requestDate || '').slice(0, 16); viewRoot.querySelector('#editStatus').value = normalizeStatus(item.status); viewRoot.querySelector('#editPriority').value = normalizePriority(item.priority); syncPriorityTone(editPrioritySelect); viewRoot.querySelector('#editNoteInput').value = item.note || ''; viewRoot.querySelector('#editDeadlineInput').value = item.date ? item.date.slice(0, 10) : ''; resetEditDeadline(); editDialog.showModal(); editTitleInput.focus(); }
 function closeEditDialog() { editTargetId = null; editDialog.close(); }
-viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : ''; const nextRequestDate = requestDate || ''; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
-viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', async () => { const item = findItem(editTargetId); if (!item) return; const okDelete = await confirmModal(`Request "${item.title}" akan dihapus permanen.`, { title: 'Delete request?', eyebrow: 'PERMANENT ACTION', confirmLabel: 'Delete' }); if (!okDelete) return; deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== item.id); saveItems(); addActivity('Request dihapus', item); closeEditDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
+viewRoot.querySelector('#editForm').addEventListener('submit', event => { event.preventDefault(); const item = findItem(editTargetId); const title = editTitleInput.value.trim(); const requestor = editRequestorInput.value.trim(); const team = editTeamInput.value.trim(); const requestDate = viewRoot.querySelector('#editRequestDateInput').value; const note = viewRoot.querySelector('#editNoteInput').value.trim(); const deadline = viewRoot.querySelector('#editDeadlineInput').value; const status = normalizeStatus(viewRoot.querySelector('#editStatus').value); const priority = normalizePriority(viewRoot.querySelector('#editPriority').value); if (!item || !title || !requestor) return; const nextDate = deadline ? `${deadline}T00:00` : defaultDeadline(requestDate); const nextRequestDate = requestDate === item.requestDate + 'T00:00' ? item.requestDate : requestDate; const changed = item.title !== title || item.requestor !== requestor || item.team !== team || item.note !== note || item.priority !== priority || nextDate !== item.date || nextRequestDate !== item.requestDate || status !== item.status; const previousStatus = item.status; item.status = status; if (status === 'done') { item.done = true; item.completedAt = item.completedAt || new Date().toISOString(); } else item.done = false; item.title = title; item.requestor = requestor; item.team = team; item.priority = priority; item.requestDate = nextRequestDate; item.note = note; item.date = nextDate; if (changed) { saveItems(); addActivity('Work order diedit', item, status !== previousStatus ? `Status: ${groups[previousStatus]} → ${groups[status]}` : 'Title, requestor, team, priority, tanggal, deadline, atau catatan diperbarui'); } closeEditDialog(); render(); showToast(changed ? 'Work order diperbarui' : 'Tidak ada perubahan'); });
+viewRoot.querySelector('#deleteFromEditButton').addEventListener('click', () => openDeleteDialog(editTargetId));
 viewRoot.querySelector('#closeEditButton').addEventListener('click', closeEditDialog); viewRoot.querySelector('#cancelEditButton').addEventListener('click', closeEditDialog);
 const profileDialog = viewRoot.querySelector('#profileDialog');
 viewRoot.querySelector('#makerButton').addEventListener('click', () => profileDialog.showModal());
@@ -603,8 +555,10 @@ if (recentDateSelect) { recentDateSelect.addEventListener('change', event => ren
 const activityPanel = viewRoot.querySelector('#activityPanel');
 const historySearch = viewRoot.querySelector('#historySearch');
 const moreHistory = viewRoot.querySelector('#moreHistory');
-const HISTORY_PAGE = 30;
-let historyLimit = HISTORY_PAGE;
+const previousHistory = viewRoot.querySelector('#previousHistory');
+const historyPages = viewRoot.querySelector('#historyPages');
+const HISTORY_PAGE = 10;
+let historyPage = 0;
 
 function renderActivities() {
   if (activityPanel.hidden) return;
@@ -612,8 +566,12 @@ function renderActivities() {
   const matches = activities.filter(entry => entry && (!query ||
     [entry.title, entry.action, entry.requestor, entry.details, entry.user]
       .some(value => String(value || '').toLowerCase().includes(query))));
-  const shown = matches.slice(0, historyLimit);
-  viewRoot.querySelector('#historyCount').textContent = shown.length + ' dari ' + matches.length + ' aktivitas';
+  const lastPage = Math.max(0, Math.ceil(matches.length / HISTORY_PAGE) - 1);
+  historyPage = Math.min(historyPage, lastPage);
+  const start = historyPage * HISTORY_PAGE;
+  const shown = matches.slice(start, start + HISTORY_PAGE);
+  const range = shown.length ? (start + 1) + '–' + (start + shown.length) : '0';
+  viewRoot.querySelector('#historyCount').textContent = range + ' dari ' + matches.length + ' aktivitas';
   const list = viewRoot.querySelector('#activityList');
   list.innerHTML = shown.map(entry => {
     const detail = [entry.requestor, entry.details, entry.user && entry.user !== 'Lokal' ? entry.user : '']
@@ -625,10 +583,18 @@ function renderActivities() {
       escapeHtml(detail) + '</small></article>';
   }).join('');
   if (!shown.length) list.textContent = query ? 'Tidak ada aktivitas yang cocok.' : 'Belum ada aktivitas. Perubahan work order akan muncul di sini.';
-  moreHistory.hidden = shown.length >= matches.length;
+  historyPages.hidden = lastPage === 0;
+  previousHistory.disabled = historyPage === 0;
+  moreHistory.disabled = historyPage === lastPage;
 }
-historySearch.addEventListener('input', () => { historyLimit = HISTORY_PAGE; renderActivities(); });
-moreHistory.addEventListener('click', () => { historyLimit += HISTORY_PAGE; renderActivities(); });
+historySearch.addEventListener('input', () => { historyPage = 0; renderActivities(); });
+function turnHistoryPage(step) {
+  historyPage = Math.max(0, historyPage + step);
+  renderActivities();
+  historySearch.focus();
+}
+previousHistory.addEventListener('click', () => turnHistoryPage(-1));
+moreHistory.addEventListener('click', () => turnHistoryPage(1));
 let inlineMenu = null;
 let inlineTrigger = null;
 function ensureInlineMenu() {
@@ -707,16 +673,39 @@ let deleteTargetId = null;
 const deleteDialog = viewRoot.querySelector('#deleteDialog');
 const deleteConfirmInput = viewRoot.querySelector('#deleteConfirmInput');
 const confirmDeleteButton = viewRoot.querySelector('#confirmDeleteButton');
-function openDeleteDialog(id) { deleteTargetId = id; deleteConfirmInput.value = ''; confirmDeleteButton.disabled = true; deleteDialog.showModal(); setTimeout(() => deleteConfirmInput.focus(), 0); }
+function openDeleteDialog(id) {
+  const item = findItem(id);
+  if (!item) return;
+  deleteDialog.querySelector('h2').textContent = 'Hapus ' + item.title + '?';
+  deleteTargetId = id; deleteConfirmInput.value = ''; confirmDeleteButton.disabled = true; deleteDialog.showModal(); setTimeout(() => deleteConfirmInput.focus(), 0); }
 function closeDeleteDialog() { deleteTargetId = null; deleteDialog.close(); }
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action]'); if (!button) return; const item = findItem(button.dataset.id); if (!item) return; if (button.dataset.rowAction === 'take') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request mulai dikerjakan', item); render(); showToast('Saya kerjain request ini'); return; } if (button.dataset.rowAction === 'complete') { item.status = 'done'; item.done = true; saveItems(); addActivity('Request selesai', item); render(); showToast('Request ditandai selesai'); return; } if (button.dataset.rowAction === 'revision') { item.status = 'working'; item.done = false; saveItems(); addActivity('Request dikembalikan untuk revisi', item); render(); showToast('Request dikembalikan untuk revisi'); return; } if (button.dataset.rowAction === 'delete') openDeleteDialog(item.id); });
 deleteConfirmInput.addEventListener('input', () => { confirmDeleteButton.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin'; });
-confirmDeleteButton.addEventListener('click', () => { if (confirmDeleteButton.disabled || deleteTargetId === null) return; const item = findItem(deleteTargetId); deletedItem = { item, index: items.indexOf(item) }; items = items.filter(candidate => candidate.id !== deleteTargetId); saveItems(); addActivity('Request dihapus', item); closeDeleteDialog(); render(); showToast('Request dihapus · klik Undo dalam 5 detik'); setTimeout(() => { deletedItem = null; }, 5000); });
-viewRoot.querySelector('#toast').addEventListener('click', () => { if (!deletedItem) return; items.splice(Math.max(0, deletedItem.index), 0, deletedItem.item); saveItems(); addActivity('Request dipulihkan', deletedItem.item); deletedItem = null; render(); showToast('Request dipulihkan'); });
+confirmDeleteButton.addEventListener('click', () => {
+  if (confirmDeleteButton.disabled || deleteTargetId === null) return;
+  const item = findItem(deleteTargetId);
+  closeDeleteDialog();
+  if (editDialog.open) closeEditDialog();
+  if (!item) return;
+  const index = items.indexOf(item);
+  items.splice(index, 1);
+  selectedIds.delete(String(item.id));
+  saveItems();
+  addActivity('Work order dihapus', item);
+  render();
+  showToast('Work order dihapus', () => {
+    if (findItem(item.id)) return;
+    items.splice(index, 0, item);
+    saveItems();
+    addActivity('Work order dipulihkan', item);
+    render();
+    showToast('Work order dipulihkan');
+  });
+});
 viewRoot.querySelector('#closeDeleteButton').addEventListener('click', closeDeleteDialog); viewRoot.querySelector('#cancelDeleteButton').addEventListener('click', closeDeleteDialog); const confirmDialog = viewRoot.querySelector('#confirmDialog'); let confirmResolver = null;
 function confirmModal(message, options = {}) {
   return new Promise(resolve => {
-    try { if (confirmDialog.open) confirmDialog.close(); } catch { /* ignore */ }
+    try { if (confirmDialog.open) resolveConfirm(false); } catch { /* ignore */ }
     viewRoot.querySelector('#confirmDialogTitle').textContent = options.title || 'Yakin?';
     viewRoot.querySelector('#confirmDialogEyebrow').textContent = options.eyebrow || 'CONFIRM';
     viewRoot.querySelector('#confirmDialogMessage').innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
@@ -725,6 +714,7 @@ function confirmModal(message, options = {}) {
     try { confirmDialog.showModal(); } catch (e) { console.error('[reqord] confirmModal error:', e); resolve(false); }
   });
 }
+confirmDialog.addEventListener('cancel', event => { event.preventDefault(); resolveConfirm(false); });
 function resolveConfirm(value) { confirmDialog.close(); if (confirmResolver) { confirmResolver(value); confirmResolver = null; } }
 viewRoot.querySelector('#acceptConfirmButton').addEventListener('click', () => resolveConfirm(true)); viewRoot.querySelector('#cancelConfirmButton').addEventListener('click', () => resolveConfirm(false)); viewRoot.querySelector('#closeConfirmButton').addEventListener('click', () => resolveConfirm(false)); viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="edit"]'); if (button) { event.stopPropagation(); openEditDialog(button.dataset.id); } });
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="note"]'); if (button) { event.stopPropagation(); openNoteDialog(button.dataset.id); } });
@@ -788,17 +778,130 @@ document.addEventListener('click', event => {
 });
 viewRoot.querySelector('.table-stack').addEventListener('click', event => { const button = event.target.closest('[data-row-action="complete"]'); if (button) { const item = findItem(button.dataset.id); if (item && !item.completedAt) item.completedAt = new Date().toISOString(); } }, true);
 
+// Keep the directory permission under browser control. Only request it on a click.
+if (window.location?.protocol === 'file:' && window.showDirectoryPicker) {
+  const row = viewRoot.querySelector('#folderBackup');
+  const label = row.querySelector('#folderStatus');
+  const button = row.querySelector('button');
+  row.hidden = false;
+  const forget = row.querySelector('#forgetFolder');
+  const access = { mode: 'readwrite' };
+  let remembered, folder, file, writing = false, dirty = false;
+  function stopBackup(message) {
+    folder = file = null;
+    dirty = false;
+    label.textContent = message;
+    button.textContent = remembered ? 'Izinkan' : 'Pilih folder';
+    forget.hidden = !remembered;
+  }
+  async function copyWorkspace() {
+    if (!folder || reqordStore.saving || reqordStore.failed) return;
+    dirty = true;
+    if (writing) return;
+    writing = true;
+    button.disabled = true;
+    try {
+      while (dirty && !reqordStore.saving && !reqordStore.failed) {
+        dirty = false;
+        const snapshot = {
+          items: JSON.parse(reqordStore.getItem(STORAGE_KEY) || '[]'),
+          activities: JSON.parse(reqordStore.getItem(ACTIVITIES_KEY) || '[]'),
+          exportedAt: new Date().toISOString()
+        };
+        if (!Array.isArray(snapshot.items) || !Array.isArray(snapshot.activities)) throw new Error('Data tidak valid');
+        if (!snapshot.items.length && !snapshot.activities.length) {
+          label.textContent = remembered ? 'Aktif · Menunggu data' : 'Sesi ini · Menunggu data';
+          continue;
+        }
+        label.textContent = 'Menulis backup…';
+        if (!file) {
+          const previous = window.sessionStorage?.getItem('reqord-backup-name');
+          const name = /^reqord-\d{4}-\d{2}-\d{2}-[a-f0-9]{8}\.json$/.test(previous) ? previous :
+            'reqord-' + today() + '-' + crypto.randomUUID().slice(0, 8) + '.json';
+          window.sessionStorage?.setItem('reqord-backup-name', name);
+          file = await folder.getFileHandle(name, { create: true });
+        }
+        const stream = await file.createWritable();
+        await stream.write(JSON.stringify(snapshot));
+        await stream.close();
+        label.textContent = (remembered ? 'Aktif · ' : 'Sesi ini · ') + file.name;
+      }
+    } catch {
+      stopBackup('Backup gagal. Pilih ulang folder atau unduh JSON.');
+      showToast('Backup folder gagal. Periksa Settings.');
+    } finally {
+      writing = false;
+      button.disabled = false;
+    }
+  }
+  async function disconnect() {
+    button.disabled = true;
+    try {
+      if (remembered) await reqordStore.backupFolder(null);
+      remembered = null;
+      window.sessionStorage?.removeItem('reqord-backup-name');
+      stopBackup('Backup dihentikan. File terakhir tetap tersimpan.');
+    } catch { label.textContent = 'Gagal melupakan folder. Coba lagi.'; }
+    finally { button.disabled = false; }
+  }
+  forget.addEventListener('click', disconnect);
+  async function connect(restore) {
+    button.disabled = forget.disabled = true;
+    try {
+      if (restore) {
+        remembered = await reqordStore.backupFolder();
+        if (!remembered) return;
+      }
+      const selected = remembered || await window.showDirectoryPicker(access);
+      if (remembered) {
+        const permission = restore ? await selected.queryPermission(access) : await selected.requestPermission(access);
+        if (permission !== 'granted') return stopBackup('Izin diperlukan · ' + selected.name);
+      } else {
+        try { await reqordStore.backupFolder(selected); remembered = selected; }
+        catch { remembered = null; } // Some browsers only support access for this session.
+      }
+      if (!await reqordStore.whenSaved()) throw new Error();
+      folder = selected;
+      forget.hidden = true;
+      button.textContent = 'Hentikan';
+      await copyWorkspace();
+    } catch (error) {
+      if (error.name !== 'AbortError') stopBackup('Folder tidak tersedia. Coba lagi atau unduh JSON.');
+    } finally { button.disabled = forget.disabled = false; }
+  }
+  button.addEventListener('click', () => folder ? disconnect() : connect(false));
+  if (reqordStore.backupFolder) connect(true);
+  window.addEventListener('reqord-save', copyWorkspace);
+  window.addEventListener('reqord-sync', copyWorkspace);
+  window.addEventListener('beforeunload', event => {
+    if (writing) { event.preventDefault(); event.returnValue = ''; }
+  });
+}
+
 function doExportJson() {
-  if (!items.length) { showToast('Tidak ada data untuk diexport'); return; }
+  if (!items.length && !activities.length) { showToast('Tidak ada data untuk diekspor'); return; }
   const data = JSON.stringify({ items, activities, exportedAt: new Date().toISOString() }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `reqord-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `reqord-${today()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('JSON diexport');
+  showToast('JSON diekspor');
+}
+
+function prepareReplacement() {
+  if (reqordStore.failed || hasUnsavedChanges) {
+    showToast('Ekspor perubahan yang belum tersimpan sebelum mengganti data.');
+    return false;
+  }
+  if ((items.length || activities.length) && !rotateBackup(JSON.stringify(items), true)) {
+    showToast('Penggantian data dibatalkan karena backup gagal dibuat.');
+    return false;
+  }
+  selectedIds.clear();
+  return true;
 }
 
 function doImportJson() {
@@ -808,13 +911,13 @@ function doImportJson() {
 
 function updateDataMeta() {
   viewRoot.querySelector('#dataMetaCount').textContent = items.length + ' work order';
-  viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges
-    ? 'Ada perubahan yang belum tersimpan' : 'Penyimpanan lokal di browser ini';
+  viewRoot.querySelector('#dataMetaSync').textContent = hasUnsavedChanges || reqordStore.failed
+    ? 'Ada perubahan yang belum tersimpan' : reqordStore.disk ? 'SQLite · Disk lokal bersama' : 'IndexedDB · Hanya profil ini';
   const backup = latestBackup();
-  const available = Boolean(backup?.items.length);
+  const available = Boolean(backup);
   settingsRestoreBackup.disabled = !available;
   viewRoot.querySelector('#restoreBackupInfo').textContent = available
-    ? backup.items.length + ' item / ' + new Date(backup.when).toLocaleString('id-ID')
+    ? backup.items.length + ' pekerjaan · ' + (backup.activities ? backup.activities.length + ' aktivitas' : 'tanpa riwayat') + ' · ' + new Date(backup.when).toLocaleString('id-ID')
     : 'Belum ada backup yang bisa dipulihkan';
 }
 
@@ -822,21 +925,23 @@ const settingsRestoreBackup = viewRoot.querySelector('#settingsRestoreBackup');
 if (settingsRestoreBackup) settingsRestoreBackup.addEventListener('click', async () => {
 
   const backup = latestBackup();
-  if (!backup || !backup.items.length) { showToast('Tidak ada backup tersedia'); return; }
+  if (!backup) { showToast('Tidak ada backup tersedia'); return; }
   const when = Number(backup.when);
   const label = Number.isFinite(when) ? new Date(when).toLocaleString('id-ID') : backup.key;
-  const okRestore = await confirmModal(`Pulihkan ${backup.items.length} item dari backup (${label})?\nData saat ini akan diganti, dan otomatis dibackup dulu.`, { title: 'Pulihkan backup?', eyebrow: 'RESTORE FROM BACKUP', confirmLabel: 'Ya, pulihkan' });
+  const detail = backup.activities ? backup.activities.length + ' aktivitas juga akan dipulihkan.' : 'Backup lama ini tidak mengubah riwayat.';
+  const okRestore = await confirmModal(`Pulihkan ${backup.items.length} pekerjaan dari backup (${label})? ${detail} Data saat ini akan dicadangkan dahulu.`, { title: 'Pulihkan backup?', eyebrow: 'PEMULIHAN', confirmLabel: 'Ya, pulihkan' });
   if (!okRestore) return;
 
-  if (items.length && !rotateBackup(JSON.stringify(items), true)) {
-    showToast('Pemulihan dibatalkan karena backup baru gagal disimpan.');
-    return;
-  }
+  if (!prepareReplacement()) return;
   items = repairItemIds(backup.items.map(normalizeItem));
+  if (backup.activities) {
+    activities = backup.activities;
+    scheduleActivitySave();
+  }
   saveItems();
   renderActivities();
   render();
-  showToast(`${items.length} item dipulihkan dari backup`);
+  if (!hasUnsavedChanges && await reqordStore.whenSaved()) showToast(`${items.length} item dipulihkan dari backup`);
 });
 
 const dataExportJSONBtn = viewRoot.querySelector('#dataExportJSONBtn');
@@ -857,12 +962,16 @@ if (jsonInput) jsonInput.addEventListener('change', async (event) => {
     const data = JSON.parse(text);
     let incoming = null;
     if (Array.isArray(data)) incoming = data;
-    else if (data.items && Array.isArray(data.items)) incoming = data.items;
+    else if (Array.isArray(data?.items)) incoming = data.items;
+    if (incoming?.length === 0 && !(Array.isArray(data.activities) && data.activities.length)) throw new Error('Tidak ada work order di file');
     if (!incoming || incoming.some(row => !row || typeof row.title !== 'string' || !row.title.trim())) {
       throw new Error('Format JSON tidak valid atau judul kosong');
     }
-    const okImport = await confirmModal(`Import akan MENGGANTIKAN ${items.length} item lokal dengan ${incoming.length} item dari file.\nLanjutkan?`, { title: 'Import JSON?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
-    if (!okImport) { event.target.value = ''; return; }
+    const historyNotice = Array.isArray(data.activities)
+      ? "Riwayat juga diganti dengan " + data.activities.length + " aktivitas. Backup otomatis menyertakan riwayat sebelumnya."
+      : "Riwayat aktivitas tetap disimpan.";
+    const okImport = await confirmModal(`Impor akan mengganti ${items.length} work order lokal dengan ${incoming.length} work order dari file.\n${historyNotice}\nLanjutkan?`, { title: 'Impor JSON?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
+    if (!okImport || !prepareReplacement()) { event.target.value = ''; return; }
     items = repairItemIds(incoming.map(row => normalizeItem({
       ...row,
       requestDate: row.requestDate ?? row.request_date,
@@ -876,9 +985,9 @@ if (jsonInput) jsonInput.addEventListener('change', async (event) => {
       scheduleActivitySave();
     }
     render();
-    showToast(`${items.length} item diimport dari JSON`);
+    if (await reqordStore.whenSaved()) showToast(`${items.length} item diimpor dari JSON`);
   } catch (error) {
-    showToast(`Import JSON gagal: ${error.message}`);
+    showToast(`Impor JSON gagal: ${error.message}`);
   }
   event.target.value = '';
 });
@@ -903,7 +1012,7 @@ function loadExcel() {
 
 async function doExportExcel() {
   try { await loadExcel(); } catch (error) { showToast(error.message); return; }
-  if (!items.length) { showToast('Tidak ada data untuk diexport'); return; }
+  if (!items.length) { showToast('Tidak ada data untuk diekspor'); return; }
   const rows = items.map(item => ({
     Title: item.title,
     Requestor: item.requestor,
@@ -922,10 +1031,10 @@ async function doExportExcel() {
   const url = URL.createObjectURL(new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `reqord-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.download = `reqord-${today()}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Excel diexport');
+  showToast('Excel diekspor');
 }
 
 function doImportExcel() {
@@ -960,15 +1069,16 @@ if (excelInput) excelInput.addEventListener('change', async (event) => {
       date: normalizeDateValue(row.Deadline || row.TargetDone || row.date) || ''
     })).filter(item => item.title);
     if (!imported.length) throw new Error('Tidak ada baris valid');
-    const okImport = await confirmModal(`Import akan MENGGANTIKAN ${items.length} item lokal dengan ${imported.length} item dari Excel.\nLanjutkan?`, { title: 'Import Excel?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
-    if (!okImport) { event.target.value = ''; return; }
+    const skipped = rows.length - imported.length;
+    const okImport = await confirmModal(`Impor akan mengganti ${items.length} work order lokal dengan ${imported.length} work order dari Excel.${skipped ? " " + skipped + " baris tanpa judul dilewati." : ""}\nLanjutkan?`, { title: 'Impor Excel?', eyebrow: 'REPLACE ALL DATA', confirmLabel: 'Ya, ganti semua' });
+    if (!okImport || !prepareReplacement()) { event.target.value = ''; return; }
     items = imported;
     saveItems();
     render();
     if (hasUnsavedChanges) return;
-    showToast(`${imported.length} item diimport dari Excel`);
+    if (await reqordStore.whenSaved()) showToast(`${imported.length} item diimpor dari Excel`);
   } catch (error) {
-    showToast(`Import Excel gagal: ${error.message}`);
+    showToast(`Impor Excel gagal: ${error.message}`);
   }
   event.target.value = '';
 });
@@ -977,13 +1087,14 @@ const settingsDialog = viewRoot.querySelector('#settingsDialog');
 
 window.addEventListener('beforeunload', event => { if (!hasUnsavedChanges) return; event.preventDefault(); event.returnValue = 'Perubahan belum disimpan. Simpan dulu sebelum keluar?'; });
 
-window.addEventListener('storage', event => {
-  if (!settingsDialog.hidden && (!event.key || event.key === STORAGE_KEY || event.key.startsWith(BACKUP_PREFIX))) queueMicrotask(updateDataMeta);
-  if (event.key === ACTIVITIES_KEY || event.key === null) {
-    activities = loadStoredActivities();
-    renderActivities();
-  }
-  if (hasUnsavedChanges || (event.key !== STORAGE_KEY && event.key !== null)) return;
+window.addEventListener('reqord-save', () => {
+  updateSaveStatus();
+  if (!settingsDialog.hidden && (!reqordStore.saving || reqordStore.failed)) updateDataMeta();
+});
+window.addEventListener('reqord-sync', () => {
+  activities = loadStoredActivities();
+  renderActivities();
+  if (hasUnsavedChanges) return;
   items = repairItemIds(loadItems());
   selectedIds.clear();
   render();

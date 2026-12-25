@@ -1,5 +1,69 @@
 # AI Memory
 
+## 2026-12-26 · Codex · Pemeriksaan sebelum push
+
+Chrome mereproduksi hilangnya aktivitas tambah setelah edit pertama di Kanban. web/js/app.js menunggu antrean aktivitas sebelum refresh Kanban. test/local-runtime.test.js menguji urutannya. scripts/build-standalone.js dan test/standalone.test.js menyeragamkan akhir baris untuk Windows dan Unix. Reqord.html dibuat ulang. Chrome mempertahankan kedua aktivitas dan 14 tes lulus.
+
+
+## 2026-12-26 · Codex · Layar kecil, formulir bersama dan izin folder
+
+web/js/launch.js, app.js dan board.js memakai satu addDialog dengan status kolom. web/index.html, summary.js dan interface.css merapikan tampilan kecil. storage.js menyimpan pilihan folder terpisah dari data ekspor. Izin diperiksa saat startup. Izinkan memerlukan klik pengguna. Reqord.html dibangun ulang. README dan CHANGELOG diperbarui. 14 tes lulus termasuk simulasi izin di test/standalone.test.js. Chrome 320 × 568 dengan satu kartu menunjukkan tinggi halaman pas untuk Kanban, Dashboard dan Settings serta modal tambah identik. Preferensi IndexedDB bertahan setelah reload. Dialog izin dan penulisan folder fisik belum diuji.
+
+
+## 2026-12-26 · Codex · Audit HTML mandiri
+
+web/js/app.js menunda pembuatan JSON hingga ada data dan menjaga salinan nonkosong terakhir. web/css/workspace.css mengatur nama file dan baris tersembunyi. Reqord.html dibangun ulang. test/standalone.test.js mencakup backup simulasi. 13 tes lulus. Chrome offline diuji pada lebar 320, 375 dan 1366 px, termasuk pengujian terpisah untuk sinkronisasi dua tab, ekspor XLSX dan pemulihan. Izin folder nyata belum diuji.
+
+## HTML mandiri
+
+Reqord.html menjadi titik masuk utama. Bangun ulang dengan node scripts/build-standalone.js. Mode file memakai IndexedDB dan mendukung backup JSON ke folder pilihan per sesi tanpa pemindaian. Chrome offline lulus uji tambah, Kanban, reload dan pemulihan. Izin dan penulisan folder disimulasikan.
+
+## Penyimpanan lokal bersama (opsional)
+
+Jalankan node serve.js dengan Node 24. workspace.js menyimpan data dan lima backup lengkap di SQLite. web/js/storage.js hanya membaca profil lama saat migrasi awal atau dalam mode file. Uji browser selalu memakai REQORD_DATA_DIR sementara.
+
+## Audit konfigurasi, data dan konsistensi
+
+serve.js memakai CSP lokal dan header privasi. Penggantian data memaksa backup pekerjaan dan menunggu transaksi penyimpanan sebelum menampilkan hasil. Backup otomatis baru mencakup riwayat. List dan Kanban memakai konfirmasi hapus dan tombol Undo selama lima detik.
+
+Uji Chrome pada server sementara dengan 12 pekerjaan contoh meliputi batal impor, ekspor dan impor JSON/XLSX, pemulihan backup, refresh, hapus dan Undo pada dua tampilan. Pemeriksaan lebar dilakukan pada 15 ukuran dari 320 hingga 1920 piksel. Data asli pengguna tidak dipakai.
+
+Fokus keyboard memakai aturan bersama di web/css/interface.css. Pemeriksaan Chrome dengan Tab mencakup navigasi, formulir, kalender, monitor, dashboard, riwayat dan pengaturan.
+
+## Tampilan kartu Kanban
+
+Kartu menampilkan judul maksimal dua baris, nama requestor dan deadline lokal. Tanggal masuk tersedia di editor. Tombol tambah berada di header dan seluruh kolom menerima drag-and-drop. Chrome desktop dan ponsel diuji dengan judul panjang, dua requestor dan lebih dari lima kartu.
+
+## Prioritas dan riwayat
+
+Garis kiri Kanban sekarang menandai prioritas. Nama tetap berwarna per requestor. web/js/orders.js memuat empat prioritas dan perhitungan deadline tiga hari kalender. Riwayat menampilkan 10 aktivitas per halaman tanpa membuang data. Chrome diuji dengan empat warna, Urgent setelah refresh, deadline lintas tahun, perubahan manual, dan dua halaman riwayat.
+
+## Tampilan bersama
+
+web/css/interface.css dimuat terakhir di setiap panel. Aturan formulir List dan Kanban memakai grid dan ukuran bersama. Audit Chrome memeriksa ukuran aktual pada desktop dan ponsel serta lebar konten di 15 ukuran layar. Tanggal masuk tanpa jam kini juga tampil pada editor List.
+
+## Kanban per status
+
+Tanpa pengelompokan requestor. Warna dibagi lewat web/js/orders.js. Garis memakai warna requestor pertama. ResizeObserver mengukur lima kartu pertama per status dan tombol tambah berada di luar area gulir. Uji Chrome pada 12 data sementara memeriksa kolom 7 dan 5 kartu, rekomendasi judul dan nama kedua, edit, pembatalan dan konfirmasi hapus, serta isi setelah refresh.
+
+## 2026-12-25 - Identitas, Kanban dan IndexedDB
+
+Header memakai reqord-home dengan favicon.svg agar aturan brand lama tidak mengubah tampilannya. Kanban menampilkan requestor sekali per grup dengan kartu reguler dan tanggal masuk serta deadline.
+
+web/js/storage.js membuka IndexedDB reqord/workspace sebelum aktivasi panel. Migrasi awal menyalin data lokal dan backup tanpa menghapus localStorage. Perubahan antar-tab memakai BroadcastChannel, pemeriksaan revisi dan pembacaan ulang saat fokus. Jika database gagal dibuka, aplikasi menampilkan peringatan.
+
+Uji Chrome dengan profil sementara dan 12 pekerjaan contoh memverifikasi migrasi, edit kartu, tanggal lama, sinkronisasi dua tab dan hasil setelah refresh. Uji file lokal memverifikasi data dan ukuran logo yang konsisten pada tujuh tampilan desktop.
+
+## 2026-12-25 - Work Orders dan Calendar
+
+Work Orders menggabungkan List dan Kanban dengan kontrol yang sama dan state filter dalam web/js/orders.js. URL view=board tetap membuka Kanban. Calendar menggunakan panel aplikasi beserta dialog edit dan membaca deadline lokal tanpa filter List. Settings membuka Data & backup. Aset kedua skrip baru terdaftar di serve.js.
+
+Validasi mencakup tujuh tes Node, Chrome lokal dan server HTTP, perpindahan filter, reset, pengeditan deadline lintas bulan serta pemeriksaan lebar 320 sampai 1920 px.
+
+## 2026-12-25 - Tampilan daftar work order
+
+Perubahan di web/css/workspace.css dan web/css/navigation.css mempertahankan palet matcha. web/js/app.js membedakan data kosong dari hasil kosong dan mempertahankan urutan saat filter dihapus. Chrome lokal diuji pada lebar 360 dan 1280 px untuk enam tab, termasuk penambahan dan reset pencarian pada daftar.
+
 ## 2026-12-25 - Codex GPT-6, tab lokal
 
 Versi tabs-preview karena akses tulis web asli ditolak. launch.js menyimpan panel dan memuat ulang data saat aktif. app, board, public dan summary memakai selector lokal. CSS navigasi dan workspace, tes serta README diperbarui. Lima suite Node lulus. Enam tab dan pencarian diuji di browser.
@@ -576,4 +640,6 @@ README, CHANGELOG dan test/ diperbarui. Empat suite Node mencakup simulasi DOM, 
 - Tambahkan entri baru di bagian paling atas `Handoff Log`.
 - Jangan menghapus catatan lama kecuali sudah terbukti salah; koreksi dengan catatan baru.
 - Gunakan tanggal format `YYYY-MM-DD`.
-- Catat fakta dan hasil validasi, bukan dugaan yang belum dikonfirmasi.
+- Catat fakta dan hasil validasi, bukan dugaan yang belum dikonfirmasi.Navigasi berada di luar panel halaman agar posisi enam tab tetap sama saat berganti tampilan.
+Layout responsif memakai grid Kanban 1 sampai 5 kolom dan tabel fleksibel. Uji Chrome dengan satu work order di 15 lebar viewport 320 sampai 1920 px pada enam tab. Dialog tambah juga diperiksa di 320 x 568.
+Refresh dan aktivasi ulang panel diuji dengan CSS tertunda 450 ms. Navigasi dimuat dari head dan panel menunggu stylesheet aktif sebelum ditampilkan. Refresh file lokal diuji pada keenam tab.

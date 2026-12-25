@@ -14,3 +14,6 @@ reqord-*.json
 *.xls
 *.log
 __pycache__/
+
+*.sqlite
+*.sqlite-*

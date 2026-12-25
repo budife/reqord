@@ -1,5 +1,13 @@
 (() => {
 const viewRoot = document.currentScript?.panel || document;
+if (window.matchMedia) {
+  const compact = window.matchMedia('(max-width: 600px)');
+  const setSections = () => viewRoot.querySelectorAll('.dashboard-section').forEach(section => {
+    section.open = !compact.matches;
+  });
+  setSections();
+  compact.addEventListener('change', setSections);
+}
 
 const statusLabels = {
   new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working',
@@ -8,35 +16,12 @@ const statusLabels = {
 };
 
 const statusOrder = ['new_request','waiting_brief','working','draft_preview','revision','preview','done','on_hold','cancelled','daily'];
-const priorityOrder = ['high','normal','low'];
+const priorityOrder = orderPriorities;
 
 let items = [];
 let currentTimeRange = '6';
 
-const requestorColorMap = new Map();
-const requestorHueSet = new Set();
-function assignRequestorColor(name) {
-  if (requestorColorMap.has(name)) return requestorColorMap.get(name);
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  let hue = hash % 360;
-  while (requestorHueSet.size < 360 && requestorHueSet.has(hue)) hue = (hue + 1) % 360;
-  requestorHueSet.add(hue);
-  const color = `hsl(${hue} 68% 42%)`;
-  requestorColorMap.set(name, color);
-  return color;
-}
-function syncRequestorColors(list) {
-  requestorColorMap.clear();
-  requestorHueSet.clear();
-  const names = [...new Set((list || []).flatMap(item => String(item.requestor || '').split(',').map(value => value.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
-  names.forEach(assignRequestorColor);
-}
-function getRequestorColor(name) {
-  const clean = String(name || '').trim();
-  if (!clean) return 'hsl(0 0% 48%)';
-  return assignRequestorColor(clean);
-}
+
 
 function getMonthRange(range) {
   const now = new Date();
@@ -94,7 +79,7 @@ function normalizeItem(row) {
     title: String(row.title || '').trim(),
     requestor: String(row.requestor || '').trim(),
     status: normalizeStatus(row.status),
-    priority: String(row.priority || 'normal'),
+    priority: orderPriority(row.priority),
     month: String(row.month || (row.requestDate || row.date || '').slice(0, 7)),
     requestDate: row.requestDate ? String(row.requestDate).replace('T', ' ').slice(0, 16) : '',
     date: row.date ? String(row.date).replace('T', ' ').slice(0, 16) : ''
@@ -108,7 +93,7 @@ function renderSummaryCards() {
   const working = filtered.filter(i => ['working','draft_preview','revision','preview'].includes(i.status)).length;
   const pending = filtered.filter(i => ['new_request','waiting_brief'].includes(i.status)).length;
   const onHold = filtered.filter(i => i.status === 'on_hold').length;
-  const high = filtered.filter(i => i.priority === 'high').length;
+  const high = filtered.filter(i => i.priority === 'high' || i.priority === 'urgent').length;
   const overdue = filtered.filter(i => i.date && new Date(i.date) < new Date() && i.status !== 'done').length;
 
   const grid = viewRoot.querySelector('#' + 'summaryGrid');
@@ -118,7 +103,7 @@ function renderSummaryCards() {
     <div class="summary-card working"><span class="summary-value">${working}</span><span class="summary-label">Sedang Proses</span></div>
     <div class="summary-card pending"><span class="summary-value">${pending}</span><span class="summary-label">Pending</span></div>
     <div class="summary-card hold"><span class="summary-value">${onHold}</span><span class="summary-label">On Hold</span></div>
-    <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">Prioritas Tinggi</span></div>
+    <div class="summary-card high"><span class="summary-value">${high}</span><span class="summary-label">High + Urgent</span></div>
     <div class="summary-card overdue"><span class="summary-value">${overdue}</span><span class="summary-label">Overdue</span></div>
   `;
 }
@@ -200,7 +185,7 @@ function renderRequestorTable() {
 const STORAGE_KEY = 'reqord-request-work-orders';
 function loadItems() {
   try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const data = JSON.parse(reqordStore.getItem(STORAGE_KEY) || '[]');
     items = data.map(normalizeItem);
   } catch {
     setLive('Gagal membaca data lokal');
@@ -226,9 +211,7 @@ function loadItems() {
 }
 
 loadItems();
-window.addEventListener('storage', event => {
-  if (event.key === STORAGE_KEY || event.key === null) loadItems();
-});
+window.addEventListener('reqord-sync', loadItems);
 
 viewRoot.refresh = loadItems;
 })();

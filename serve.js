@@ -1,10 +1,11 @@
-// Serve only the files used by REQORD. Never expose the project directory.
+// Keep workspace data outside the public asset directory.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const workspace = require('./workspace').workspaceApi();
 const assets = new Set([
   'index.html', 'login.html', 'public.html', 'summary.html', 'board.html',
-  'css/navigation.css', 'css/styles.css', 'css/workspace.css', 'css/public.css', 'css/board.css', 'favicon.svg', 'js/launch.js', 'js/release-notes.js',
+  'css/interface.css', 'css/navigation.css', 'css/styles.css', 'css/workspace.css', 'css/public.css', 'css/board.css', 'favicon.svg', 'js/storage.js', 'js/orders.js', 'js/calendar.js', 'js/launch.js', 'js/release-notes.js',
   'js/app.js', 'js/public.js', 'js/summary.js', 'js/board.js', 'vendor/xlsx.full.min.js'
 ]);
 const types = {
@@ -13,6 +14,7 @@ const types = {
 };
 function serve(req, res) {
   const route = req.url.split('?')[0];
+  if (route === '/api/workspace') return workspace(req, res);
   const file = route === '/' ? 'index.html' : route.slice(1);
   if (!['GET', 'HEAD'].includes(req.method) || !route.startsWith('/') || !assets.has(file)) {
     res.writeHead(404).end();
@@ -24,7 +26,12 @@ function serve(req, res) {
       'Content-Type': types[path.extname(file)] + '; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'"
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Content-Security-Policy': [
+        "default-src 'none'", "connect-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"
+      ].join('; ')
     });
     res.end(data);
   });

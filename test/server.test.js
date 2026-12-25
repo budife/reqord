@@ -3,12 +3,21 @@ const serve = require('../serve');
 function check(url, expected) {
   return new Promise((resolve, reject) => {
     serve({url, method: 'GET'}, {
-      writeHead(status) { this.status = status; return this; },
+      writeHead(status, headers) { this.status = status; this.headers = headers; return this; },
       end(body) {
         try {
           assert.equal(this.status, expected, url);
           if (expected === 404) assert.equal(body, undefined);
-          else assert.ok(body.length);
+          else {
+            assert.ok(body.length);
+            assert.equal(this.headers['Cache-Control'], 'no-store');
+            assert.equal(this.headers['X-Content-Type-Options'], 'nosniff');
+            assert.equal(this.headers['Referrer-Policy'], 'no-referrer');
+            const policy = this.headers['Content-Security-Policy'].split('; ');
+            for (const directive of ["default-src 'none'", "script-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"]) {
+              assert.ok(policy.includes(directive), directive);
+            }
+          }
           resolve();
         } catch (e) { reject(e); }
       }

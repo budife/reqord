@@ -1,6 +1,6 @@
 /**
  * REQORD Board View - monday.com style Kanban
- * Reads from same localStorage as app.js
+ * Shares the workspace with app.js
  */
 (function() {
   'use strict';
@@ -11,19 +11,8 @@
   const LEGACY_STORAGE_KEY = 'synaps-project-work-orders';
   const groups = { new_request: 'New Request', waiting_brief: 'Waiting Brief / Working Files', working: 'Working', draft_preview: '1st Draft', revision: 'In Revision', preview: 'Preview', done: 'Done', on_hold: 'On Hold', cancelled: 'Cancelled', daily: 'Daily' };
   const groupOrder = Object.keys(groups);
-  const groupColors = {
-    new_request: '#6c757d', waiting_brief: '#837353', working: '#0d6efd',
-    draft_preview: '#be792e', on_hold: '#aa6633', cancelled: '#aa4444',
-    preview: '#fd7e14',
-    revision: '#6f42c1',
-    done: '#198754',
-    daily: '#8b7945'
-  };
-  const priorityColors = {
-    high: '#d9534f',
-    normal: '#5bc0de',
-    low: '#5cb85c'
-  };
+
+
 
   let items = [];
   let activities = [];
@@ -33,10 +22,7 @@
 
   // --- DOM Elements ---
   const boardKanban = viewRoot.querySelector('#' + 'boardKanban');
-  const boardSearch = viewRoot.querySelector('#' + 'boardSearch');
-  const boardPriorityFilter = viewRoot.querySelector('#' + 'boardPriorityFilter');
-  const boardRequestorFilter = viewRoot.querySelector('#' + 'boardRequestorFilter');
-  const boardAddBtn = viewRoot.querySelector('#' + 'boardAddBtn');
+  const boardAddBtn = viewRoot.querySelector('#addWorkOrderButton');
   const cardModal = viewRoot.querySelector('#' + 'cardModal');
   const cardForm = viewRoot.querySelector('#' + 'cardForm');
   const modalId = viewRoot.querySelector('#' + 'modalId');
@@ -62,21 +48,8 @@
   // --- Utility Functions ---
   function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 
-  function initials(name) {
-    return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-  }
-
-  function randomColor(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    const hue = Math.abs(hash) % 360;
-    return `hsl(${hue}, 55%, 45%)`;
-  }
-
-  function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2400);
+  function showToast(message, undo) {
+    showOrderToast(viewRoot, message, undo);
   }
 
   function nowDateTime() {
@@ -114,9 +87,9 @@
       })).filter(subitem => subitem.title) : [],
       type: item.type === 'daily' || item.status === 'daily' ? 'daily' : 'project',
       status: normalizeStatus(item.status),
-      priority: normalizePriority(item.priority),
+      priority: orderPriority(item.priority),
       requestDate: normalizeDateValue(item.requestDate),
-      date: normalizeDateValue(item.date || item.targetDone),
+      date: normalizeDateValue(item.date || item.targetDone) || deadlineDay(normalizeDateValue(item.requestDate)),
       done: Boolean(item.done),
       completedAt: item.completedAt || '',
       dailyDoneDate: item.dailyDoneDate || (item.done && item.type === 'daily' ? today() : '')
@@ -128,10 +101,7 @@
     return Object.hasOwn(groups, value) ? value : 'new_request';
   }
 
-  function normalizePriority(value) {
-    const text = String(value || 'normal').toLowerCase();
-    return text.includes('high') || text.includes('penting') ? 'high' : text.includes('low') || text.includes('nati') ? 'low' : 'normal';
-  }
+
 
   function normalizeDateValue(value) {
     if (!value) return '';
@@ -147,29 +117,6 @@
     return items.find(item => String(item.id) === String(id));
   }
 
-  const BACKUP_PREFIX = 'reqord-backup-';
-  const BACKUP_LIMIT = 5;
-function listBackupKeys() { try { return Object.keys(localStorage).filter(key => key.startsWith(BACKUP_PREFIX)).sort(); } catch { return []; } }
-let lastBackupAt = 0;
-let lastBackupJson = null;
-function rotateBackup(json) {
-  if (!json) return;
-  // Dedupe: konten sama dengan backup terakhir → lewati (hindari write sia-sia).
-  if (json === lastBackupJson) return;
-  // Throttle: maks 1 backup per 1,5 detik supaya edit cepat tidak memicu write beruntun.
-  const now = Date.now();
-  if (now - lastBackupAt < 1500) return;
-  try {
-    // Suffix anti-tabrakan kalau dua write terjadi di milidetik yang sama.
-    const keys = listBackupKeys();
-    const stamp = `${Date.now()}-${String(keys.length).padStart(4, '0')}`;
-    localStorage.setItem(BACKUP_PREFIX + stamp, json);
-    lastBackupAt = now;
-    lastBackupJson = json;
-    const all = listBackupKeys();
-    while (all.length > BACKUP_LIMIT) localStorage.removeItem(all.shift());
-  } catch { /* storage penuh / tidak tersedia */ }
-}
   function persistDraft() {
     try {
       items.forEach(item => {
@@ -178,11 +125,11 @@ function rotateBackup(json) {
         item.done = item.status === 'done';
         if (item.done && !item.completedAt) item.completedAt = nowDateTime();
       });
-      const previous = localStorage.getItem(STORAGE_KEY);
+      const previous = reqordStore.getItem(STORAGE_KEY);
       const json = JSON.stringify(items);
       if (previous === json) return;
       if (previous) rotateBackup(previous);
-      localStorage.setItem(STORAGE_KEY, json);
+      reqordStore.setItem(STORAGE_KEY, json);
     } catch (e) {
       showToast('Draft lokal tidak bisa disimpan');
     }
@@ -196,19 +143,19 @@ function rotateBackup(json) {
       requestor: item.requestor || '',
       details
     });
-    try { localStorage.setItem('reqord-activities', JSON.stringify(activities)); }
+    try { reqordStore.setItem('reqord-activities', JSON.stringify(activities)); }
     catch { showToast('Riwayat gagal disimpan'); }
   }
 
   // --- Data Loading ---
   function loadItems() {
     try {
-      const current = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      const current = JSON.parse(reqordStore.getItem(STORAGE_KEY));
       if (Array.isArray(current)) return current.map(normalizeItem);
-      const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+      const legacy = JSON.parse(reqordStore.getItem(LEGACY_STORAGE_KEY));
       if (Array.isArray(legacy)) {
         const migrated = legacy.map(normalizeItem);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        reqordStore.setItem(STORAGE_KEY, JSON.stringify(migrated));
         return migrated;
       }
       return [];
@@ -217,46 +164,23 @@ function rotateBackup(json) {
     }
   }
 
-  window.addEventListener('storage', event => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      items = loadItems();
-      renderBoard();
-    }
-    if (event.key === 'reqord-activities' || event.key === null) loadActivities();
-  });
+  window.addEventListener('reqord-sync', init);
 
   function loadActivities() {
     try {
-      const stored = JSON.parse(localStorage.getItem('reqord-activities'));
+      const stored = JSON.parse(reqordStore.getItem('reqord-activities'));
       activities = Array.isArray(stored) ? stored : [];
     } catch { activities = []; }
   }
 
-  // --- Filtering ---
-  function getFilteredItems() {
-    const search = boardSearch.value.trim().toLowerCase();
-    const priorityFilter = boardPriorityFilter.value;
-    const requestorFilter = boardRequestorFilter.value;
+  const filterOrders = bindOrderFilters(viewRoot, renderBoard, escapeHtml);
 
-    return items.filter(item => {
-      if (search && !`${item.title} ${item.requestor}`.toLowerCase().includes(search)) return false;
-      if (priorityFilter !== 'all' && item.priority !== priorityFilter) return false;
-      if (requestorFilter !== 'all' && item.requestor !== requestorFilter) return false;
-      return true;
-    });
-  }
-
-  function updateRequestorFilter() {
-    const requestors = [...new Set(items.map(item => item.requestor).filter(Boolean))].sort();
-    const current = boardRequestorFilter.value;
-    boardRequestorFilter.innerHTML = '<option value="all">All requestors</option>' +
-      requestors.map(r => `<option value="${escapeHtml(r)}" ${r === current ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
-  }
-
-  // --- Rendering ---
   function renderBoard() {
-    const filtered = getFilteredItems();
-    updateRequestorFilter();
+    syncRequestorColors(items);
+    const filtered = filterOrders(items);
+    const noResults = items.length > 0 && !filtered.length;
+    viewRoot.querySelector('#boardNoResults').hidden = !noResults;
+    boardKanban.hidden = noResults;
 
     // Group by status
     const byStatus = {};
@@ -270,101 +194,75 @@ function rotateBackup(json) {
     // Render columns
     boardKanban.innerHTML = groupOrder.map(status => {
       const statusItems = byStatus[status] || [];
-      if (statusItems.length === 0) {
-        return renderEmptyColumn(status);
-      }
-
-      // Group by requestor
-      const byRequestor = {};
-      statusItems.forEach(item => {
-        const req = item.requestor || 'Tanpa Requestor';
-        if (!byRequestor[req]) byRequestor[req] = [];
-        byRequestor[req].push(item);
-      });
-
-      const requestors = Object.keys(byRequestor).sort((a, b) => {
-        if (a === 'Tanpa Requestor') return 1;
-        if (b === 'Tanpa Requestor') return -1;
-        return a.localeCompare(b);
-      });
-
-      const groupsHtml = requestors.map(req => {
-        const reqItems = byRequestor[req];
-        const color = randomColor(req);
-        const avatarBg = req === 'Tanpa Requestor' ? '#999' : color;
-        return `
-          <div class="board-group" data-requestor="${escapeHtml(req)}">
-            <div class="board-group-header">
-              <span class="group-avatar" style="background:${avatarBg}">${escapeHtml(initials(req))}</span>
-              <span>${escapeHtml(req)}</span>
-              <span class="group-count">${reqItems.length}</span>
-            </div>
-            <div class="board-cards">
-              ${reqItems.map(item => renderCard(item)).join('')}
-            </div>
-          </div>
-        `;
-      }).join('');
-
       return `
-        <article class="board-column" data-status="${status}" role="list" aria-label="${groups[status]}">
+        <article class="board-column" data-status="${status}" aria-label="${groups[status]}">
           <header class="board-column-header">
-            <div class="board-column-title">
-              <span class="board-column-dot" style="background:${groupColors[status]}"></span>
-              <span>${groups[status]}</span>
-            </div>
+            <h2 class="board-column-title">${status === 'waiting_brief' ? 'Waiting Brief<span> / Working Files</span>' : groups[status]}</h2>
             <span class="board-column-count">${statusItems.length}</span>
-          </header>
-          <div class="board-column-content" role="listbox">
-            ${groupsHtml}
-            <button class="board-add-card" data-status="${status}" type="button" aria-label="Tambah ke ${groups[status]}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              <span>Add</span>
+            <button class="board-add-card" data-status="${status}" type="button" aria-label="Tambah ke ${groups[status]}" title="Tambah ke ${groups[status]}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
+          </header>
+          <div class="board-column-content" role="list">
+            ${statusItems.length ? statusItems.map(renderCard).join('') : '<span class="board-empty-state">Belum ada pekerjaan</span>'}
           </div>
         </article>
       `;
     }).join('');
 
+    limitCardLists();
     // Attach drag listeners
     attachDragListeners();
     attachCardClickListeners();
     attachAddCardListeners();
   }
 
-  function renderEmptyColumn(status) {
-    return `
-      <article class="board-column" data-status="${status}" role="list" aria-label="${groups[status]}">
-        <header class="board-column-header">
-          <div class="board-column-title">
-            <span class="board-column-dot" style="background:${groupColors[status]}"></span>
-            <span>${groups[status]}</span>
-          </div>
-          <span class="board-column-count">0</span>
-        </header>
-        <div class="board-column-content">
-          <div class="board-empty-state">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
-            <span>Belum ada ${groups[status].toLowerCase()}</span>
-          </div>
-          <button class="board-add-card" data-status="${status}" type="button" aria-label="Tambah ke ${groups[status]}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Add</span>
-          </button>
-        </div>
-      </article>
-    `;
+  // Measure actual rows so wrapped titles and subitems count as one card each.
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+    const lists = new Set(entries.map(entry => entry.target.parentElement));
+    for (const list of lists) {
+      if (!list?.isConnected || list.children.length <= 5) continue;
+      const fifth = list.children[4];
+      list.style.maxHeight = (fifth.offsetTop + fifth.offsetHeight) + 'px';
+    }
+  }) : null;
+
+  function limitCardLists() {
+    sizes?.disconnect();
+    for (const list of viewRoot.querySelectorAll('.board-column-content')) {
+      if (list.children.length <= 5) continue;
+      for (const card of Array.from(list.children).slice(0, 5)) sizes?.observe(card);
+    }
+  }
+
+  function renderDeadline(item) {
+    if (!item.date) return '';
+    const day = item.date.slice(0, 10);
+    const now = today();
+    const next = new Date(now + 'T12:00:00');
+    next.setDate(next.getDate() + 1);
+    const inactive = item.status === 'done' || item.status === 'cancelled';
+    const tone = inactive ? 'later' : day < now ? 'late' : day === now ? 'today' :
+      day === localDate(next) ? 'tomorrow' : 'later';
+    const label = tone === 'today' ? 'Hari ini' : tone === 'tomorrow' ? 'Besok' : displayDate(day);
+    const detail = (tone === 'late' ? 'Terlambat · ' : 'Deadline · ') + displayDate(day, true);
+    return `<time class="board-card-date" data-due="${tone}" datetime="${escapeHtml(day)}" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>
+      </svg>${escapeHtml(label)}</time>`;
   }
 
   function renderCard(item) {
-    const priorityClass = `priority-${item.priority || 'normal'}`;
-    const requestDate = item.requestDate ? displayDate(item.requestDate, true) : '';
-    const targetDone = item.date ? displayDate(item.date) : '';
+    const names = item.requestor.split(',').map(name => name.trim()).filter(Boolean);
+    const priority = item.priority[0].toUpperCase() + item.priority.slice(1);
+    const badges = names.map(name =>
+      `<span class="board-requestor" style="--name-color:${getRequestorColor(name)}">${escapeHtml(name)}</span>`
+    ).join('');
     const subitemsHtml = item.subitems && item.subitems.length > 0 ? `
       <div class="board-card-subitems">
         ${item.subitems.map(sub => `
           <div class="subitem">
-            <input type="checkbox" ${sub.done ? 'checked' : ''} data-subitem-id="${sub.id}" data-item-id="${item.id}" ${sub.done ? 'disabled' : ''}>
+            <input type="checkbox" ${sub.done ? 'checked' : ''} data-subitem-id="${escapeHtml(sub.id)}" data-item-id="${escapeHtml(item.id)}" ${sub.done ? 'disabled' : ''}>
             <span class="subitem-title ${sub.done ? 'done' : ''}">${escapeHtml(sub.title)}</span>
           </div>
         `).join('')}
@@ -372,19 +270,17 @@ function rotateBackup(json) {
     ` : '';
 
     return `
-      <div class="board-card ${priorityClass}" draggable="true" data-id="${item.id}" role="listitem" tabindex="0" aria-label="${escapeHtml(item.title)}">
+      <div class="board-card" data-priority="${item.priority}" title="Prioritas: ${priority}" draggable="true" data-id="${escapeHtml(item.id)}" role="listitem" tabindex="0" aria-label="${escapeHtml(item.title)}, prioritas ${priority}">
         <div class="board-card-actions">
           <button class="board-card-action edit" aria-label="Edit" title="Edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
           <button class="board-card-action delete" aria-label="Delete" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
         </div>
-        <h3 class="board-card-title">${escapeHtml(item.title)}</h3>
+        <h3 class="board-card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
         <div class="board-card-meta">
-          <span class="board-card-requestor">
-            <span class="avatar" style="background:${randomColor(item.requestor)}">${escapeHtml(initials(item.requestor))}</span>
-            ${escapeHtml(item.requestor)}
+          <span class="board-names" title="${escapeHtml(item.requestor)}">
+            ${badges || '<span class="board-requestor">Tanpa requestor</span>'}
           </span>
-          ${requestDate ? `<span class="board-card-date">${escapeHtml(requestDate)}</span>` : ''}
-          <span class="board-card-priority ${item.priority}">${escapeHtml(item.priority)}</span>
+          ${renderDeadline(item)}
         </div>
         ${subitemsHtml}
       </div>
@@ -398,7 +294,7 @@ function rotateBackup(json) {
       card.addEventListener('dragend', handleDragEnd);
     });
 
-    viewRoot.querySelectorAll('.board-column-content').forEach(column => {
+    viewRoot.querySelectorAll('.board-column').forEach(column => {
       column.addEventListener('dragover', handleDragOver);
       column.addEventListener('dragleave', handleDragLeave);
       column.addEventListener('drop', handleDrop);
@@ -415,7 +311,7 @@ function rotateBackup(json) {
 
   function handleDragEnd(e) {
     this.classList.remove('dragging');
-    viewRoot.querySelectorAll('.board-column.drag-over, .board-column-content.drag-over')
+    viewRoot.querySelectorAll('.board-column.drag-over')
       .forEach(el => el.classList.remove('drag-over'));
     draggedCard = null;
     draggedFromColumn = null;
@@ -425,32 +321,32 @@ function rotateBackup(json) {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     this.classList.add('drag-over');
-    this.closest('.board-column')?.classList.add('drag-over');
+
 
     // Auto-scroll
-    const rect = this.getBoundingClientRect();
+    const list = this.querySelector('.board-column-content');
+    const rect = list.getBoundingClientRect();
     const threshold = 50;
     if (e.clientY - rect.top < threshold) {
-      this.scrollTop -= 10;
+      list.scrollTop -= 10;
     } else if (rect.bottom - e.clientY < threshold) {
-      this.scrollTop += 10;
+      list.scrollTop += 10;
     }
   }
 
   function handleDragLeave(e) {
     if (!this.contains(e.relatedTarget)) {
       this.classList.remove('drag-over');
-      this.closest('.board-column')?.classList.remove('drag-over');
     }
   }
 
   function handleDrop(e) {
     e.preventDefault();
     this.classList.remove('drag-over');
-    this.closest('.board-column')?.classList.remove('drag-over');
+
 
     const cardId = e.dataTransfer.getData('text/plain');
-    const targetStatus = this.closest('.board-column').dataset.status;
+    const targetStatus = this.dataset.status;
     const item = findItem(cardId);
 
     if (item && item.status !== targetStatus) {
@@ -477,11 +373,15 @@ function rotateBackup(json) {
   function attachCardClickListeners() {
     viewRoot.querySelectorAll('.board-card').forEach(card => {
       card.addEventListener('click', e => {
-        if (e.target.closest('.board-card-action')) return;
+        if (e.target.closest('input')) return;
+        if (e.target.closest('.board-card-action.delete')) {
+          openDeleteModal(card.dataset.id);
+          return;
+        }
         openCardModal(card.dataset.id);
       });
       card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           openCardModal(card.dataset.id);
         }
@@ -496,7 +396,7 @@ function rotateBackup(json) {
         const subitemId = cb.dataset.subitemId;
         const item = findItem(itemId);
         if (item) {
-          const subitem = item.subitems.find(s => s.id === subitemId);
+          const subitem = item.subitems.find(s => String(s.id) === subitemId);
           if (subitem) {
             subitem.done = cb.checked;
             persistDraft();
@@ -507,21 +407,79 @@ function rotateBackup(json) {
     });
   }
 
+  function bindSuggestions(input, selector, isName) {
+    const box = viewRoot.querySelector(selector);
+    function suggest() {
+      const tokens = isName ? input.value.split(',') : [input.value];
+      const query = tokens.pop().trim().toLowerCase();
+      const used = tokens.map(value => value.trim().toLowerCase());
+      const values = isName
+        ? items.flatMap(item => item.requestor.split(',').map(value => value.trim()))
+        : items.filter(item => String(item.id) !== currentModalId).map(item => item.title);
+      const matches = [...new Set(values)].filter(value => {
+        const key = value.toLowerCase();
+        return key && key !== query && !used.includes(key) && key.includes(query);
+      }).slice(0, 5);
+      box.replaceChildren();
+      box.hidden = !matches.length || (!isName && !query);
+      if (box.hidden) return;
+      for (const value of matches) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = value;
+        button.addEventListener('mousedown', event => event.preventDefault());
+        if (isName) button.style.borderLeft = '4px solid ' + getRequestorColor(value);
+        button.onclick = () => {
+          input.value = [...tokens.map(token => token.trim()).filter(Boolean), value].join(', ');
+          input.focus();
+          box.hidden = true;
+        };
+        box.append(button);
+      }
+    }
+    input.addEventListener('input', suggest);
+    input.addEventListener('focus', suggest);
+    input.closest('.edit-field')?.addEventListener('focusout', event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) box.hidden = true;
+    });
+    cardModal.addEventListener('close', () => { box.hidden = true; });
+  }
+  bindSuggestions(modalTitleInput, '#boardTitles', false);
+  bindSuggestions(modalRequestorInput, '#boardNames', true);
+
+  function updatePriorityTone() {
+    modalPrioritySelect.dataset.tone = modalPrioritySelect.value;
+  }
+  modalPrioritySelect.addEventListener('change', updatePriorityTone);
+
+  function setModalMode(editing) {
+    deleteFromModalBtn.hidden = !editing;
+    viewRoot.querySelector('#modalTitle').textContent = editing ? 'Edit work order' : 'Tambah work order';
+    cardModal.querySelector('.eyebrow').textContent = editing ? 'WORK ORDER DETAILS' : 'NEW WORK ORDER';
+    cardModal.querySelector('.delete-warning').textContent = editing ? '✎' : '+';
+    cardForm.querySelector('[type=submit]').textContent = editing ? 'Simpan perubahan' : 'Tambah';
+  }
+
+  const resetBoardDeadline = bindDeadline(modalRequestDate, modalTargetDone);
   function openCardModal(id) {
     const item = findItem(id);
     if (!item) return;
 
+    setModalMode(true);
     currentModalId = id;
+    modalSubitemInput.value = '';
     modalId.value = id;
     modalTitleInput.value = item.title;
     modalRequestorInput.value = item.requestor;
     modalStatusSelect.value = item.status;
     modalPrioritySelect.value = item.priority;
-    modalRequestDate.value = item.requestDate || '';
+    modalRequestDate.value = item.requestDate?.length === 10 ? item.requestDate + 'T00:00' : item.requestDate || '';
     modalTargetDone.value = item.date ? item.date.split('T')[0] : '';
     modalNote.value = item.note || '';
 
     renderModalSubitems(item);
+    resetBoardDeadline();
+    updatePriorityTone();
     cardModal.showModal();
   }
 
@@ -535,36 +493,9 @@ function rotateBackup(json) {
       </div>
     `).join('');
 
-    // Add listeners for subitem edits
-    modalSubitemList.querySelectorAll('input[type="text"]').forEach(input => {
-      input.addEventListener('change', e => {
-        const idx = parseInt(e.target.dataset.subitemIndex);
-        const item = findItem(currentModalId);
-        if (item && item.subitems[idx]) {
-          item.subitems[idx].title = e.target.value.trim();
-        }
-      });
-    });
-
-    modalSubitemList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.addEventListener('change', e => {
-        const idx = parseInt(e.target.dataset.subitemIndex);
-        const item = findItem(currentModalId);
-        if (item && item.subitems[idx]) {
-          item.subitems[idx].done = e.target.checked;
-        }
-      });
-    });
-
+    // Keep changes in the form until Save, including removals.
     modalSubitemList.querySelectorAll('.subitem-delete').forEach(btn => {
-      btn.addEventListener('click', e => {
-        const idx = parseInt(e.target.dataset.subitemIndex);
-        const item = findItem(currentModalId);
-        if (item) {
-          item.subitems.splice(idx, 1);
-          renderModalSubitems(item);
-        }
-      });
+      btn.addEventListener('click', () => btn.closest('.subitem-row').remove());
     });
   }
 
@@ -579,18 +510,7 @@ function rotateBackup(json) {
   }
 
   function openNewCardModal(status) {
-    currentModalId = null;
-    modalId.value = '';
-    modalTitleInput.value = '';
-    modalRequestorInput.value = '';
-    modalStatusSelect.value = status;
-    modalPrioritySelect.value = 'normal';
-    modalRequestDate.value = nowDateTime();
-    modalTargetDone.value = today();
-    modalNote.value = '';
-    modalSubitemList.innerHTML = '';
-    cardModal.showModal();
-    modalTitleInput.focus();
+    viewRoot.openAdd(status);
   }
 
   // --- Form Submission ---
@@ -623,7 +543,7 @@ function rotateBackup(json) {
     });
 
     const requestDate = modalRequestDate.value || nowDateTime();
-    const targetDone = modalTargetDone.value ? `${modalTargetDone.value}T00:00:00` : dateAfterDays(3, requestDate.split('T')[0]);
+    const targetDone = (modalTargetDone.value || deadlineDay(requestDate)) + 'T00:00';
 
     if (currentModalId) {
       // Update existing
@@ -634,8 +554,8 @@ function rotateBackup(json) {
         item.requestor = requestor;
         item.status = modalStatusSelect.value;
         item.priority = modalPrioritySelect.value;
-        item.requestDate = requestDate;
-        item.date = targetDone;
+        if (modalRequestDate.value !== item.requestDate + 'T00:00') item.requestDate = requestDate;
+        if (modalTargetDone.value !== item.date.slice(0, 10)) item.date = targetDone;
         item.note = modalNote.value.trim();
         item.subitems = subitems;
 
@@ -648,58 +568,39 @@ function rotateBackup(json) {
         }
         if (item.status === 'daily') item.type = 'daily'; else item.type = 'project';
 
+        persistDraft();
         addActivity('Work order diupdate', item);
       }
-    } else {
-      // Create new
-      const newItem = {
-        id: Date.now(),
-        title,
-        requestor,
-        note: modalNote.value.trim(),
-        subitems,
-        type: modalStatusSelect.value === 'daily' ? 'daily' : 'project',
-        status: modalStatusSelect.value,
-        priority: modalPrioritySelect.value,
-        requestDate,
-        date: targetDone,
-        done: false,
-        completedAt: '',
-        dailyDoneDate: ''
-      };
-      items.unshift(newItem);
-      addActivity('Work order ditambahkan', newItem);
     }
-
-    persistDraft();
     renderBoard();
     cardModal.close();
-    showToast(currentModalId ? 'Work order diupdate' : 'Work order ditambahkan');
+    showToast('Work order diupdate');
   }
 
-  function dateAfterDays(days, base) {
-    const date = new Date(`${base}T00:00:00`);
-    date.setDate(date.getDate() + days);
-    return `${localDate(date)}T00:00:00`;
-  }
+
 
   // --- Delete ---
   let deleteTargetId = null;
 
-  deleteFromModalBtn.addEventListener('click', () => {
-    if (!currentModalId) return;
-    deleteTargetId = currentModalId;
-    cardModal.close();
-    deleteModal.showModal();
+  function openDeleteModal(id) {
+    const item = findItem(id);
+    if (!item) return;
+    deleteTargetId = id;
+    deleteModal.querySelector('h2').textContent = 'Hapus ' + item.title + '?';
     deleteConfirmInput.value = '';
     confirmDeleteModalBtn.disabled = true;
-  });
+    deleteModal.showModal();
+    deleteConfirmInput.focus();
+  }
+  deleteFromModalBtn.addEventListener('click', () => openDeleteModal(currentModalId));
 
   deleteConfirmInput.addEventListener('input', () => {
-    confirmDeleteModalBtn.disabled = deleteConfirmInput.value.trim() !== 'saya sudah pikirin';
+    confirmDeleteModalBtn.disabled = deleteConfirmInput.value.trim().toLowerCase() !== 'saya sudah pikirin';
   });
 
   confirmDeleteModalBtn.addEventListener('click', () => {
+    if (confirmDeleteModalBtn.disabled) return;
+    if (cardModal.open) cardModal.close();
     if (deleteTargetId) {
       const idx = items.findIndex(item => String(item.id) === String(deleteTargetId));
       if (idx !== -1) {
@@ -708,7 +609,14 @@ function rotateBackup(json) {
         persistDraft();
         addActivity('Work order dihapus', item);
         renderBoard();
-        showToast('Work order dihapus');
+        showToast('Work order dihapus', () => {
+          if (findItem(item.id)) return;
+          items.splice(idx, 0, item);
+          persistDraft();
+          addActivity('Work order dipulihkan', item);
+          renderBoard();
+          showToast('Work order dipulihkan');
+        });
       }
       deleteTargetId = null;
     }
@@ -733,24 +641,15 @@ function rotateBackup(json) {
     if (e.key === 'Enter' && modalSubitemInput.value.trim()) {
       e.preventDefault();
       const title = modalSubitemInput.value.trim();
-      const item = currentModalId ? findItem(currentModalId) : null;
-      const subitems = item?.subitems || [];
-      subitems.push({
-        id: `${Date.now()}-${Math.random()}`,
-        title,
-        done: false,
-        order: subitems.length
-      });
-      if (item) item.subitems = subitems;
-      renderModalSubitems(item || { subitems });
+      const subitems = Array.from(modalSubitemList.querySelectorAll('.subitem-row'), row => ({
+        title: row.querySelector('input[type=text]').value,
+        done: row.querySelector('input[type=checkbox]').checked
+      }));
+      subitems.push({ title, done: false });
+      renderModalSubitems({ subitems });
       modalSubitemInput.value = '';
     }
   });
-
-  // --- Filters ---
-  boardSearch.addEventListener('input', renderBoard);
-  boardPriorityFilter.addEventListener('change', renderBoard);
-  boardRequestorFilter.addEventListener('change', renderBoard);
 
   // --- Add Button ---
   boardAddBtn.addEventListener('click', () => openNewCardModal('new_request'));

@@ -4,6 +4,36 @@ Semua perubahan penting pada repository ini dicatat di sini. Format mengikuti ka
 
 ## [Unreleased]
 
+- Riwayat pembuatan kartu Kanban tetap tersimpan jika kartu langsung diedit. Hasil build HTML konsisten lintas sistem operasi.
+
+- Kanban memakai formulir tambah yang sama dengan List. Status mengikuti kolom. Tampilan kecil memakai dua kolom untuk status kosong, detail Dashboard yang dapat dibuka dan Settings ringkas.
+- Folder backup diingat dan tersambung kembali jika izin browser masih aktif.
+
+- Backup folder menunggu data pertama dan mempertahankan salinan terakhir saat pekerjaan dan riwayat kosong.
+
+- Reqord.html berjalan mandiri tanpa server dan menyediakan backup JSON ke folder pilihan per sesi.
+- Server lokal opsional memakai SQLite bersama lintas profil dengan migrasi awal. Backup otomatis dan pemulihan menyertakan riwayat aktivitas.
+
+- Perketat kebijakan konten server lokal dan gunakan tanggal lokal pada nama berkas ekspor.
+- Buat backup pekerjaan sebelum impor dan tunggu penyimpanan IndexedDB selesai. Jika backup terbaru tidak terbaca, periksa versi sebelumnya.
+- Samakan konfirmasi hapus dan tombol Undo pada List serta Kanban.
+
+- Rapikan Kanban dengan judul dua baris, titik warna requestor, deadline di kanan, dan tombol tambah di header kolom.
+
+- Tampilkan 10 aktivitas per halaman dan samakan deadline otomatis tiga hari kalender di List dan Kanban.
+
+- Samakan tipografi, ukuran kontrol, dan dialog di seluruh tampilan. Formulir Kanban memakai dua kolom di desktop dan satu kolom pada layar kecil.
+
+- Gunakan ikon checklist yang sama pada header dan favicon. Kartu Kanban memakai teks reguler dan nama requestor pada setiap kartu. Garis mengikuti prioritas Low, Normal, High, atau Urgent. Kolom dapat digulir setelah lima kartu.
+- Aktifkan Edit dan Hapus dari kartu Kanban serta saran judul dan requestor pada formulir.
+- Pindahkan pekerjaan, riwayat, dan backup ke IndexedDB. Salin data lama dari localStorage sekali saat database dibuat.
+
+- Gabungkan List dan Kanban di Work Orders dengan pencarian, filter, dan urutan bersama.
+- Tambahkan Calendar bulanan, agenda per tanggal dan pengeditan pekerjaan dari agenda.
+- Ubah nama Summary menjadi Dashboard, Board baca-saja menjadi Monitor, dan tempatkan Data & backup di Settings.
+
+- Perbarui navigasi ponsel, judul dan jumlah per status, serta tampilan daftar kosong dengan akses tambah, impor, dan reset pencarian sesuai kondisi.
+
 - Navigasi enam tab tanpa reload dengan pencarian dan filter per tampilan.
 
 ## [0.7.0] - 2026-12-25
