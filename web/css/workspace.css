@@ -1,0 +1,60 @@
+/* Main workspace controls */
+.workspace-page {
+  --accent: #3c632d;
+  --pale: #edf4e6;
+  --edge: #dce5d6;
+  --secondary: #556452;
+  color: #233121;
+  font: 15px/1.45 Manrope, system-ui, sans-serif;
+}
+.workspace-page svg {
+  width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.workspace-page button {
+  background: white; border: 1px solid var(--edge); border-radius: 10px;
+  color: var(--accent); cursor: pointer; font: inherit; font-weight: 650;
+  min-height: 42px; padding: 8px 13px;
+}
+.workspace-page button:hover:not(:disabled) { background: var(--pale); }
+.workspace-page :focus-visible { outline: 3px solid #719752; outline-offset: 1px; }
+.workspace-page small {
+  display: block; font-size: 13px; font-weight: 400; color: var(--secondary); margin-top: 3px;
+}
+.workspace-page header {
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 1; background: white;
+  padding: 14px 18px 14px 24px; border-bottom: 1px solid var(--edge);
+}
+.workspace-page h2 { font-size: 20px; margin: 0; letter-spacing: -.03em; }
+.workspace-page header button { border: none; display: grid; place-items: center; padding: 10px; }
+.local-body { padding: 20px 24px 22px; }
+.local-info, .transfer-row { display: flex; align-items: center; gap: 10px; }
+.local-info { color: var(--accent); background: var(--pale); border-radius: 12px; padding: 14px; gap: 14px; }
+.workspace-page h3 { font-size: 16px; margin: 21px 0 5px; }
+.workspace-page p { color: var(--secondary); font-size: 14px; margin: 6px 0 12px; }
+.transfer-row { padding: 12px 0; }
+.transfer-row + .transfer-row { border-top: 1px solid var(--edge); }
+.transfer-row span { flex: 1; font-weight: 600; }
+.transfer-row button, #moreHistory { font-size: 14px; }
+.transfer-row button:disabled { opacity: .65; cursor: default; }
+#dataExportJSONBtn { background: var(--accent); color: white; }
+#dataExportJSONBtn:hover { background: #294820; }
+#historySearch { width: 100%; font: inherit; font-size: 16px; color: inherit; padding: 12px; border: 1px solid #b7c8ae; border-radius: 10px; background: white; }
+#historyCount { margin: 14px 0; font-size: 13px; }
+#activityList { overflow-wrap: anywhere; }
+#activityList article { margin-left: 5px; padding: 0 0 21px 19px; border-left: 1px solid var(--edge); position: relative; }
+#activityList article::before { content: ''; position: absolute; top: 5px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: #739850; }
+#activityList article:last-child { padding-bottom: 0; border-color: transparent; }
+#activityList article div { display: flex; justify-content: space-between; gap: 3px 12px; flex-wrap: wrap; color: var(--accent); font-size: 13px; }
+#activityList time { font-size: 12px; color: var(--secondary); }
+#activityList strong { display: block; margin-top: 3px; }
+#moreHistory { width: 100%; margin-top: 18px; }
+@media (max-width: 480px) {
+  .local-body { padding: 16px; }
+  .workspace-page header { padding: 9px 12px 9px 16px; }
+  .workspace-page h2 { font-size: 18px; }
+  .transfer-row { gap: 6px; flex-wrap: wrap; }
+  .transfer-row span { min-width: 108px; }
+  .transfer-row button { padding: 9px; min-height: 44px; }
+}

@@ -1,0 +1,16 @@
+viserys-agent-main/
+node_modules/
+supabase/.temp/
+.env
+.env.*
+!.env.example
+/requests/
+/scripts/import_to_supabase.py
+/scripts/create_requests_table.sql
+/backups/
+/exports/
+reqord-*.json
+*.xlsx
+*.xls
+*.log
+__pycache__/
