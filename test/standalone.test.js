@@ -42,8 +42,17 @@ test('Excel report preserves text, colors, filters and frozen header', () => {
   const make = require('node:vm').runInNewContext(source.slice(source.indexOf('function workOrderReport'), source.indexOf('async function doExportExcel')) + 'workOrderReport', {TextEncoder, TextDecoder, Uint8Array});
   const XLSX = require('../web/vendor/xlsx.full.min.js');
   const rows = ['urgent','normal'].map(priority => ({priority, title:'=A1', requestor:'QA', note:'A & B', subitems:[{title:'Layout',done:true}]}));
-  const bytes = make(XLSX, rows, {});
-  const sheet = XLSX.read(bytes, {type:'array', cellStyles:true}).Sheets['Work Orders'];
+  const labels = require('node:vm').runInNewContext(source.match(/const groups = (.+);/)[1].replace(/^(.+)$/, '($1)'));
+  rows.forEach(row => row.status = 'working');
+  rows.push({title:'Final',status:'done',priority:'high'});
+  const bytes = make(XLSX, rows, labels);
+  const book = XLSX.read(bytes, {type:'array', cellStyles:true});
+  assert.deepEqual(book.SheetNames, ['New Request','Waiting Brief','Working','1st Draft','In Revision','Preview','Done','Cancelled']);
+  assert.equal(book.Sheets.Done.A2.v, 'Final');
+  assert.equal(book.Sheets.Done.E2.s.fgColor.rgb, 'FFEAC4');
+  assert.equal(book.Sheets.Cancelled['!ref'], 'A1:J1');
+  assert.equal(Object.values(book.Sheets).flatMap(s => XLSX.utils.sheet_to_json(s)).length, rows.length);
+  const sheet = book.Sheets.Working;
   assert.equal(sheet.A2.t, 's');
   assert.equal(sheet.A2.v, '=A1');
   assert.equal(sheet.I2.v, 'A & B');
@@ -53,5 +62,9 @@ test('Excel report preserves text, colors, filters and frozen header', () => {
   assert.equal(sheet.E3.s.fgColor.rgb, 'DDF2DA');
   assert.equal(sheet['!autofilter'].ref, 'A1:J3');
   const zip = XLSX.CFB.read(bytes, {type:'array'});
-  assert.match(new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet1.xml').content), /state="frozen"/);
+  book.SheetNames.forEach((name, i) => {
+    assert.ok(book.Sheets[name]['!autofilter']);
+    assert.equal(book.Sheets[name].A1.s.fgColor.rgb, '30573D');
+    assert.match(new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet' + (i+1) + '.xml').content), /state="frozen"/);
+  });
 });

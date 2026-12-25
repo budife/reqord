@@ -892,18 +892,26 @@ function loadExcel() {
 
 // SheetJS CE handles data and escaping. Apply styles to the generated XLSX package.
 function workOrderReport(XLSX, items, labels) {
-  const rows = items.map(item => [
-    item.title, item.requestor, item.team, labels[item.status] || item.status,
-    item.priority, item.requestDate, item.date, item.completedAt, item.note,
-    (item.subitems || []).map(task => (task.done ? '[x] ' : '[ ] ') + task.title).join('\n')
-  ].map(value => String(value ?? '')));
+  const sections = new Map(Object.keys(labels).map(status => [status, []]));
+  for (const item of items) {
+    const status = sections.has(item.status) ? item.status : 'new_request';
+    sections.get(status).push([
+      item.title, item.requestor, item.team, labels[status],
+      item.priority, item.requestDate, item.date, item.completedAt, item.note,
+      (item.subitems || []).map(task => (task.done ? '[x] ' : '[ ] ') + task.title).join('\n')
+    ].map(value => String(value ?? '')));
+  }
   const header = ['Judul', 'Requester', 'Tim', 'Status', 'Prioritas', 'Tanggal masuk', 'Deadline', 'Selesai', 'Catatan', 'Subtask'];
-  const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
-  sheet['!cols'] = [42, 22, 18, 32, 15, 22, 22, 22, 46, 36].map(wch => ({ wch }));
-  sheet['!autofilter'] = { ref: sheet['!ref'] };
-  sheet['!rows'] = [{ hpt: 30 }];
   const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, 'Work Orders');
+  for (const [status, rows] of sections) {
+    const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    sheet['!cols'] = [42, 22, 18, 32, 15, 22, 22, 22, 46, 36].map(wch => ({ wch }));
+    sheet['!autofilter'] = { ref: sheet['!ref'] };
+    sheet['!rows'] = [{ hpt: 30 }];
+    // Excel disallows slashes in worksheet names.
+    const name = status === 'waiting_brief' ? 'Waiting Brief' : labels[status];
+    XLSX.utils.book_append_sheet(book, sheet, name);
+  }
   const bytes = XLSX.write(book, { bookType: 'xlsx', type: 'array' });
   const zip = XLSX.CFB.read(new Uint8Array(bytes), { type: 'array' });
   function update(path, transform) {
@@ -925,13 +933,16 @@ function workOrderReport(XLSX, items, labels) {
     .replace('<cellXfs count="1">', '<cellXfs count="8">')
     .replace('</cellXfs>', formats.join('') + '</cellXfs>'));
   const priorities = { low: 4, normal: 5, high: 6, urgent: 7 };
-  update('worksheets/sheet1.xml', xml => xml
-    .replace('<sheetView workbookViewId="0"/>', '<sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView>')
-    .replace(/<c r="([A-J])(\d+)"/g, (cell, col, row) => {
-      let style = row === '1' ? 1 : 2 + row % 2;
-      if (col === 'E' && row !== '1') style = priorities[rows[row - 2][4]] || style;
-      return cell + ' s="' + style + '"';
-    }));
+  let index = 0;
+  for (const rows of sections.values()) {
+    update('worksheets/sheet' + (++index) + '.xml', xml => xml
+      .replace('<sheetView workbookViewId="0"/>', '<sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView>')
+      .replace(/<c r="([A-J])(\d+)"/g, (cell, col, row) => {
+        let style = row === '1' ? 1 : 2 + row % 2;
+        if (col === 'E' && row !== '1') style = priorities[rows[row - 2][4]] || style;
+        return cell + ' s="' + style + '"';
+      }));
+  }
   return XLSX.CFB.write(zip, { type: 'array', fileType: 'zip', compression: true });
 }
 

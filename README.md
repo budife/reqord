@@ -73,7 +73,7 @@ Dashboard, Work Orders, Calendar, Monitor, Riwayat dan Settings tersedia dalam s
 - Jika perubahan dari dua tab bertabrakan, aplikasi menghentikan penulisan di tab yang tertinggal dan menampilkan peringatan. Simpan salinan lewat Settings sebelum memuat ulang.
 - Impor JSON dengan riwayat mengganti riwayat yang ada. Ekspor JSON sebelum mengganti data.
 - Backup otomatis menyimpan hingga lima versi pekerjaan beserta riwayat aktivitas. Jika data utama rusak, aplikasi mencoba membaca cadangan internal terbaru. Ekspor JSON berkala ke perangkat lain untuk mengantisipasi kerusakan disk.
-- Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel adalah laporan pekerjaan dengan catatan, subtask, filter, dan warna prioritas. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
+- Impor mengganti data setelah konfirmasi. Gunakan JSON untuk backup lengkap. Excel berisi delapan sheet sesuai status dengan catatan, subtask, filter, dan warna prioritas. File xlsx.full.min.js adalah SheetJS Community Edition 0.18.5 (lisensi Apache 2.0 di xlsx.LICENSE), dimuat hanya saat Excel dipakai. Impor hanya file tepercaya.
 - Preview beralih ke Done setelah tiga hari. Pengecekan berjalan ketika halaman utama dibuka dan setiap 15 menit selama halaman itu aktif.
 - Folder requests dan dua skrip migrasi lokal dikecualikan dari Git dan tidak dilayani oleh serve.js.
 

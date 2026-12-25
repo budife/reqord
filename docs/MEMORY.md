@@ -1,5 +1,9 @@
 # AI Memory
 
+## Excel per status
+
+workOrderReport di app.js memisahkan delapan status mengikuti urutan Kanban. Waiting Brief menjadi nama sheet karena Excel melarang garis miring. Header dan filter tersedia walau sheet kosong.
+
 ## Settings dan ekspor
 
 Settings hanya menawarkan unduh semua data aktif dan riwayat sebagai JSON, impor JSON serta laporan Excel. Backup folder, pemulihan manual internal dan impor Excel sudah dihapus. Penyimpanan otomatis dan rotasi cadangan internal tetap aktif. Uji Chrome offline membandingkan JSON sebelum dan setelah impor dan membaca kembali hasil XLSX.
